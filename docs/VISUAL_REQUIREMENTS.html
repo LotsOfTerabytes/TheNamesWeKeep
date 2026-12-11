@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Names We Keep visual requirements</title>
+<meta name="claude:search" content="A visual requirements document for an original Western narrative game set in 1903 and 1910. It gives the colour script for all 36 story missions, character silhouettes, places, hero props, interface and accessibility rules, set like a print shop's job book in ink, newsprint and card red. Also called an art bible, style guide or visual development brief.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an art-direction requirements document for a game team; calm, dense, scannable
+   IDEA a job book from Mercy's print shop: ruled columns, set type, a second run in card red
+   PICTURE a colour script of all 36 missions, painted sky to key light to ground, fire beats marked
+   COLOUR newsprint white, ink and card red; slate blue marks new story details; an ink masthead band
+   TYPE League Gothic (from Alternate Gothic, cut in 1903) + Newsreader; Old Standard TT for printed matter in the game
+   LAYOUT masthead: title and thesis across the top, colour script full width below; phone: title, thesis, script, figures */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#14120f);--ink:light-dark(#1a1714,#ece7dd);--mute:light-dark(#5b544b,#aaa296);--hair:light-dark(#dcd6cb,#38332c);--panel:light-dark(#f2efe9,#1c1915);--red:light-dark(#b3192b,#f2695e);--blue:light-dark(#2d5573,#93b8d4);--band:#171410;--bink:#efe9de;--bmute:#b5ad9f;--disp:"League Gothic","Arial Narrow",sans-serif;--text:"Newsreader",Georgia,serif;--print:"Old Standard TT",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--text);font-variant-numeric:lining-nums;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-weight:400;text-wrap:balance}
+h1,h2{font-family:var(--disp);line-height:1.02;letter-spacing:.005em;margin:0}
+.mast{background:var(--band);color:var(--bink)}
+.mast .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"t th" "t f" "s s" "c c" "n n";gap:0 clamp(20px,4vw,56px)}
+.mt{grid-area:t;align-self:end}
+.mast h1{font-size:clamp(68px,10vw,132px)}
+.sub{color:var(--bmute);font-size:15px;margin:12px 0 0;max-width:46ch}
+.thesis{grid-area:th;font-size:clamp(18px,1.7vw,21px);line-height:1.5;margin:0;align-self:end}
+.figs{grid-area:f;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;border-top:1px solid #4a433a;padding-top:14px;align-self:end}
+.figs b{display:block;font:400 42px/1 var(--disp)}
+.figs span{font-size:13px;color:var(--bmute);line-height:1.3;display:block}
+.cs{grid-area:s;display:flex;flex-wrap:wrap;gap:18px 10px;margin-top:clamp(28px,3.5vw,44px)}
+.chg{flex:var(--n) 1 0;min-width:max(calc(var(--n) * 30px),104px);display:flex;flex-direction:column}
+.chg h3{font:400 22px/1.05 var(--disp);margin:0}
+.chg p{margin:2px 0 8px;font-size:13px;color:var(--bmute);line-height:1.3}
+.tiles{margin-top:auto;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}
+.tile{appearance:none;border:0;padding:0;background:none;cursor:pointer;color:var(--bmute);font:13px/1 var(--text);display:flex;flex-direction:column;align-items:center;gap:7px}
+.sw{display:block;width:100%;height:clamp(116px,13vw,170px);background:linear-gradient(180deg,var(--a) 0 20%,var(--b) 58%,var(--c) 100%);transform-origin:bottom;animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i) * 22ms)}
+.tile:hover .sw{filter:brightness(1.08)}
+.tile[aria-pressed=true] .sw{outline:2px solid var(--bink);outline-offset:2px}
+.tile[aria-pressed=true]{color:var(--bink)}
+.tile:focus-visible{outline:none}
+.tile:focus-visible .sw{outline:2px dashed var(--bink);outline-offset:2px}
+.tile.f .n::before{content:"";display:inline-block;width:7px;height:7px;background:#f0702a;transform:rotate(45deg);margin-right:5px;vertical-align:1px}
+@keyframes rise{from{transform:scaleY(.15);opacity:0}}
+.cap{grid-area:c;display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:6px 28px;margin-top:22px;padding-top:16px;border-top:1px solid #4a433a;align-items:baseline;min-height:96px}
+.cap .cid{font-size:14px;color:var(--bmute)}
+.cap h4{font:400 32px/1.05 var(--disp);margin:2px 0 0}
+.cap p{margin:0;color:var(--bink);font-size:16px}
+.cap p span{color:var(--bmute)}
+.cap a{white-space:nowrap;font-size:15px}
+.note{grid-area:n;font-size:14px;color:var(--bmute);margin:14px 0 0}
+.nav{background:var(--bg);border-bottom:1px solid var(--hair);z-index:5;padding-block:0}
+.scroll{display:flex;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+.scroll a{flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;text-decoration:none;font:400 20px/1 var(--disp)}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.sh{border-top:5px solid var(--ink);position:relative;padding-top:14px;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 40px;align-items:end}
+.sh::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--ink)}
+.sh h2{font-size:clamp(40px,4.6vw,54px)}
+.sh p{margin:0;font-size:18px;max-width:62ch}
+section{scroll-margin-top:60px}
+h3{font-size:21px;font-weight:600;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:30px 36px}
+.card{border-top:2px solid var(--ink);padding-top:12px}
+.card .who{font-size:15px;color:var(--mute);margin:-2px 0 8px}
+.test{font-size:15px;color:var(--mute);border-top:1px solid var(--hair);padding-top:8px;margin-top:8px}
+.test b{color:var(--ink);font-weight:600}
+dl.f{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:7px 14px;margin:10px 0 0;font-size:16px}
+dl.f dt{font-weight:600;color:var(--mute);font-size:14px;padding-top:3px}
+dl.f dd{margin:0}
+.nd{font-style:normal;font-size:12.5px;font-weight:600;color:var(--blue);border:1px solid currentColor;border-radius:2px;padding:0 5px;margin-right:5px;white-space:nowrap;vertical-align:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 2px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.chip i{width:20px;height:20px;display:inline-block;border:1px solid var(--hair);flex:none}
+.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mats div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;line-height:1.3}
+.mats i{height:44px;border:1px solid var(--hair)}
+.mats span{color:var(--mute);display:block;font-size:13px}
+ul.rules{margin:0;padding-left:1.1em}
+ul.rules li{margin-bottom:9px}
+.lineup{margin:8px 0 26px;overflow-x:auto}
+.lineup svg{display:block;width:100%;min-width:820px;height:auto}
+.sil{fill:var(--ink)}
+.lineup text{fill:var(--ink);font:15px var(--text)}
+.lineup .ag{fill:var(--mute);font-size:13px}
+.lineup .ln{stroke:var(--hair);stroke-dasharray:4 5}
+.chh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px 40px;margin:52px 0 22px;border-top:1px solid var(--ink);padding-top:12px;align-items:baseline}
+.chh:first-child{margin-top:8px}
+.chh h3{font:400 38px/1.05 var(--disp);margin:0}
+.chh h3 span{display:block;font:15px/1.4 var(--text);color:var(--mute)}
+.chh p{margin:0;font-size:16px}
+.chh p b{font-weight:600}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:30px 44px}
+.m{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 16px;scroll-margin-top:70px}
+.m .bar{background:linear-gradient(180deg,var(--a),var(--b) 55%,var(--c))}
+.m h4{font:400 31px/1.05 var(--disp);margin:0}
+.m .id{font-size:14px;font-weight:600;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.tags span{font-size:13px;border:1px solid var(--hair);padding:0 7px;border-radius:2px}
+.tags .tf{border-color:#f0702a}
+.tags .ts{border-color:var(--red);color:var(--red)}
+.m:target .bar{outline:3px solid var(--red);outline-offset:2px}
+.trk{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:10px 30px;padding:16px 0;border-bottom:1px solid var(--hair)}
+.trk h3{margin:0}
+.trk p{font-size:15px;color:var(--mute);margin:4px 0 0}
+.st{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.st li{background:var(--panel);padding:7px 11px;font-size:15px;line-height:1.4;flex:1 1 12em;max-width:24em}
+.st b{display:block;font:400 19px/1.1 var(--disp);color:var(--red)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{text-align:left;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--hair);padding:10px;vertical-align:top}
+td:first-child{font-weight:600}
+.hud{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px 36px;align-items:start;margin-bottom:34px}
+.hud svg{display:block;width:100%;height:auto;background:#0c121b}
+.leg{margin:0;padding:0;list-style:none;font-size:15.5px}
+.leg li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-bottom:12px}
+.leg i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#b3192b;color:#fff;display:grid;place-items:center;font:600 14px var(--text)}
+.jr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 36px;margin:30px 0}
+.jr figure{margin:0}
+.jr figcaption{font-size:15px;color:var(--mute);margin-top:8px}
+.amos{background-color:#f3f1ea;background-image:linear-gradient(#cdd9e2 1px,transparent 1px),linear-gradient(90deg,#cdd9e2 1px,transparent 1px);background-size:18px 18px;color:#2b2b2b;padding:14px;min-height:300px}
+.amos svg{display:block;width:100%;height:auto}
+.nell{background-color:#f6f4ec;background-image:linear-gradient(90deg,transparent 50px,#c8463d 50px 51px,transparent 51px 54px,#c8463d 54px 55px,transparent 55px),repeating-linear-gradient(transparent 0 29px,#9db8d2 29px 30px);color:#1a1714;font:17px/30px var(--print);padding:30px 18px 18px 70px;min-height:300px}
+.nell p{margin:0}
+.nell .h{font-weight:700}
+.nell s{color:#7b7166}
+.nell .ok{color:#2d5573}
+.spec{display:grid;gap:0}
+.spec div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15em);gap:6px 24px;padding:14px 0;border-bottom:1px solid var(--hair);align-items:baseline}
+.spec .s1{font:400 54px/1 var(--disp)}
+.spec .s2{font:400 26px/1.3 var(--text)}
+.spec .s3{font:400 24px/1.35 var(--print)}
+.spec span{font-size:14px;color:var(--mute)}
+.ui-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:18px}
+.ui-sw div{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.35;align-items:center}
+.ui-sw i{height:54px;border:1px solid var(--hair);display:grid;place-items:center;font:600 15px var(--text);font-style:normal}
+.ui-sw span{color:var(--mute);display:block;font-size:13px}
+.dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px}
+.dd h3{font:400 30px/1 var(--disp);margin-bottom:12px}
+.dd ol{margin:0;padding-left:1.3em}
+.dd li{margin-bottom:9px}
+.qs{columns:2 380px;column-gap:44px;margin:0;padding-left:1.3em}
+.qs li{break-inside:avoid;margin-bottom:12px}
+.foot{background:var(--band);color:var(--bmute);font-size:15px}
+.foot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px}
+.foot b{color:var(--bink);font:400 30px/1 var(--disp);display:block;margin-bottom:8px}
+@media(max-width:900px){.mast .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "th" "s" "c" "n" "f"}.thesis{margin-top:18px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.hud{grid-template-columns:minmax(0,1fr)}.sh{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.g2,.jr,.dd,.chh,.foot .wrap{grid-template-columns:minmax(0,1fr)}.cap{grid-template-columns:minmax(0,1fr)}.trk{grid-template-columns:minmax(0,1fr)}.spec div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid3{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}dl.f{grid-template-columns:minmax(0,1fr);gap:0}dl.f dd{margin-bottom:8px}table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute);font-size:13px}.nell{padding-left:64px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.sw{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="mast band">
+ <div class="wrap">
+  <div class="mt">
+   <h1>The Names We Keep</h1>
+   <p class="sub">Visual requirements for art, UI and cinematics. Version 1.1, 10 December 2026, updated for a Windows laptop played with the PS4 controller or keyboard and mouse. Built from docs/STORY_BIBLE.md; the interface tokens are in DESIGN.md, also on the <a href="https://claude.ai/artifact/8utPByYRVQXKrXebTYdvwZ">interface spec page</a>.</p>
+  </div>
+  <p class="thesis">Mercy has to look worth keeping, and the fire has to look like a door. Build the look from what this town makes by hand: planed wood, set type, lamplight, mended cloth. Show every consequence as a changed object in town, never as a meter.</p>
+  <div class="figs">
+   <div><b>36</b><span>required missions, each with a light target</span></div>
+   <div><b>3</b><span>eras: 1891 memory, 1903–04, 1910</span></div>
+   <div><b>2</b><span>playable leads, Amos then Nell</span></div>
+   <div><b>3</b><span>ending states for Mercy in 1910</span></div>
+  </div>
+  <div class="cs" id="cs" role="group" aria-label="Colour script, one tile per mission"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <p class="note">Each tile is a mission’s key-light target: sky at the top, the light that matters in the middle, ground at the bottom. The ember mark flags the two fire beats. Select a tile to read its light; colours are targets for the lighting pass, not final grades.</p>
+ </div>
+</header>
+
+<nav class="nav band" aria-label="Sections"><div class="wrap scroll">
+ <a href="#pillars">Pillars</a><a href="#world">World and light</a><a href="#cast">Cast</a><a href="#places">Places</a><a href="#props">Props</a><a href="#missions">Missions</a><a href="#consequence">Consequences</a><a href="#interface">Interface</a><a href="#access">Accessibility</a><a href="#slice">First slice</a><a href="#guard">Do and don’t</a><a href="#questions">Open questions</a>
+</div></nav>
+
+<main>
+<section id="pillars" class="band"><div class="wrap">
+ <div class="sh"><h2>Six pillars decide every visual call</h2><p>When two good ideas compete, the one that serves these wins. Each pillar ends with a test the team can run on a build. Text marked <em class="nd">New detail</em> adds a story fact that the bible doesn’t state; writers sign those off before art starts.</p></div>
+ <div class="grid3">
+  <div class="card"><h3>Ordinary life is the spectacle</h3><p>Most of the story’s emotional work happens at a table. Spend detail on chores, food, mending and repairs, and give every return to Mercy at least one changed object.</p><p class="test"><b>Test:</b> a screenshot of supper is as finished as a screenshot of the payroll job.</p></div>
+  <div class="card"><h3>One door, three times</h3><p>The 1891 bunkhouse door, the reading-room door and the Black Creek archive door share one hardware kit: board-and-batten leaf, strap hinges, iron stirrups, a timber bar. Only the verb changes: bar it, lift its pins, lift its bar.</p><p class="test"><b>Test:</b> playtesters recognise the archive door in C5_04 before anyone speaks.</p></div>
+  <div class="card"><h3>Consequences are objects</h3><p>Restitution, readiness, evidence and trust never appear as meters. Each allocation shows up on the next return as a thing: a stove in use, a missing wagon, an empty chair.</p><p class="test"><b>Test:</b> after the first slice, players can point to what their wage choice changed at supper.</p></div>
+  <div class="card"><h3>Truth is printed</h3><p>Documents carry the plot: the notice, the receipt, the deed, the duty roster, Nell’s sheet, the final issue. Every one is set in period type, legible in full and readable at the player’s pace.</p><p class="test"><b>Test:</b> every story document reads cleanly on the reference 15-inch 1080p laptop at 60 cm, and on a 1366×768 screen.</p></div>
+  <div class="card"><h3>Restraint around death</h3><p>The fire, Bea’s death and the execution are shown with light, sound and the objects left behind. No slow motion, no lingering on bodies, no burning people, no gallows.</p><p class="test"><b>Test:</b> no frame from these sequences works as a promotional image.</p></div>
+  <div class="card"><h3>Light keeps honest time</h3><p>Season and date are always readable: spring 1903, November snow, a winter courtroom, July 1904, then 1910. Optional travel never moves the season past an open story event.</p><p class="test"><b>Test:</b> a random screenshot can be placed in its chapter by its light alone.</p></div>
+ </div>
+</div></section>
+
+<section id="world" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>A made world in 1903, lit by what people carry</h2><p>Mercy is a company town that a crew of outlaws is turning into a home. Its look is materials before paint: raw pine, whitewash, tar paper, iron. Paint, signs and colour arrive in 1910, when people can afford them.</p></div>
+ <div class="mats" id="mats"></div>
+ <div class="g2" style="margin-top:34px">
+  <div>
+   <h3>Colour rules for the world</h3>
+   <ul class="rules">
+    <li><b>Ember is reserved for fire.</b> Saturated ember orange appears only in the 1891 memory (P02, repeated in C2_01) and at the archive (C5_04). Lamplight and sunsets stay warm but well below that saturation, so fire reads as a different kind of light.</li>
+    <li><b>Company colours mean the company.</b> Meridian blue-black and gilt appear only on Meridian things: coach livery, notices, letterheads, the escort’s coats. Players learn to read power by colour.</li>
+    <li><b>Card red belongs to Nell and the press.</b> The playing card under the table leg, Nell’s scarf and the second-colour run on her printed sheets. Nothing else in Mercy uses it.</li>
+    <li><b>Grief is flat light.</b> C4_04 has no direct sun at all. C2_02 is deliberately shadowless and unflattering.</li>
+    <li><b>The memory is sharp.</b> No sepia, blur, vignette or film grain on 1891. Amos remembers it exactly, so it is rendered as clearly as the present.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Period and material checklist</h3>
+   <ul class="rules">
+    <li><b>Light sources:</b> kerosene table lamps, barn lanterns, stove glow, candles. The county seat has electric light in offices; Mercy has none.</li>
+    <li><b>Printing:</b> a used iron hand press for posters and a treadle platen job press, type cases, composing stick, galleys, brayer and ink disc.</li>
+    <li><b>Rail:</b> steam freight with wooden cars, a pay car, switch stands with targets, signal lanterns and flags, telegraph poles along every line.</li>
+    <li><b>Dress:</b> sack coats, waistcoats, collarless work shirts, duck and denim; shirtwaists, ankle skirts and split riding skirts for women who ride.</li>
+    <li><b>Paper:</b> engraved company letterheads, county deed forms, pay envelopes, lined notebooks, newsprint.</li>
+    <li><b>Review:</b> the bible asks for a period-authenticity pass on procedure, rail, printing and travel; art waits on its notes for the press and pay car.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section id="cast" class="band"><div class="wrap">
+ <div class="sh"><h2>Thirteen people who read apart at fifty paces</h2><p>Every principal must be identifiable by silhouette alone, in ink, at distance. Heights are to scale. Each person carries one accent colour at most; Silas deliberately copies Amos’s shape until he finds his own.</p></div>
+ <div class="lineup"><svg id="lineup" viewBox="0 0 964 278" role="img" aria-label="Silhouette lineup of the cast to scale"></svg></div>
+ <div class="cards" id="cards"></div>
+</div></section>
+
+<section id="places" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>Eleven places, each with one job</h2><p>The bible asks for Mercy and its valley as connected open zones, one railway corridor and a compact town-service area. Distant towns are contained mission sets. Every place below is built original to this story.</p></div>
+ <div class="cards" id="placecards"></div>
+</div></section>
+
+<section id="props" class="band"><div class="wrap">
+ <div class="sh"><h2>Hero props change state, and the player sees each change</h2><p>These objects carry the story across years. Each state below needs its own asset or material variant, and must be on screen in the mission listed.</p></div>
+ <div id="tracks"></div>
+</div></section>
+
+<section id="missions" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>Requirements for all 36 missions</h2><p>Each mission lists its time and place, its light, what must be on screen, and what stays changed afterwards. Signature missions get frame-level direction. The colour bar on the left is the same target as the colour script.</p></div>
+ <div id="mlist"></div>
+</div></section>
+
+<section id="consequence" class="band"><div class="wrap">
+ <div class="sh"><h2>Every choice shows up on the next return to town</h2><p>The bible’s four tracks stay hidden. What the player sees is Mercy itself. These are the minimum visible changes; none of them rewrites a story fact.</p></div>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Decision</th><th>Option</th><th>Visible on the next return</th></tr></thead>
+  <tbody>
+   <tr><td>C1_01 wage packets</td><td>Returned</td><td>The fund jar is visibly lower and supper is beans. Bea’s tally book records the return in her hand.</td></tr>
+   <tr><td>C1_01 wage packets</td><td>Kept</td><td>The named envelopes sit name-up in the fund strongbox until spent; supper has meat and new coffee. People at the mail stop are cooler to Amos.</td></tr>
+   <tr><td>C1_02 the Price move</td><td>Wagon lent, farewell honoured</td><td>The lent wagon is missing from the yard until C2_03. <em class="nd">New detail</em>Archie’s drawing of Mercy is pinned in the reading room.</td></tr>
+   <tr><td>C1_02 the Price move</td><td>Pressured to stay</td><td>At C2_03 June keeps the family at the far end of the table and leaves before songs.</td></tr>
+   <tr><td>C1_04 press promise</td><td>Kept or late</td><td>The reading-room calendar shows the promised day circled, or crossed through and rewritten.</td></tr>
+   <tr><td>C2_02 returned property</td><td>Required</td><td>Passing the household later, the returned stove is in use and smoking. No thanks, no reward.</td></tr>
+   <tr><td>C3_03 departing household</td><td>Contribution returned or withheld</td><td>At the alternate site, the family has a roof by C5_02, or is still living out of their wagon.</td></tr>
+   <tr><td>C3_03 the attack</td><td>People first, or cargo first</td><td>Lost cargo lies burnt by the road, or a family member wears a sling at C3_05.</td></tr>
+   <tr><td>C4_03 the payroll</td><td>Workers first, preparation</td><td>The number of cots and the injuries in the reading room at C4_04.</td></tr>
+   <tr><td>C5_02 cargo</td><td>Tools, household goods, provisions</td><td>Exactly those objects appear at the alternate site and again in 1910. The press and the table survive in every route.</td></tr>
+   <tr><td>Trust, any mission</td><td>Promises kept, truths told</td><td>Rosa joins Amos on the porch step or doesn’t; Nell’s door is open or shut; a person refuses a meal and eats standing apart.</td></tr>
+   <tr><td>Readiness, ongoing</td><td>Wagons, routes, food, shelter</td><td>Counts in chalk on Mercy’s slate: seats, days of food, routes surveyed. Practical numbers only, never a score.</td></tr>
+   <tr><td>Evidence, ongoing</td><td>Copies, witnesses, delivery</td><td>How many names and claims the 1910 issue can print. Ada Duarte, Harker and Amos are named in every route.</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section id="interface" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>The interface stays out of the way, then becomes paper</h2><p>In play the screen is nearly clean: one objective line, plain-verb prompts, subtitles. Everything else is a physical thing in the world, a notebook, a ledger, a slate or a printed sheet. It is designed for a Windows laptop at about 60 cm, played with a PS4 DualShock 4 or keyboard and mouse. Full tokens are on the <a href="https://claude.ai/artifact/8utPByYRVQXKrXebTYdvwZ">interface spec page</a>.</p></div>
+ <div class="hud">
+  <svg id="hudsvg" viewBox="0 0 1600 900" role="img" aria-labelledby="hudt">
+   <title id="hudt">Mock-up of the C5_04 rescue moment with its interface</title>
+   <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1119"/><stop offset="1" stop-color="#1f2b3b"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".7"/><stop offset=".45" stop-color="#f0702a" stop-opacity=".25"/><stop offset="1" stop-color="#f0702a" stop-opacity="0"/></radialGradient>
+    <pattern id="brick" width="48" height="24" patternUnits="userSpaceOnUse"><rect width="48" height="24" fill="#3a241d"/><path d="M0 11.5H48M0 23.5H48M24 0V12M0 12V24M48 12V24" stroke="#22150f" stroke-width="2" fill="none"/></pattern>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f93a7"/><stop offset="1" stop-color="#c9d3dc"/></linearGradient>
+   </defs>
+   <rect width="1600" height="900" fill="url(#sky)"/>
+   <path d="M0 520L180 440L330 490L520 400L760 470L980 390L1220 460L1420 410L1600 470V700H0Z" fill="#131b26"/>
+   <path d="M820 190C740 140 800 60 900 72C980 18 1100 80 1050 140C1140 150 1110 230 1030 215Z" fill="#5b6470" opacity=".35"/>
+   <rect x="380" y="200" width="760" height="500" fill="url(#brick)"/>
+   <rect x="364" y="182" width="792" height="26" fill="#2a1a14"/>
+   <g fill="#f0702a"><rect x="450" y="250" width="90" height="120"/><rect x="725" y="250" width="90" height="120"/><rect x="1000" y="250" width="90" height="120"/></g>
+   <g fill="#2a1a14"><rect x="492" y="250" width="6" height="120"/><rect x="450" y="306" width="90" height="6"/><rect x="767" y="250" width="6" height="120"/><rect x="725" y="306" width="90" height="6"/><rect x="1042" y="250" width="6" height="120"/><rect x="1000" y="306" width="90" height="6"/></g>
+   <rect x="670" y="420" width="200" height="280" fill="#2b1e17"/>
+   <path d="M710 420V700M750 420V700M790 420V700M830 420V700" stroke="#1c130e" stroke-width="3"/>
+   <g fill="#ff9a4d"><rect x="665" y="420" width="5" height="280"/><rect x="870" y="420" width="5" height="280"/><rect x="670" y="696" width="200" height="5"/></g>
+   <path d="M675 462H790M675 650H790" stroke="#0e0e0e" stroke-width="10" stroke-linecap="round"/>
+   <path d="M640 528V566H668V528M872 528V566H900V528" fill="none" stroke="#0e0e0e" stroke-width="7"/>
+   <rect x="626" y="534" width="288" height="30" rx="3" fill="#6b4c33"/>
+   <rect x="626" y="534" width="288" height="6" rx="2" fill="#8a6342"/>
+   <path d="M0 690Q400 668 800 692T1600 684V900H0Z" fill="url(#snow)"/>
+   <ellipse cx="770" cy="712" rx="420" ry="96" fill="url(#glow)"/>
+   <g id="hudfig" fill="#07090c"></g>
+   <g id="ash" fill="#e3e8ec"></g>
+   <rect x="40" y="27" width="1520" height="846" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-dasharray="12 9"/>
+   <text x="1544" y="56" text-anchor="end" fill="#fff" fill-opacity=".6" font-family="Newsreader,Georgia,serif" font-size="18">HUD margin, 48 × 32 px at 1080p</text>
+   <text x="48" y="70" fill="#f3efe6" font-family="League Gothic,Arial Narrow,sans-serif" font-size="33">Open the door</text>
+   <text x="48" y="96" fill="#b8b0a3" font-family="Newsreader,Georgia,serif" font-size="18">Get everyone out of the archive</text>
+   <rect x="490" y="772" width="620" height="48" rx="3" fill="#0e0c0a" fill-opacity=".74"/>
+   <text x="800" y="803" text-anchor="middle" font-size="23" fill="#f3efe6" font-family="Newsreader,Georgia,serif"><tspan fill="#e8c98a" font-family="League Gothic,Arial Narrow,sans-serif" font-size="23">Rosa</tspan>   The east side is holding. Get it open.</text>
+   <g transform="translate(1380 826)">
+    <circle r="20" fill="#0e0c0a" fill-opacity=".6" stroke="#f3efe6" stroke-opacity=".35" stroke-width="2.5"/>
+    <path d="M0 -20A20 20 0 0 1 19 6.2" fill="none" stroke="#f3efe6" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-7 -7L7 7M7 -7L-7 7" stroke="#f3efe6" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="30" y="-6" fill="#b8b0a3" font-family="Newsreader,Georgia,serif" font-size="17">Hold</text>
+    <text x="30" y="18" fill="#f3efe6" font-family="League Gothic,Arial Narrow,sans-serif" font-size="27">Lift the bar</text>
+   </g>
+   <g font-family="Newsreader,Georgia,serif" font-size="22" font-weight="600" text-anchor="middle">
+    <g transform="translate(290 56)"><circle r="20" fill="#b3192b"/><text y="8" fill="#fff">A</text></g>
+    <g transform="translate(460 796)"><circle r="20" fill="#b3192b"/><text y="8" fill="#fff">B</text></g>
+    <g transform="translate(1340 782)"><circle r="20" fill="#b3192b"/><text y="8" fill="#fff">C</text></g>
+    <g transform="translate(950 549)"><circle r="20" fill="#b3192b"/><text y="8" fill="#fff">D</text></g>
+    <g transform="translate(62 838)"><circle r="20" fill="#b3192b"/><text y="8" fill="#fff">E</text></g>
+   </g>
+  </svg>
+  <ul class="leg">
+   <li><i>A</i><span><b>Objective line.</b> Top left, League Gothic 40 px at 1080p with one 22 px supporting line. Fades after six seconds; the touchpad brings it back with the journal.</span></li>
+   <li><i>B</i><span><b>Subtitles.</b> On by default. Newsreader 28 px on a 74% scrim, speaker name in League Gothic in that speaker’s colour, two lines at most.</span></li>
+   <li><i>C</i><span><b>Context prompt.</b> Plain verb from the action, never a moral label, beside a symbol drawn in-house in one colour: PlayStation symbols on the DualShock 4 (here Cross, which holds the main verb), or key caps on keyboard and mouse (INP-02, INP-03, INP-08). Holds show a filling ring; no button-mashing anywhere in the rescue.</span></li>
+   <li><i>D</i><span><b>Diegetic focus.</b> The bar is the brightest, warmest-lit object in frame. Light, not a marker, tells the player where to go.</span></li>
+   <li><i>E</i><span><b>HUD margin.</b> All interface sits inside a 48 × 32 px margin at 1080p, clear of the laptop screen's edges, which players can widen. A PC screen has no TV overscan to allow for. There is no minimap, no health bar and no slow-motion aiming mode on screen.</span></li>
+   <li><i>·</i><span>Sample line of dialogue, written for the mock-up only. The mock-up is drawn at five-sixths of 1080p, so its sizes read slightly smaller than the spec.</span></li>
+  </ul>
+ </div>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Element</th><th>Requirement</th></tr></thead>
+  <tbody>
+   <tr><td>Dialogue choices</td><td>Up to three, worded as how Amos speaks (“Plainly”, “Reach for an excuse”), never as outcomes. No colour or icon coding of moral weight. No timer in C2_05, C6_01 or C6_05.</td></tr>
+   <tr><td>Amos’s journal</td><td>A carpenter’s notebook: sketches, tallies, measurements, few words. It never shows text Amos wouldn’t write, and it respects his limited schooling without making a joke of it.</td></tr>
+   <tr><td>Nell’s journal</td><td>A ruled ledger: prose, sources, and verification marks (confirmed, needs a second source). It takes over in C3_01, C6_02 and the epilogue.</td></tr>
+   <tr><td>Documents and mail</td><td>Every story document opens full screen in Old Standard TT, zoomable to 200%, with a plain-text transcript toggle. When Nell is present in Amos’s chapters she can read mail aloud.</td></tr>
+   <tr><td>Mercy’s slate</td><td>A chalkboard by the reading-room door from C3_03: seats, days of food, routes surveyed. It is the only place readiness is counted.</td></tr>
+   <tr><td>Fund book</td><td>Bea’s ledger, then Tom’s, then Nell’s: dated entries in each keeper’s hand. Money in and out, nothing about goodness.</td></tr>
+   <tr><td>Map</td><td>A hand-drawn survey sheet of the valley. Mercy is a town plan that redraws as buildings change. The alternate site is inked in after C3_03.</td></tr>
+   <tr><td>Chapter cards</td><td>A printed broadside: chapter title in League Gothic, a dateline in Old Standard TT, one rule in card red. Printed with the press-roller sound.</td></tr>
+   <tr><td>Continuous sequence warning</td><td>Before C5_04, a plain full-screen notice: what is about to close, which companion stories expire, and a clear way back.</td></tr>
+   <tr><td>Title screen</td><td>The reading-room table, with places set for whoever is present at the latest save. In the epilogue, Amos’s cup holds pencils.</td></tr>
+   <tr><td>Damage and failure</td><td>Edge vignette, breathing and muffled sound, with an optional numeric readout. Restart text is plain (“Back to the yard”), never punitive.</td></tr>
+   <tr><td>Input</td><td>Designed around a PS4 DualShock 4 on the laptop, with full keyboard and mouse play, and the laptop touchpad working in menus, the journal, the map and documents (INP-08, INP-09). Prompts show PlayStation symbols or key caps for whichever was used last, drawn in-house as one-colour outlines and told apart by shape. Rumble is physical feedback only and never follows a choice; the light bar holds one steady colour per playable character and never shows a meter.</td></tr>
+   <tr><td>Hidden interface</td><td>No interface at all during the C5_05 walk except one walk prompt, during the C6_05 visit except folding the cloth, and during the execution transition.</td></tr>
+  </tbody>
+ </table></div>
+ <div class="jr">
+  <figure>
+   <div class="amos"><svg viewBox="0 0 400 270" role="img" aria-label="Pencil sketch of the doorway and table with measurements">
+    <g fill="none" stroke="#3a3a3a" stroke-width="2.2" stroke-linecap="round">
+     <path d="M40 240V60H150V240"/><path d="M40 60L36 56M150 60L154 56"/>
+     <path d="M210 150H370M210 150L222 128H358L370 150M222 150V230M358 150V230"/>
+     <path d="M40 30H150M40 24V36M150 24V36"/><path d="M210 112H370M210 106V118M370 106V118"/>
+     <path d="M150 90h-12M150 200h-12" stroke-width="5"/>
+     <path d="M352 230l10 0" stroke="#b3192b" stroke-width="5"/>
+    </g>
+    <g font-family="Newsreader,Georgia,serif" font-style="italic" fill="#2b2b2b" font-size="19">
+     <text x="95" y="22" text-anchor="middle">door 34 in</text>
+     <text x="290" y="102" text-anchor="middle">top 38 in</text>
+     <text x="160" y="96">pins</text>
+     <text x="214" y="258">short leg, card</text>
+     <text x="44" y="262">take the door off</text>
+    </g>
+   </svg></div>
+   <figcaption>Amos: pencil on squared paper. Sample entry for P01; final handwriting to be commissioned.</figcaption>
+  </figure>
+  <figure>
+   <div class="nell">
+    <p class="h">Black Creek, 1891. Names.</p>
+    <p>Ada Duarte, my mother. <span class="ok">Two sources.</span></p>
+    <p>Mr. Kells, Bertha’s husband. First name to confirm.</p>
+    <p>Duty roster, sheet 3. Clerk’s copy, witnessed.</p>
+    <p><s>Rescued by A. Rook.</s> Barred by A. Rook; then opened.</p>
+    <p>Ask Tom who drove the supply wagons.</p>
+   </div>
+   <figcaption>Nell: ink in a ruled ledger, with crossings-out kept. Sample entry for C3_01.</figcaption>
+  </figure>
+ </div>
+ <div class="g2">
+  <div>
+   <h3>Type in the game</h3>
+   <div class="spec">
+    <div><span class="s1">Lift the bar</span><span>League Gothic: prompts, objectives, chapter titles, speaker names. Revived from Alternate Gothic, cut in 1903.</span></div>
+    <div><span class="s2">The east side is holding.</span><span>Newsreader: subtitles, menus, journals on screen. Built for reading on screens.</span></div>
+    <div><span class="s3">Notice to the residents of Mercy</span><span>Old Standard TT: every printed thing in the world. A revival of late-1800s book and news faces.</span></div>
+   </div>
+  </div>
+  <div>
+   <h3>Interface colour</h3>
+   <div class="ui-sw" id="uisw"></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="access" class="band"><div class="wrap">
+ <div class="sh"><h2>Accessibility is part of the look, not a menu afterthought</h2><p>The story depends on reading documents, hearing voices behind a door and acting under fire. Each of those needs a second route.</p></div>
+ <div class="grid3">
+  <div><h3>Reading</h3><ul class="rules"><li>No interface text below 20 px at 1080p, judged on a 15-inch laptop at 60 cm; on smaller screens text never drops below 85% of that. Subtitles in four sizes from 24 to 42 px.</li><li>Text contrast at least 4.5:1 against its scrim or paper.</li><li>Every document has a plain-text transcript and a read-aloud option.</li></ul></div>
+  <div><h3>Seeing</h3><ul class="rules"><li>Fire and hazards are marked by shape, flicker rhythm and sound, never by orange alone.</li><li>Speaker identity uses the name as well as colour.</li><li>Button and key symbols are told apart by shape and label, never by colour.</li><li>A high-contrast mode outlines interactable objects in white.</li></ul></div>
+  <div><h3>Motion and light</h3><ul class="rules"><li>The controller’s light bar holds one steady colour; it never flashes or pulses.</li><li>Fire flicker stays under three large flashes a second; P02 and C5_04 must pass a photosensitivity check.</li><li>Separate toggles for camera shake, motion blur and head bob.</li><li>A photosensitivity and content notice before P02 and C5_04.</li></ul></div>
+  <div><h3>Hands</h3><ul class="rules"><li>Every hold can become a toggle; hold length is adjustable; every button and key can be remapped.</li><li>No button-mashing in carrying, door work or the rescue.</li><li>Riding has an auto-follow-road option.</li></ul></div>
+  <div><h3>Hearing</h3><ul class="rules"><li>Captions for story-critical sound: voices behind the door, the bar dropping, the press roller, the spoon on the cup.</li><li>A visual pulse on the door when people are behind it.</li></ul></div>
+  <div><h3>Pacing</h3><ul class="rules"><li>No timed choices in confession scenes.</li><li>The walk in C5_05 can be paused but never skipped into a different ending.</li></ul></div>
+ </div>
+</div></section>
+
+<section id="slice" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>The first playable slice needs fourteen art deliverables</h2><p>P01, P02 and C1_01, about 45 to 60 minutes. The bible’s test is whether players can explain who Nell is, what Amos did, why Mercy matters and what their decision cost someone. These are the visual parts of that test.</p></div>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Deliverable</th><th>Used in</th><th>Passes when</th></tr></thead>
+  <tbody>
+   <tr><td>Reading room, interior and yard</td><td>P01, P02, C1_01</td><td>It looks unfinished but loved, with the press space marked on the floor.</td></tr>
+   <tr><td>The table, two states</td><td>P01, C1_01</td><td>The short leg visibly rocks, then sits level on the card.</td></tr>
+   <tr><td>Door with lift-off hinges</td><td>P01</td><td>Players try the pins without a prompt after one look.</td></tr>
+   <tr><td>Shared door hardware kit</td><td>P01, P02</td><td>Strap hinges, stirrups and bar read as the same family of iron.</td></tr>
+   <tr><td>Amos, Nell, Rosa, Bea, Tom</td><td>All three</td><td>Five speaking characters tell apart in silhouette at 50 m.</td></tr>
+   <tr><td>Amos’s forearm scar</td><td>P01, P02</td><td>Seen in the present before the memory, then recognised in it. <em class="nd">New detail</em></td></tr>
+   <tr><td>One road and the mail stop</td><td>P02</td><td>The ride reads as distance from home and back.</td></tr>
+   <tr><td>Meridian notice</td><td>P02</td><td>Engraved letterhead, gilt seal and Harker’s signature legible in full.</td></tr>
+   <tr><td>Black Creek memory set</td><td>P02</td><td>Sharp, cold and specific; nobody describes it as a dream.</td></tr>
+   <tr><td>Hidden envelope</td><td>P02</td><td>Players saw Amos hide something with his old name on it.</td></tr>
+   <tr><td>Cash coach in Meridian livery</td><td>C1_01</td><td>Players identify it as the company’s before the job starts.</td></tr>
+   <tr><td>Named wage packets</td><td>C1_01</td><td>Players can read at least one worker’s name from the grab.</td></tr>
+   <tr><td>Fund strongbox and tally book</td><td>C1_01</td><td>The choice is visible inside them afterwards.</td></tr>
+   <tr><td>Return supper, two variants</td><td>C1_01</td><td>Players name what changed at the table without being told.</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section id="guard" class="band"><div class="wrap">
+ <div class="sh"><h2>What the art does, and never does</h2><p>These rules come straight from the bible’s guardrails, turned into instructions an artist can follow.</p></div>
+ <div class="dd">
+  <div><h3>Do</h3><ol>
+   <li>Make Mercy beautiful through use: worn thresholds, mended cloth, food stains, a press that gleams where hands touch it.</li>
+   <li>Let the people who leave look like they did well: the Prices’ cottage is clean and sensible, Rosa’s sign is freshly painted.</li>
+   <li>Give victims their own dignity on screen: Bertha in her own workplace, the household in C2_02 framed as owners, not props.</li>
+   <li>Repeat compositions on purpose: P01 and E04, P02 and C5_04, Rosa with Amos and later Rosa with Nell.</li>
+   <li>Keep Harker clean. He is the only principal who never has dirt, soot or ink on him until C5_04.</li>
+   <li>Render every printed thing at full legibility, with real period layout.</li>
+   <li>Keep Archie visibly outside combat spaces in every scene.</li>
+   <li>Make all art, interface, type and logo original. Material culture is the reference, not other games.</li>
+  </ol></div>
+  <div><h3>Don’t</h3><ol>
+   <li>No meter, bar or colour for forgiveness, honour or morality, and no good or bad colour on choices.</li>
+   <li>No burning people, no lingering on bodies, no slow motion at deaths, no gallows.</li>
+   <li>No sepia or dream filter on the memory; no fire spectacle used as reward.</li>
+   <li>No mountaintop duel staging, no heroic last-speech lighting for Bea.</li>
+   <li>Don’t trace, kitbash or match existing games’ towns, interface, cinematics or wordmarks; the bible names Rockstar’s world as the setting, not as an art source.</li>
+   <li>No matching gang uniform; each mask is cut from its owner’s own clothes.</li>
+   <li>No sentimental cut-ins to props during “I knew.”</li>
+   <li>No memorial staging in the epilogue that makes people look like they waited seven years.</li>
+  </ol></div>
+ </div>
+</div></section>
+
+<section id="questions" class="band" style="background:var(--panel)"><div class="wrap">
+ <div class="sh"><h2>Eight questions for the writers before art starts</h2><p>Each one changes an asset. Defaults are given so work can begin, but each needs a yes or a no.</p></div>
+ <ol class="qs">
+  <li><b>Is Nell’s office table the old table?</b> If so, the pencilled “Measure the doorway first” from C3_05 can be found again in E04. Default: yes.</li>
+  <li><b>Which card is under the leg?</b> Default: the seven of hearts, for a table for seven. What happens to it in 1910 is also open.</li>
+  <li><b>What was the 1891 company called?</b> Does Meridian’s blue-black livery descend from it, or is the 1891 uniform a different colour? Default: different, a dull brown.</li>
+  <li><b>Does Nell keep anything of Ada’s?</b> A small object would give the name Duarte a visual. Default: none, until the writers add one.</li>
+  <li><b>What season was the fire in 1891?</b> Default: a frost night in late autumn, so November 1903 rhymes with it.</li>
+  <li><b>Amos’s burn scar and Silas’s copied coat</b> are new details here. Keep or cut?</li>
+  <li><b>Does Mercy have electric light by 1910?</b> Default: no; the press runs on a treadle and the room on lamps.</li>
+  <li><b>What is the public title lockup?</b> The working title uses another company’s trademark. Art will design a logo for “The Names We Keep” only.</li>
+ </ol>
+</div></section>
+</main>
+
+<footer class="foot band"><div class="wrap">
+ <div><b>The Names We Keep</b>Visual requirements, version 1. An unofficial fan concept, not affiliated with or endorsed by Rockstar Games.</div>
+ <div>Source: docs/STORY_BIBLE.md. Companion: the <a href="https://claude.ai/artifact/8utPByYRVQXKrXebTYdvwZ">interface spec page</a> (DESIGN.md), with exact tokens, components and agent prompts.</div>
+</div></footer>
+
+<script>
+{
+const ND='<em class="nd">New detail</em>';
+const CH=[
+{k:'P',lab:'Prologue',t:'Getting a letter home',s:'Spring 1903',pal:'raw pine, spring sky, two kerosene lamps; frost-blue and ember for 1891',turn:'The player wants the settlement to survive and already knows its protector is lying.'},
+{k:'1',lab:'Chapter 1',t:'Buying a Tomorrow',s:'Late spring 1903',pal:'hard noon dust, soft green mornings, county-seat brick, Meridian blue-black against whitewash',turn:'They need a lawful home, while Amos tries to solve a public problem by keeping a private secret.'},
+{k:'2',lab:'Chapter 2',t:'The People on the Paper',s:'Early summer 1903',pal:'humid gold, laundry white, the warmest evening of the game, then one lamp and a cold window',turn:'The central relationship breaks at the midpoint of the investigation.'},
+{k:'3',lab:'Chapter 3',t:'A Family Can Leave',s:'High summer 1903',pal:'big skies, heat haze, new window glass, sawdust',turn:'Amos learns a community can survive the gang, and gets a real chance to flee.'},
+{k:'4',lab:'Chapter 4',t:'The Last Payroll',s:'Late summer to early autumn 1903',pal:'overcast, steel and steam, storm side-light, then rain with no sun',turn:'The gang’s last attempt to finance a home kills its leader. Nell now controls the public account.'},
+{k:'5',lab:'Chapter 5',t:'Open the Door',s:'Autumn to November 1903',pal:'aspen gold, first snow, blue night against ember',turn:'Amos gives up the protective lie, his weapon and his freedom.'},
+{k:'6',lab:'Chapter 6',t:'What He Says Under Oath',s:'Early 1904 to July 1904',pal:'courtroom winter daylight, jail grey, one window warming across months',turn:'Amos dies knowing Nell has a future. Her grief does not resolve into forgiveness.'},
+{k:'E',lab:'Epilogue',t:'The Names We Keep',s:'1910',pal:'paint and signs at last, working light in the shop, an evening supper',turn:'Amos would have loved this evening, and the evening can happen without him.'}];
+const M=[
+{id:'P01',ch:'P',t:'A Table for Seven',lead:'Amos',sig:1,c:['#b9cfdc','#e8b872','#6b4a2f'],when:'Spring 1903, late afternoon into supper. Mercy reading room and yard.',light:'Low spring sun through an unfinished wall makes raw pine glow; supper under two kerosene lamps.',must:'The doorway is visibly narrower than the table before the player tries it. Strap hinges with pins standing proud, readable as removable. The short leg rocks with a visible gap; the folded card fills it in close-up. Supper for seven on mismatched chairs, Tom’s stew in a too-small pot. A chalked rectangle on the floor where Nell’s press will go.',then:'The door leans against the wall for the rest of the prologue. The card stays under the leg until E04.',ui:'Teaches carrying and door tools. Prompts are verbs: Carry, Turn, Lift the pins.'},
+{id:'P02',ch:'P',t:'Return Address',lead:'Amos',sig:1,fire:1,c:['#2a3a4e','#f0702a','#1c1a18'],when:'Spring 1903, midday road to the mail stop; then a night in 1891.',light:'Bright overcast on the road, long shadows at the mail stop. The memory is a frost-blue night where the only warm light is the fire behind the door.',must:'Rosa drives and Amos rides beside her: partnership in one silhouette. The Meridian notice on engraved letterhead with a gilt seal and Harker’s confident signature. Match-cut from the pen stroke of the signature to the bar dropping across the bunkhouse door. The memory is sharp: no blur, sepia or vignette; the camera stays at Amos’s height and the door hardware is clearly lit. '+ND+'Amos’s right forearm carries a healed burn from breaking the bar, visible in both eras. Close-up of the reply addressed to his old company name, slid into his coat lining.',then:'The notice is pinned in the reading room until C1_05.',ui:'Content and photosensitivity notice before the memory. No interface during it.'},
+{id:'C1_01',ch:'1',t:'Other Men’s Wages',lead:'Amos',c:['#8fb6d6','#e3c58a','#7a5a3a'],when:'Late spring 1903, noon on a dry pass; return supper at night.',light:'Hard white noon, short shadows, dust lit from above; then lamplight.',must:'A cash coach in Meridian livery, blue-black with gilt numbers. Wage packets are small buff envelopes with each worker’s name and amount in a pay clerk’s hand, readable at grab distance. Crew masks are cut from their own clothes; nothing matches.',then:'See Consequences: kept packets sit name-up in the strongbox; returned packets mean a lower fund jar and beans.',ui:'The allocation is made by handling the envelopes, not a menu. No colours for right and wrong.'},
+{id:'C1_02',ch:'1',t:'The Price Cottage',lead:'Amos',c:['#c6dbe4','#f0e6cf','#6f8a4e'],when:'Late spring 1903, morning. The road out and a rented cottage.',light:'Soft green morning; whitewash catching the sun.',must:'Nathan’s house drawings on butcher paper, far too grand, against June’s plain rent receipt. Archie’s things are small and specific: a tin horse, a bootlace too long. The cottage is sparse and clean, with real room for laundry tubs.',then:'If the wagon is lent, it is missing from Mercy’s yard until C2_03.'},
+{id:'C1_03',ch:'1',t:'A Receipt Is Not a Deed',lead:'Amos',c:['#a9bccb','#b5714f','#3e3a36'],when:'Late spring 1903, daytime. The county seat: Pike’s office and Dane’s office.',light:'Cool daylight through office blinds; brick, plate glass, electric bulbs.',must:'The two papers side by side in close-up: Bea’s receipt on lined notebook paper with a smudged stamp, against a recorded deed on a printed county form with seal, book and page. Pike’s office is busy and ordered. Dane’s wall of printed warrants includes a robbery description close to Amos.',then:'Pike’s file box appears in the reading room and thickens with each evidence mission.',ui:'Both papers open full screen in the document viewer.'},
+{id:'C1_04',ch:'1',t:'The Work We Promised',lead:'Amos',c:['#cfd6d8','#e0a95c','#23201d'],when:'Late spring 1903, morning into afternoon. The press room.',light:'Slanted window light across type cases; the sheen of fresh ink.',must:'The press arrives in parts: frame, platen, rollers, a cracked ink disc. Each scavenged part has a visible source, such as a wagon spring or a stove bolt. Cleaning type: letters come up clean under the player’s hands. The first notice is printed in black with one card-red rule. If Amos is late, Nell has started alone, parts laid out in order on a sheet.',then:'The calendar shows the promised day circled or crossed and rewritten. The press now runs whenever Nell works.'},
+{id:'C1_05',ch:'1',t:'A Polite Eviction',lead:'Amos',c:['#b3cde0','#ece8df','#1f2a38'],when:'Late spring 1903, clear noon. Mercy’s yard.',light:'High clear sun, white walls, dark coats.',must:'Harker’s escort is small and well dressed, Meridian blue-black against whitewash; no army. Harker is the only clean man in the yard. His private offer to Amos is staged by the water tower, out of earshot but in the others’ sightline. Bea negotiates at the table.',then:'The extension letter replaces the eviction notice on the wall.'},
+{id:'C2_01',ch:'2',t:'Names in the Margin',lead:'Amos',c:['#cbd3cf','#d9b36a','#5e4b3a'],when:'Early summer 1903, a humid afternoon among former workers; a quiet night scene.',light:'Hazy gold, laundry lines throwing moving shade; night with no score cue.',must:'A workers’ settlement of washtubs and mended clothes. Bertha’s first look at Amos holds a beat longer than anyone else’s. In the night scene Amos is alone and looks at his hands. The memory insert reuses P02’s frames exactly; nothing in it can be softened.',then:'Nell’s list of names, a folded sheet, now lives in her pocket and on her desk.'},
+{id:'C2_02',ch:'2',t:'Paid in Full',lead:'Amos',c:['#b0b4b2','#a99a80','#514a40'],when:'Early summer 1903, flat grey noon. A household Amos helped dispossess.',light:'Flat and shadowless, unflattering on purpose.',must:'The property is real and specific: a cookstove, tools, a plough. The cost to Mercy is shown, a loaded wagon leaving and the fund jar lower. The family takes what is theirs and turns away; the camera does not wait for gratitude.',then:'Later on the road, the returned stove is in use, smoke from its pipe.'},
+{id:'C2_03',ch:'2',t:'A Borrowed Sunday',lead:'Amos',sig:1,c:['#f2c98a','#e59a4c','#3f5b3c'],when:'Early summer 1903, golden hour at the creek; a long lamplit evening.',light:'The most generous light in the game: low sun, glitter on water, then a long warm evening.',must:'Fishing, a ruined cooking contest with burnt pans and smoke, Nathan’s family at the table. Cards at night: Nell wins the coat, and a close-up shows the pockets sewn and resewn in mismatched thread. Rosa and Amos side by side on the porch step, not facing each other. Overlapping conversations staged as groups, never a line-up.',then:'Nell wears Amos’s work coat until C2_05.',ui:'No objective line while the evening runs; the player leaves when they choose.'},
+{id:'C2_04',ch:'2',t:'The Clerk’s Copy',lead:'Amos',c:['#2e3b4e','#d8a24a','#1c1a18'],when:'Early summer 1903, night or dusk. The clerk’s rooms or a records wagon.',light:'Moonlight with one lamp; or dusk on the wagon road.',must:'The copies are independently made: another hand, letter-book press copies, a witness signature. The duty roster is a printed form with a column of signatures; Amos’s matches the hand on his hidden envelope from P02. All three approaches end on the same close-up of the roster.',then:'Copies go into Pike’s file box; Nell keeps a duplicate in the press room.'},
+{id:'C2_05',ch:'2',t:'The Name He Signed',lead:'Amos',sig:1,c:['#47607a','#e2b36b','#2a2420'],when:'Early summer 1903, dusk into night. The repaired table.',light:'One lamp on the table and a cold blue window; the window darkens until the lamp is the only light.',must:'Nell and Amos across the table, Bertha at its end. The card under the leg visible at the start. During “I knew” the camera holds on Nell, with no cut-ins to props. '+ND+'She takes off the coat and lays it on the table, then carries her bedding across the yard. The scene ends on her decision, not his face.',then:'Her door and her correspondence now read Duarte. Amos’s coat hangs on the reading-room hook.',ui:'No timer. Choices describe how Amos speaks, never whether facts change.'},
+{id:'C3_01',ch:'3',t:'Her Own Horse',lead:'Nell',c:['#8ec3e6','#e9d7a6','#8c7a4e'],when:'High summer 1903, a wide open day. Nell and Rosa on the road.',light:'High summer sun and long views; Nell’s camera has more air and a wider default view.',must:'Nell’s horse is her own, with a different coat and tack from Amos’s. Nell and Rosa riding side by side, rhyming Rosa and Amos in P02. Nell decides what to publish at a desk covered in her own notes.',then:'Nell’s ledger journal is introduced.'},
+{id:'C3_02',ch:'3',t:'The Vote',lead:'Amos',c:['#c4cfd3','#d8b07a','#5a4632'],when:'High summer 1903, afternoon. The reading room.',light:'Even afternoon light through windows; nobody sits in shadow.',must:'A meeting, not a showdown: chairs in a ring. Bea’s spoon on her cup calls it to order, in sound and close-up. Hands raised and counted aloud; Bea raises hers for dissolution.',then:'Bea’s tally book records the vote. The masks come down off the wall pegs.'},
+{id:'C3_03',ch:'3',t:'Westbound Freight',lead:'Amos',c:['#d9c8a8','#e08a4c','#6a5038'],when:'High summer 1903, a hot road; an ambush at sunset.',light:'Bleached midday haze, then a low red-gold sun for the attack.',must:'A household’s whole life on one wagon: bedstead, rocker, a crate of preserves. During the attack people and cargo separate, so the player’s priority is visible. On arrival the alternate site is seen: small, flat, by a rail stop, with land for houses.',then:'The alternate site is inked onto the map. Mercy’s slate gets its first entries.'},
+{id:'C3_04',ch:'3',t:'A Case With Two Names',lead:'Amos',c:['#b9c3c9','#c9b48a','#3a3633'],when:'High summer 1903. Law offices in the county seat.',light:'Cool interiors; blind-stripes across papers.',must:'Two lawyers in two rooms: Pike for the residents, separate criminal counsel for Amos. The draft complaint has Ada Duarte’s name at the top, set larger than the paragraph about the rescue.',then:'A copy of the draft is pinned in the press room.'},
+{id:'C3_05',ch:'3',t:'A House With Windows',lead:'Amos',c:['#cde3ee','#f3e2b8','#8a6a45'],when:'High summer 1903, a clean morning. The reading room.',light:'New glass throws sharp squares of sun onto fresh floorboards.',must:'New windows in, the doorway left as it is. Amos measures for Nell’s office table and pencils “Measure the doorway first” on its underside while she watches. Rosa’s escape wagon is packed and covered, a cash tin under the seat, parked where the player passes it.',then:'The escape wagon stays visible at the road edge through C5_05.'},
+{id:'C4_01',ch:'4',t:'Money Already Owed',lead:'Amos',c:['#a7adb0','#b59a72','#4d4339'],when:'Late summer 1903, overcast. Mercy and the closed company store.',light:'Grey, low contrast.',must:'Scarcity in objects: empty sacks folded, a shuttered store with a printed company notice. Nathan’s payroll schedule is a railway timetable sheet. Nell’s objection is made across the table from Bea, in front of everyone.',then:'Rationing is chalked on the slate.'},
+{id:'C4_02',ch:'4',t:'Signals and Switches',lead:'Amos',c:['#c5ccd4','#d48b55','#3b3f44'],when:'Late summer 1903, dawn. The railway corridor.',light:'Mist on steel rails, cold turning warm.',must:'Railway geography the player can learn: a switch stand with its target, signal lamps, the service gate, workers’ bunk cars. Hired security countable from cover. The reinforcement is genuinely out of view, on a siding behind a cutting, so the later failure is fair.',then:'A hand-drawn track plan with pins goes up in the reading room.'},
+{id:'C4_03',ch:'4',t:'The Last Payroll',lead:'Amos',sig:1,c:['#59636b','#d9cfc0','#2b2a28'],when:'Early autumn 1903, a breaking storm. The payroll train.',light:'Hard side light from a breaking storm, catching steam and gunsmoke.',must:'Three groups readable at a glance: the crew in their own clothes, security in company coats, workers in overalls and unarmed. The carriage rerouted, the gate opened, workers out first. Bea is shot at the gate helping the last workers: brief, no slow motion, no swell, no speech. Most of the cash stays on the train, the pay safe left open behind them.',then:'Cots in the reading room at C4_04, as many as preparation and conduct decide.'},
+{id:'C4_04',ch:'4',t:'What Came Back',lead:'Amos',c:['#7b8288','#9a8d7e','#3a3633'],when:'Early autumn 1903, rain at dusk. Mercy.',light:'No direct sun at all; wet wood, colour drained towards grey.',must:'Bea brought home and laid in the reading room, covered, not displayed. Blood washed from borrowed equipment at the trough. Tom’s stove cold and the pot unwashed. Belongings inventoried on the table; Bea’s spoon and cup at her place. At the first meeting, nobody knows who should begin.',then:'From now on Tom taps the cup to call meetings. Bea’s hat stays on its peg.'},
+{id:'C4_05',ch:'4',t:'One Copy Goes East',lead:'Amos',c:['#1f2a36','#e8a650','#2a2522'],when:'Early autumn 1903, night into dawn. The press room and the courier road.',light:'Lamplit press at night with the platen’s shadow swinging; cold dawn for the courier.',must:'Nell’s sheet is legible in full: documented names and facts, Amos’s part included. Copies bundled and addressed to several outside recipients. Harker’s counter-story is a company handbill with slicker type, pasted over Mercy’s notices.',then:'Nell’s sheet is seen on walls in the county seat in later missions.'},
+{id:'C5_01',ch:'5',t:'The Road Rosa Kept',lead:'Amos',c:['#9fc4dc','#e0a640','#6a4a2e'],when:'Autumn 1903, a clear cold day. Rosa’s escape route.',light:'Crisp autumn, gold aspens against blue, first breath in the air.',must:'The way out is concrete: a map with water marked, spare clothes, the cash. Riding part of the route opens onto a beautiful empty valley, so leaving is tempting.',then:'The wagon stays packed at the road edge.'},
+{id:'C5_02',ch:'5',t:'People Before Furniture',lead:'Amos',c:['#c9d1d6','#eef0ee','#5b5650'],when:'November 1903, first snow. Mercy to the alternate site.',light:'Flat snow light, grey-white; breath and steam.',must:'Every person seated before any cargo choice appears. Cargo choices are physical piles in the yard: tools, household goods, provisions. What is left behind stays visible in the empty houses.',then:'The chosen goods appear at the alternate site and in 1910.'},
+{id:'C5_03',ch:'5',t:'In Someone Else’s Custody',lead:'Amos',c:['#3d5168','#e3b56a','#2b2f33'],when:'November 1903, a cold blue evening. The sheriff’s meeting place.',light:'Blue dusk under the sheriff’s lanterns.',must:'The handover as procedure: receipts, signatures, duplicates counted out. The meeting place, arrival window and witness route are marked by the player on the survey map.',then:'Duplicate records are shown held in at least two places.'},
+{id:'C5_04',ch:'5',t:'The Doors at Black Creek',lead:'Amos',sig:1,fire:1,c:['#1b2430','#f0702a','#141414'],when:'November 1903, night with snow. The records archive near the old site.',light:'Blue snow-night against ember: the only time the palette is this saturated.',must:'The archive door uses the 1891 hardware kit: strap hinges, iron stirrups, timber bar. Camera height and first framing match P02. The player drops the weapon, lifts the bar, braces the exit and carries people out. Fire is shown by light, smoke and sound; no burning people. Rosa and Nell stopping Harker reads as a separate action in the background. '+ND+'Amos’s old burn opens again on the same forearm.',then:'Harker is taken alive. Bertha survives in every route.',ui:'Continuous-sequence warning before entry. Prompts: Drop, Lift the bar, Brace, Carry. Holds only.'},
+{id:'C5_05',ch:'5',t:'A Horse That Is Ready',lead:'Amos',sig:1,c:['#5d7086','#d9dde0','#3a3b3d'],when:'November 1903, before dawn. Outside the archive.',light:'Blue pre-dawn, ash falling into snow, the archive smoking.',must:'Rosa’s wagon on the road, caught by first light. Dane’s table set out in the open; Amos’s gun laid on it in close-up. The walk is player-controlled, long enough to feel, followed from behind without cuts. Nell watches from a distance with an expression that does not approve.',then:'The gun stays on Dane’s table and is never seen again.',ui:'One prompt only: walk. Declining pauses the scene; no hidden escape.'},
+{id:'C6_01',ch:'6',t:'Put My Name There',lead:'Amos',c:['#c3ccd2','#d7c4a0','#4a3c30'],when:'Early 1904, winter daylight. The courtroom.',light:'Tall windows, cold daylight on wood and plaster.',must:'A working room, not a theatre: clerk, stenographer, a stove. The duty roster from C2_04 entered as an exhibit, the same object. Nell leaves mid-hearing and the door closes behind her.',then:'The testimony is later printed and pinned in the press room.',ui:'No timer on testimony choices.'},
+{id:'C6_02',ch:'6',t:'The Price of a Place',lead:'Nell',c:['#c8d3d8','#d0b98c','#3b3a37'],when:'Early spring 1904. The asset receiver’s office.',light:'Practical office light; a thawing street outside.',must:'Playable Nell at a negotiation table with the documents laid out like a ledger: subscriptions, returned property, contracts. The offer letter with the clause that omits the dead; Nell strikes it through in pen.',then:'Mercy’s status, owned, leased or lost, is set; its gate shows it in 1910.'},
+{id:'C6_03',ch:'6',t:'A Sentence Is Not an Answer',lead:'Amos',c:['#8f969a','#c2b8a6','#2e2e2e'],when:'Spring 1904. The court and the jail.',light:'Grey jail light through a barred window; no dramatic lighting.',must:'Sentencing without a gavel flourish. Harker’s own sentencing staged plainer and shorter. Bertha speaks her line outside in ordinary daylight.',then:'Amos moves to the condemned cell.'},
+{id:'C6_04',ch:'6',t:'The Things He Can Give Back',lead:'Amos',c:['#a9b6bd','#e5cf9a','#3a3530'],when:'Spring to summer 1904, months marked. The cell.',light:'One window whose square of sun climbs higher and warmer across the months.',must:'Time passes visibly, with date cards set like newspaper datelines. The letter is in Amos’s blocky hand on lined paper, crossings-out kept. Returned belongings laid out and tagged: coat, cup, rule, pencil. A goodbye with Rosa.',then:'The belongings go to Nell and Rosa; the cup returns in E04.'},
+{id:'C6_05',ch:'6',t:'There Is Still a Train',lead:'Amos',sig:1,c:['#d8e4ea','#f1d08e','#4a4038'],when:'July 1904. The visit before the execution.',light:'Hot, still July light; dust in the beam.',must:'A small table between them, food in a cloth. The distance between their chairs follows trust, closer or more formal, but the beats never change. After Nell leaves, the player folds the empty cloth. '+ND+'The transition is non-interactive: the folded cloth on the empty table, then a train crossing the valley. No gallows.',then:'The execution is fixed in the record.',ui:'All interface hidden except folding the cloth.'},
+{id:'E01',ch:'E',t:'Seven Years of Mail',lead:'Nell',c:['#a8d0ea','#f0cf8a','#7c8a52'],when:'1910, a bright late-summer morning. The road into Mercy or the alternate site.',light:'Clear morning; for the first time, painted colour on buildings.',must:'Arrival by freight wagon with Rosa’s company sign on its side. Seven years in the details: grown trees, weathered paint, the Prices’ sensible cottage with a garden, Archie at thirteen. Mercy per outcome: a cooperative sign, a patched and leased town, or the alternate site instead.',then:'Sets the 1910 state for the rest of the epilogue.'},
+{id:'E02',ch:'E',t:'The Whole Account',lead:'Nell',c:['#d4dade','#e6b764','#1e1c1a'],when:'1910. Interviews, then the print shop.',light:'Working light from a skylight over the type cases.',must:'Typesetting is play: composing stick, galley proofs, marked corrections. Bertha’s challenge is a pencil mark on a proof; Nell’s revision shows in the next proof. The finished issue names Ada Duarte and the other dead first, then Harker, Amos and the people who rebuilt.',then:'The issue is pinned in the reading room.'},
+{id:'E03',ch:'E',t:'No Errand for the Dead',lead:'Nell',c:['#c2cdd3','#c98e4e','#5e4a36'],when:'Autumn 1910, dry and windy. A claimant’s property and the open range.',light:'Dry autumn sun and wind through grass.',must:'Silas’s silhouette says who he became: a courier’s satchel and plain hat, or the old copy of Amos’s coat worn to rags. The recovered property is real and specific. No duel staging.',then:'Silas either takes courier work or rides away for good.'},
+{id:'E04',ch:'E',t:'A Table for Everyone',lead:'Nell',sig:1,c:['#2f3d55','#f0b765','#6b4a2f'],when:'1910, evening. The finished public reading room.',light:'Blue dusk at the windows, warm lamps, the press lit in the next room. Mirrors P01’s composition.',must:'The doorway problem returns; Nell lifts the pins without being told. An apprentice holds the weight where Amos once stood. The card replaced by a fitted wooden shim. Places set for the people actually present. Nell nearly takes down Amos’s cup, pauses, and puts it by the press to hold pencils. Credits roll while the meal goes on.',then:'Free roam continues as Nell.',ui:'Credits over live gameplay; no cut to black until the player leaves the table.'}];
+const CAST=[
+{n:'Amos Rook',a:'43, playable lead',c:[['#a08a66','duck canvas'],['#3e5068','faded indigo'],['#5a4330','tobacco']],sil:'Broad, leaning slightly forward; long canvas coat to mid-shin; flat-crowned hat worn soft.',det:'Folding rule and pencil, coat pockets mended over and over, a healed burn on the right forearm. In 1891: 31, clean-shaven, a company sack coat with a numbered brass badge.',arc:'Thinner and unshaven through C4 and C5; the gun leaves him at C5_05; prison wear in C6, a mended clean shirt for the last visit.'},
+{n:'Nell Rook, then Duarte',a:'22, and 29 in 1910',c:[['#1f1d1b','ink'],['#ecebe6','shirtwaist'],['#b3192b','card red']],sil:'Slim, upright, quick; printer’s oversleeves; a split riding skirt to ride.',det:'Ink on her fingers from C1_04 on, a pencil in her hair, a satchel of papers, a red scarf.',arc:'Wears Amos’s coat from C2_03 to C2_05, never after. In 1910: her own press apron, reading spectacles, sleeves pinned for work.'},
+{n:'Beatrice Ward',a:'53, the crew’s elected leader',c:[['#5d5a3c','oilskin'],['#2c3442','navy wool'],['#a88a4a','brass']],sil:'Square and solid; a wide brim; a long oilskin from her river years.',det:'Tally book on a chain, reading glasses on a cord, a spoon and tin cup for calling meetings.',arc:'After C4_03, her hat on its peg and her cup at her place.'},
+{n:'Rosa Salcedo',a:'35, freight driver and mechanic',c:[['#b9893b','ochre'],['#6a2c24','oxblood leather'],['#445a74','denim']],sil:'Compact and strong; short driving jacket; gauntlets; hat pushed back.',det:'Grease on her cuffs, a tool roll, her tariff book.',arc:'In 1910 her own company sign and wagon livery, ochre on dark.'},
+{n:'Nathan and June Price',a:'32 and 30, with Archie, 6',c:[['#5b6b7e','hickory stripe'],['#f1efe8','starch white'],['#3d5a80','apron blue']],sil:'Nathan tall and lanky in a brakeman’s cap; June neat and upright; Archie in hand-me-downs.',det:'Nathan’s lantern and rolled house plans; June’s savings book and lye-red forearms; Archie’s tin horse.',arc:'Their cottage gets plainer and better each visit. Archie never appears in a combat space.'},
+{n:'Tom Bellamy',a:'61, cook and fence',c:[['#ece6d6','flour'],['#b38a3a','mustard waistcoat'],['#7d776d','apron grey']],sil:'Short and round; apron over a waistcoat; no hat.',det:'A ladle, a pot always slightly too small.',arc:'In C4_04, apron off and stove cold; afterwards he calls meetings with Bea’s spoon.'},
+{n:'Silas Finch',a:'26, rider and safecracker',c:[['#8b7656','copied canvas'],['#2d2a28','black'],['#9a3b2a','faded red']],sil:'A newer, showier copy of Amos’s shape; gun worn low.',det:ND+'His coat is a deliberate copy of Amos’s, newer and never mended.',arc:'As a courier: satchel, short jacket, a different hat. Adrift: the copied coat, worn to rags.'},
+{n:'Bertha Kells',a:'56, laundress and survivor',c:[['#2a2726','widow black'],['#f2f0ea','bleached apron'],['#b0645a','lye-red hands']],sil:'Strong and solid; sleeves rolled; a dark dress for work.',det:'A mourning brooch, a laundry paddle.',arc:'Her own sign over her own laundry, independent of Amos.'},
+{n:'Harriet Pike',a:'41, the residents’ lawyer',c:[['#26324a','ink blue'],['#f4f3ef','collar white'],['#8f8a82','grey']],sil:'Narrow, tailored walking suit; a straw boater; a document case.',det:'Spectacles, pencil, legal tape on every bundle.',arc:'Her file box grows across the story.'},
+{n:'Sheriff Hollis Dane',a:'48, county sheriff',c:[['#6a5440','brown wool'],['#c9c2b0','tin badge'],['#3a3633','charcoal']],sil:'Heavy, plain town coat; badge; no cowboy flourish.',det:'A warrant book, a tired face.',arc:'At C5_05, the table where the gun is laid.'},
+{n:'Gideon Harker',a:'52, Meridian acquisitions director',c:[['#1f2a38','Meridian blue-black'],['#b8923a','gilt'],['#f4f1ea','linen']],sil:'Tall and straight; frock coat; a hard felt hat.',det:'Fountain pen, gold watch chain, clean hands. In 1891: a security foreman with a rifle and slicker.',arc:'Spotless until C5_04. In C6, plain prison wear, staged shorter than Amos.'}];
+const FIG=[
+{n:'Amos',a:43,h:183,b:1.12,hat:'flat',coat:'long'},
+{n:'Nell',a:22,h:165,b:.9,hat:'bun',coat:'skirt',acc:['scarf','#b3192b']},
+{n:'Bea',a:53,h:170,b:1.15,hat:'wide',coat:'long',acc:['keys','#a88a4a']},
+{n:'Rosa',a:35,h:163,b:1,hat:'tilt',coat:'short',acc:['scarf','#b9893b']},
+{n:'Nathan',a:32,h:188,b:.9,hat:'cap',coat:'none'},
+{n:'June',a:30,h:160,b:.95,hat:'bun',coat:'skirt'},
+{n:'Archie',a:6,h:116,b:.92,hat:'cap',coat:'none'},
+{n:'Tom',a:61,h:168,b:1.28,hat:'none',coat:'apron'},
+{n:'Silas',a:26,h:178,b:1,hat:'flat',coat:'long',flare:1},
+{n:'Bertha',a:56,h:166,b:1.12,hat:'bun',coat:'skirt'},
+{n:'Pike',a:41,h:168,b:.9,hat:'boater',coat:'skirt'},
+{n:'Dane',a:48,h:180,b:1.18,hat:'flat',coat:'short',acc:['badge','#c9c2b0']},
+{n:'Harker',a:52,h:185,b:1,hat:'bowler',coat:'frock',acc:['chain','#b8923a']}];
+const PLACES=[
+{n:'Mercy: reading room and yard',job:'Home. The thing worth keeping.',read:'A place people chose and are still finishing.',build:'Former company buildings in board-and-batten; whitewash over painted-out company lettering that ghosts through '+ND+'; rusted spur siding and water tower; a reading room whose door is narrower than the table. '+ND+'The crew sleeps in the old company bunkhouse, its bar brackets pulled out.',states:'Unfinished in spring; press room working from C1; coat on the hook from C2; new glass in C3; cots and an empty place in C4; empty houses in snow in C5; one of three 1910 states.'},
+{n:'The valley',job:'Beauty, distance and routes.',read:'A high mountain valley: pine, aspen, a creek, one rail spur.',build:'Connected open zones with four seasonal states: spring green, summer haze, aspen gold, snow.',states:'Rosa’s escape route opens in C5_01; evacuation tracks in snow in C5_02.'},
+{n:'The mail stop',job:'Connection to the outside world.',read:'A small busy rail stop with telegraph and post counter.',build:'An original set named for the station in the bible; no existing game’s geometry.',states:'Reception from locals follows the wage choice.'},
+{n:'The county seat',job:'Law, money and newspapers.',read:'Brick, plate glass, electric light, respectable people.',build:'Contained mission sets: Pike’s office, Dane’s office, separate counsel, the courthouse, the receiver’s office.',states:'Nell’s sheet on its walls after C4_05.'},
+{n:'Black Creek, 1891',job:'The crime, in memory.',read:'A company settlement in a strike; a bunkhouse with one exit.',build:'One memory set built on the shared door hardware kit. Frost night.',states:'Identical every time it is shown.'},
+{n:'Black Creek archive, 1903',job:'The final rescue.',read:'A brick records house near the old site; one main door.',build:'The same hardware kit; interior paper stacks; routes that earlier allies open.',states:'Intact, burning, then smoking at dawn.'},
+{n:'Railway corridor',job:'Scouting and the payroll job.',read:'Rail geography a player can learn: switch, signals, gate, pay car, workers’ cars.',build:'One corridor with dawn and storm lighting states.',states:'After C4_03, the pay safe left open on the train.'},
+{n:'Former workers’ homes',job:'Who paid for Black Creek.',read:'Labour, laundry, mending; dignity without polish.',build:'Washtubs, lines, small houses; Bertha’s workplace.',states:'The returned stove in use after C2_02.'},
+{n:'Price cottage and alternate site',job:'Proof that leaving can be success.',read:'Modest, sensible, improving.',build:'A rented cottage, then flat land by a rail stop with room for houses.',states:'Grows with every departing household; becomes home in the weakest ending.'},
+{n:'Jail and condemned cell',job:'Accountability, plainly.',read:'Institutional and quiet, not gothic.',build:'One window, one small table, a cot.',states:'The square of sunlight climbs from winter to July.'},
+{n:'Meridian’s world',job:'Power as paperwork.',read:'Engraved letterheads, gilt, blue-black livery, clean offices.',build:'A livery system for coaches, notices, coats and documents.',states:'Its handbill pasted over Mercy’s notices in C4_05.'}];
+const PROPS=[
+{n:'The table',d:'A secondhand long table, too wide for the door.',s:[['P01','Short leg rocks; folded card makes it level'],['C2_03','Cards played on it; the coat won'],['C2_05','The confession across it; card still visible'],['C4_04','Belongings inventoried; Bea’s cup at her place'],['E04','Hinges off again; a fitted wooden shim instead of the card']]},
+{n:'The doors',d:'One hardware kit: board-and-batten, strap hinges, iron stirrups, a timber bar.',s:[['P01','Reading-room door: lift the pins'],['P02','Bunkhouse, 1891: barred from outside'],['C5_04','Archive door: lift the bar, brace it'],['E04','Nell lifts the pins without being told']]},
+{n:'The press',d:'Hand press for posters, treadle platen for job work.',s:[['P01','A chalked space on the floor'],['C1_04','Parts, cleaned type, the first notice'],['C4_05','A night run of documented names'],['E02','The whole account, set and proofed'],['E04','Running in the next room during supper']]},
+{n:'Amos’s coat',d:'Canvas work coat, pockets resewn many times.',s:[['P01','Worn, sleeves rolled'],['C2_03','Won by Nell at cards'],['C2_05','Laid on the table; then on the hook'],['C6_04','Returned among his belongings']]},
+{n:'Amos’s cup',d:'Enamel tin, chipped; how everyone knows his place.',s:[['P01','At his place every supper'],['C6_04','Tagged and returned'],['E04','Holds pencils beside the press']]},
+{n:'Bea’s spoon and cup',d:'The sound that starts every meeting.',s:[['C3_02','Calls the vote'],['C4_04','Silent at her empty place'],['After C4_04','Tom taps it to call meetings']]},
+{n:'Papers of power',d:'Who can write what down, and whose name is on it.',s:[['P02','Meridian notice, Harker’s signature'],['C1_03','Receipt against deed'],['C2_04','Duty roster with Amos’s signature'],['C6_01','The same roster as an exhibit'],['C6_02','The struck-out clause']]},
+{n:'Rosa’s escape wagon',d:'Packed, covered, a cash tin under the seat.',s:[['C3_05','Packed and parked'],['C5_01','Ridden along the route'],['C5_05','Waiting on the road at dawn'],['E01','Her freight company wagon, signed']]},
+{n:'Amos’s gun',d:'Carried, never displayed proudly.',s:[['P02 to C5_04','Holstered, plain'],['C5_05','Laid on Dane’s table; never seen again']]}];
+const MATS=[['#c9955b','Raw pine','Mercy timber'],['#e9e4d8','Whitewash','walls, fences'],['#2b2622','Tar paper','roofs'],['#9aa3a8','Galvanized tin','tubs, buckets'],['#2f3133','Cast iron','stove, press'],['#a88a4a','Brass','lamps, Bea’s keys'],['#9cc0d8','Valley sky','high-altitude blue'],['#e0a640','Aspen gold','Chapter 5'],['#8da0b3','Snow shadow','November'],['#f0702a','Ember','fire only'],['#1f2a38','Meridian blue-black','company only'],['#b8923a','Gilt','company only'],['#1a1714','Ink','the press'],['#f3f1ec','Newsprint','paper'],['#b3192b','Card red','Nell and the press']];
+const UISW=[['#0e0c0a','#f3efe6','Scrim','behind text in play, 72–74%'],['#f3efe6','#0e0c0a','UI ink','text on scrim, 17:1'],['#b8b0a3','#0e0c0a','UI muted','secondary lines, 9.1:1'],['#f3f1ec','#1a1714','Paper','documents, journals, 15.8:1'],['#b3192b','#fff','Card red','selection and focus; 6.0:1 on paper'],['#f0702a','#0e0c0a','Ember','fire warnings only; 6.6:1 on scrim'],['#2f3632','#e9e7df','Slate','Mercy’s slate, chalk 10:1'],['#1f2a38','#b8923a','Meridian','company papers; gilt 5.0:1']];
+
+const $=id=>document.getElementById(id);
+let gi=0;
+$('cs').innerHTML=CH.map(c=>{const ms=M.filter(m=>m.ch===c.k);return `<div class="chg" style="--n:${ms.length}"><h3>${c.lab}</h3><p>${c.s}</p><div class="tiles">${ms.map((m,i)=>`<button type="button" class="tile${m.fire?' f':''}" data-id="${m.id}" aria-pressed="false" aria-label="${m.id} ${m.t}" style="--a:${m.c[0]};--b:${m.c[1]};--c:${m.c[2]};--i:${gi++}"><span class="sw"></span><span class="n">${c.k==='P'?'P':c.k==='E'?'E':''}${i+1}</span></button>`).join('')}</div></div>`}).join('');
+const sel=id=>{const m=M.find(x=>x.id===id);if(!m)return;document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));$('cap').innerHTML=`<div><span class="cid">${m.id}${m.sig?', signature':''}${m.fire?', fire':''}</span><h4>${m.t}</h4></div><p>${m.light}<br><span>${m.when}</span></p><a href="#${m.id.toLowerCase()}">Full requirements</a>`};
+$('cs').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b)sel(b.dataset.id)});
+sel('P01');
+
+$('mats').innerHTML=MATS.map(m=>`<div><i style="background:${m[0]}"></i><b>${m[1]}<span>${m[2]}, ${m[0]}</span></b></div>`).join('');
+
+$('mlist').innerHTML=CH.map(c=>{const ms=M.filter(m=>m.ch===c.k);return `<div class="chh"><h3>${c.lab}: ${c.t}<span>${c.s}. Palette: ${c.pal}.</span></h3><p><b>Turn.</b> ${c.turn}</p></div><div class="ms">${ms.map(m=>`<article class="m" id="${m.id.toLowerCase()}" style="--a:${m.c[0]};--b:${m.c[1]};--c:${m.c[2]}"><div class="bar"></div><div><span class="id">${m.id}</span><h4>${m.t}</h4><div class="tags"><span>${m.lead}</span>${m.sig?'<span class="ts">Signature</span>':''}${m.fire?'<span class="tf">Fire</span>':''}</div><dl class="f"><dt>When, where</dt><dd>${m.when}</dd><dt>Light</dt><dd>${m.light}</dd><dt>Must show</dt><dd>${m.must}</dd><dt>Then</dt><dd>${m.then}</dd>${m.ui?`<dt>Interface</dt><dd>${m.ui}</dd>`:''}</dl></div></article>`).join('')}</div>`}).join('');
+
+$('cards').innerHTML=CAST.map(p=>`<div class="card"><h3>${p.n}</h3><p class="who">${p.a}</p><div class="chips">${p.c.map(x=>`<span class="chip"><i style="background:${x[0]}"></i>${x[1]}</span>`).join('')}</div><dl class="f"><dt>Silhouette</dt><dd>${p.sil}</dd><dt>Details</dt><dd>${p.det}</dd><dt>Over time</dt><dd>${p.arc}</dd></dl></div>`).join('');
+
+$('placecards').innerHTML=PLACES.map(p=>`<div class="card"><h3>${p.n}</h3><p class="who">${p.job}</p><dl class="f"><dt>Reads as</dt><dd>${p.read}</dd><dt>Build</dt><dd>${p.build}</dd><dt>Changes</dt><dd>${p.states}</dd></dl></div>`).join('');
+
+$('tracks').innerHTML=PROPS.map(p=>`<div class="trk"><div><h3>${p.n}</h3><p>${p.d}</p></div><ol class="st">${p.s.map(s=>`<li><b>${s[0]}</b>${s[1]}</li>`).join('')}</ol></div>`).join('');
+
+$('uisw').innerHTML=UISW.map(s=>`<div><i style="background:${s[0]};color:${s[1]}">Aa</i><b>${s[2]}<span>${s[0]}, ${s[3]}</span></b></div>`).join('');
+
+const f=n=>n.toFixed(1);
+const fig=(p,cx,G,k)=>{
+ const H=p.h*k,r=H*.062,top=G-H,hy=top+r*1.05,sh=top+r*2.15+H*.02,sw=H*.122*p.b,wy=G-H*.47,ww=sw*(p.coat==='apron'?1.02:.74),cr=G-H*.43,lw=ww*.8;
+ const hair=()=>`<ellipse cx="${f(cx)}" cy="${f(top+r*.55)}" rx="${f(r*1.18)}" ry="${f(r*.72)}"/>`;
+ const flat=()=>`<rect x="${f(cx-r*1.95)}" y="${f(top+r*.42)}" width="${f(r*3.9)}" height="${f(r*.3)}" rx="${f(r*.15)}"/><rect x="${f(cx-r*.95)}" y="${f(top-r*.45)}" width="${f(r*1.9)}" height="${f(r*1.05)}" rx="${f(r*.3)}"/>`;
+ const cap=()=>`<path d="M${f(cx-r)} ${f(top+r*.6)}Q${f(cx-r)} ${f(top-r*.35)} ${f(cx)} ${f(top-r*.35)}Q${f(cx+r)} ${f(top-r*.35)} ${f(cx+r)} ${f(top+r*.6)}Z"/><rect x="${f(cx)}" y="${f(top+r*.46)}" width="${f(r*1.6)}" height="${f(r*.24)}" rx="${f(r*.12)}"/>`;
+ const hats={flat,cap,
+  tilt:()=>`<g transform="rotate(-10 ${f(cx)} ${f(hy)})">${flat()}</g>`,
+  wide:()=>`<path d="M${f(cx-r*2.6)} ${f(top+r*.62)}Q${f(cx)} ${f(top+r*.1)} ${f(cx+r*2.6)} ${f(top+r*.62)}L${f(cx+r*2.4)} ${f(top+r*.84)}Q${f(cx)} ${f(top+r*.42)} ${f(cx-r*2.4)} ${f(top+r*.84)}Z"/><rect x="${f(cx-r*1.05)}" y="${f(top-r*.7)}" width="${f(r*2.1)}" height="${f(r*1.2)}" rx="${f(r*.45)}"/>`,
+  bowler:()=>`<ellipse cx="${f(cx)}" cy="${f(top+r*.62)}" rx="${f(r*1.6)}" ry="${f(r*.2)}"/><path d="M${f(cx-r*1.02)} ${f(top+r*.62)}C${f(cx-r*1.02)} ${f(top-r*.9)} ${f(cx+r*1.02)} ${f(top-r*.9)} ${f(cx+r*1.02)} ${f(top+r*.62)}Z"/>`,
+  boater:()=>hair()+`<rect x="${f(cx-r*1.7)}" y="${f(top+r*.12)}" width="${f(r*3.4)}" height="${f(r*.22)}" rx="${f(r*.1)}"/><rect x="${f(cx-r*.95)}" y="${f(top-r*.42)}" width="${f(r*1.9)}" height="${f(r*.62)}"/>`,
+  bun:()=>hair()+`<circle cx="${f(cx)}" cy="${f(top-r*.2)}" r="${f(r*.5)}"/>`,
+  none:()=>''};
+ let s='';
+ if(p.coat==='skirt')s+=`<path d="M${f(cx-ww)} ${f(wy)}L${f(cx-sw*1.2)} ${f(G)}H${f(cx+sw*1.2)}L${f(cx+ww)} ${f(wy)}Z"/>`;
+ else s+=`<path d="M${f(cx-ww)} ${f(wy)}L${f(cx-ww-1)} ${f(G)}H${f(cx-ww+lw)}L${f(cx)} ${f(cr)}L${f(cx+ww-lw)} ${f(G)}H${f(cx+ww+1)}L${f(cx+ww)} ${f(wy)}Z"/><rect x="${f(cx-ww-3)}" y="${f(G-H*.035)}" width="${f(lw+4)}" height="${f(H*.035)}" rx="2"/><rect x="${f(cx+ww-lw-1)}" y="${f(G-H*.035)}" width="${f(lw+4)}" height="${f(H*.035)}" rx="2"/>`;
+ s+=`<path d="M${f(cx-r*.55)} ${f(sh-r*.5)}L${f(cx-sw+r*.3)} ${f(sh)}Q${f(cx-sw)} ${f(sh+1)} ${f(cx-sw)} ${f(sh+r*.6)}L${f(cx-ww)} ${f(wy)}H${f(cx+ww)}L${f(cx+sw)} ${f(sh+r*.6)}Q${f(cx+sw)} ${f(sh+1)} ${f(cx+sw-r*.3)} ${f(sh)}L${f(cx+r*.55)} ${f(sh-r*.5)}Z"/>`;
+ const hem={long:G-H*.13,frock:G-H*.25,short:G-H*.38,apron:G-H*.3}[p.coat];
+ if(hem){const hw=sw*(p.flare?1.24:p.coat==='frock'?1.02:p.coat==='apron'?1:1.1);s+=`<path d="M${f(cx-sw)} ${f(sh+r*.6)}L${f(cx-hw)} ${f(hem)}H${f(cx+hw)}L${f(cx+sw)} ${f(sh+r*.6)}Z"/>`}
+ const aw=r*.9,al=H*.37;
+ s+=`<rect x="${f(cx-sw-aw*.35)}" y="${f(sh+r*.1)}" width="${f(aw)}" height="${f(al)}" rx="${f(aw/2)}" transform="rotate(7 ${f(cx-sw)} ${f(sh)})"/><rect x="${f(cx+sw-aw*.65)}" y="${f(sh+r*.1)}" width="${f(aw)}" height="${f(al)}" rx="${f(aw/2)}" transform="rotate(-7 ${f(cx+sw)} ${f(sh)})"/>`;
+ s+=`<rect x="${f(cx-r*.45)}" y="${f(hy+r*.6)}" width="${f(r*.9)}" height="${f(sh-hy-r*.4)}"/><ellipse cx="${f(cx)}" cy="${f(hy)}" rx="${f(r*.92)}" ry="${f(r*1.05)}"/>`;
+ s+=(hats[p.hat]||hats.none)();
+ if(p.acc){const t=p.acc[0],c=p.acc[1];
+  if(t==='scarf')s+=`<path fill="${c}" d="M${f(cx-r*.95)} ${f(sh-r*.45)}H${f(cx+r*.95)}L${f(cx+r*.5)} ${f(sh+r*.55)}H${f(cx-r*.5)}Z"/>`;
+  if(t==='chain')s+=`<path fill="none" stroke="${c}" stroke-width="2.2" d="M${f(cx-sw*.45)} ${f(wy-H*.06)}Q${f(cx)} ${f(wy+H*.005)} ${f(cx+sw*.45)} ${f(wy-H*.06)}"/>`;
+  if(t==='badge')s+=`<circle fill="${c}" cx="${f(cx-sw*.42)}" cy="${f(sh+H*.07)}" r="${f(r*.34)}"/>`;
+  if(t==='keys')s+=`<rect fill="${c}" x="${f(cx+ww*.35)}" y="${f(wy-r*.2)}" width="${f(r*.55)}" height="${f(r*.95)}" rx="1"/>`;}
+ return s;
+};
+{
+ const G=226,k=1,lines=[[183,'6 ft'],[152,'5 ft'],[122,'4 ft']];
+ let s=lines.map(l=>`<line class="ln" x1="44" x2="960" y1="${G-l[0]*k}" y2="${G-l[0]*k}"/><text class="ag" x="4" y="${G-l[0]*k+5}">${l[1]}</text>`).join('');
+ s+=`<line x1="44" x2="960" y1="${G}" y2="${G}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ s+=FIG.map((p,i)=>{const cx=88+i*68;return `<g class="sil">${fig(p,cx,G,k)}</g><text x="${cx}" y="${G+24}" text-anchor="middle">${p.n}</text><text class="ag" x="${cx}" y="${G+42}" text-anchor="middle">${p.a}</text>`}).join('');
+ $('lineup').innerHTML=s;
+}
+$('hudfig').innerHTML=fig(FIG[0],292,930,2.5);
+{
+ let seed=11,s='';const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<80;i++){const x=rnd()*1600,y=40+rnd()*820,r=1.2+rnd()*2.6,o=.3+rnd()*.6;if((x<640&&y<200)||(y>740&&x>400&&x<1560))continue;s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" opacity="${f(o)}"/>`}
+ $('ash').innerHTML=s;
+}
+document.querySelectorAll('table.stack').forEach(t=>{const hs=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=hs[i]||'';c.innerHTML='<span>'+c.innerHTML+'</span>'}))});
+}
+</script>
+</body>
+</html>

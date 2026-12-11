@@ -1,0 +1,758 @@
+{
+  "$schema": "../schema/mission.schema.json",
+  "missions": [
+    {
+      "id": "P01", "title": "A Table for Seven", "chapter": "P", "required": true, "playable": "amos", "detail": "slice",
+      "prerequisites": [],
+      "window": { "earliest": "1903-04-18", "latest": "1903-04-24" },
+      "location": { "zone": "mercy", "place": "Reading room and yard" },
+      "companions": ["nell", "bea", "rosa", "tom", "silas"],
+      "stages": [
+        { "id": "carry", "objective": "Carry the table across the yard with Nell", "checkpoint": true },
+        { "id": "doorway", "objective": "Get it through the doorway without breaking it" },
+        { "id": "level", "objective": "Level the short leg" },
+        { "id": "supper", "objective": "Eat with the crew", "checkpoint": true },
+        { "id": "promise", "objective": "Agree a day for the press" }
+      ],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "carry" },
+      "relationshipBeat": "Amos and Nell bicker over the table, take the door off rather than break it, and he agrees to a specific day for her press.",
+      "nextConsequence": { "objects": ["mercy.reading_room.door", "mercy.table.short_leg", "mercy.reading_room.calendar"], "note": "The door leans on the wall for the rest of the prologue; the card stays under the leg until 1910; the press day is marked." },
+      "freeRoamAfter": "mercy"
+    },
+    {
+      "id": "P02", "title": "Return Address", "chapter": "P", "required": true, "playable": "amos", "detail": "slice",
+      "prerequisites": ["P01"],
+      "window": { "earliest": "1903-04-20", "latest": "1903-04-30" },
+      "location": { "zone": "mail_stop", "place": "The road to Riggs Station and back to Mercy" },
+      "companions": ["rosa"],
+      "stages": [
+        { "id": "ride", "objective": "Ride with Rosa to the mail stop", "checkpoint": true },
+        { "id": "roadside", "objective": "Deal with the men blocking the road", "checkpoint": true },
+        { "id": "mail", "objective": "Collect the mail and supplies" },
+        { "id": "notice", "objective": "Read Meridian's notice" },
+        { "id": "memory", "objective": "Black Creek, 1891" },
+        { "id": "hide_reply", "objective": "Put the reply away" }
+      ],
+      "approaches": [
+        { "id": "intimidate", "label": "Talk them off the road" },
+        { "id": "restrained_fight", "label": "Fight without drawing" }
+      ],
+      "establishes": ["mercy.eviction_served", "amos.hid_reply"],
+      "reveals": [
+        { "fact": "bc1891.residents_confined", "to": ["player"] },
+        { "fact": "bc1891.harker_ordered_fire", "to": ["player"] },
+        { "fact": "bc1891.amos_barred_exit", "to": ["player"] },
+        { "fact": "bc1891.amos_knew_people_inside", "to": ["player"] },
+        { "fact": "bc1891.amos_held_position", "to": ["player"] }
+      ],
+      "failure": { "conditions": ["amos_incapacitated", "protected_harmed"], "restartFrom": "roadside" },
+      "relationshipBeat": "Rosa and Amos ride as partners. The player sees Amos's culpability; Nell does not.",
+      "nextConsequence": { "objects": ["mercy.reading_room.notice_wall"], "note": "The eviction notice is pinned in the reading room until C1_05." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C1_01", "title": "Other Men's Wages", "chapter": "C1", "required": true, "playable": "amos", "detail": "slice",
+      "prerequisites": ["P02"],
+      "window": { "earliest": "1903-05-01", "latest": "1903-05-15" },
+      "location": { "zone": "valley", "place": "A dry pass on the company road" },
+      "companions": ["bea", "rosa", "silas"],
+      "stages": [
+        { "id": "plan", "objective": "Hear Bea's plan" },
+        { "id": "ride", "objective": "Ride to the pass" },
+        { "id": "stop_coach", "objective": "Stop the cash coach", "checkpoint": true },
+        { "id": "allocate", "objective": "Decide what happens to the wage packets" },
+        { "id": "supper", "objective": "Get home for supper" }
+      ],
+      "approaches": [
+        { "id": "switchback", "label": "Stop it on the switchback" },
+        { "id": "roadblock", "label": "Fell a tree across the road" }
+      ],
+      "choices": [
+        { "id": "c1_01.wage_packets", "prompt": "The named wage packets", "options": ["returned", "kept"], "presentation": "action" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c1_01.wage_packets", "eq": "returned" }, "ledger": [ { "track": "restitution", "kind": "wages_returned", "amount": 3, "harm": "harm.wages" } ] },
+        { "trigger": { "on": "flag", "flag": "c1_01.wage_packets", "eq": "kept" }, "fund": [ { "kind": "wages_kept", "amount": 41, "legitimate": false } ] }
+      ],
+      "acknowledgesOwnConduct": { "maxSeverity": 2 },
+      "failure": { "conditions": ["coach_escapes", "amos_incapacitated", "protected_harmed"], "restartFrom": "stop_coach" },
+      "relationshipBeat": "Bea runs the job by her rules; at supper the wage choice changes what is on the table and what is said.",
+      "nextConsequence": { "objects": ["mercy.supper.c1_01_menu", "mercy.strongbox", "mercy.fund_jar", "county_seat.warrant_board"], "note": "Supper shows the choice at once; the strongbox and jar show it on the next return; the robbery reaches Dane's board." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C1_02", "title": "The Price Cottage", "chapter": "C1", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C1_01"],
+      "window": { "earliest": "1903-05-05", "latest": "1903-05-25" },
+      "location": { "zone": "valley", "place": "The road out and a rented cottage" },
+      "companions": ["nathan", "june"],
+      "stages": [
+        { "id": "load", "objective": "Load the Prices' things", "checkpoint": true },
+        { "id": "road", "objective": "Drive them to the cottage" },
+        { "id": "farewell", "objective": "Say goodbye" }
+      ],
+      "choices": [
+        { "id": "c1_02.wagon_lent", "prompt": "Lend them the wagon", "options": [true, false], "presentation": "dialogue" },
+        { "id": "c1_02.farewell", "prompt": "Let Nathan go, or press him for one more job", "options": ["honoured", "pressured"], "presentation": "dialogue" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c1_02.wagon_lent", "eq": true }, "ledger": [ { "track": "trust", "person": "june", "kind": "boundary_respected", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c1_02.farewell", "eq": "honoured" }, "ledger": [ { "track": "trust", "person": "nathan", "kind": "departure_permitted", "amount": 1 }, { "track": "trust", "person": "june", "kind": "departure_permitted", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c1_02.farewell", "eq": "pressured" }, "ledger": [ { "track": "trust", "person": "nathan", "kind": "departure_pressured", "amount": -1 }, { "track": "trust", "person": "june", "kind": "departure_pressured", "amount": -2 } ] }
+      ],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "load" },
+      "relationshipBeat": "Nathan leaves either way. Amos learns that someone leaving him can be a success; June refuses a speech about loyalty.",
+      "nextConsequence": { "objects": ["mercy.yard.wagon_2", "mercy.reading_room.archie_drawing", "mercy.supper.seat_june"], "note": "A lent wagon is missing from the yard until C2_03." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C1_03", "title": "A Receipt Is Not a Deed", "chapter": "C1", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C1_01"],
+      "window": { "earliest": "1903-05-08", "latest": "1903-05-31" },
+      "location": { "zone": "county_seat", "place": "Pike's office and Dane's office" },
+      "companions": ["bea", "nell"],
+      "stages": [
+        { "id": "ride", "objective": "Ride to the county seat" },
+        { "id": "pike", "objective": "Show Pike the receipt" },
+        { "id": "dane", "objective": "Answer the sheriff" }
+      ],
+      "choices": [
+        { "id": "c1_03.dane_answer", "prompt": "What Amos tells Dane", "options": ["limited_truth", "lie"], "presentation": "dialogue" }
+      ],
+      "reveals": [ { "fact": "mercy.sale_defective", "to": ["player", "crew", "pike"] } ],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "Bea faces that they bought something the seller could not convey. Neither answer to Dane buys immunity.",
+      "nextConsequence": { "objects": ["county_seat.warrant_board"], "note": "Pike's file box appears in the reading room and thickens with each evidence mission." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C1_04", "title": "The Work We Promised", "chapter": "C1", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C1_01"],
+      "window": { "earliest": "1903-05-10", "latest": "1903-06-05" },
+      "location": { "zone": "mercy", "place": "The press room" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "scavenge", "objective": "Find the missing press parts", "checkpoint": true },
+        { "id": "clean_type", "objective": "Clean the type with Nell" },
+        { "id": "assemble", "objective": "Put the press together" },
+        { "id": "print", "objective": "Print Mercy's first notice" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c1_04.press_promise", "eq": "kept" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "promise_kept", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c1_04.press_promise", "eq": "late" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "promise_broken", "amount": -1 } ] }
+      ],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "scavenge" },
+      "relationshipBeat": "Nell remembers whether he kept the day. The repair happens either way.",
+      "nextConsequence": { "objects": ["mercy.reading_room.calendar", "mercy.layer"], "note": "The calendar shows the promise kept or broken; the press room is now a working room." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C1_05", "title": "A Polite Eviction", "chapter": "C1", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C1_02", "C1_03", "C1_04"],
+      "window": { "earliest": "1903-05-25", "latest": "1903-06-10" },
+      "location": { "zone": "mercy", "place": "The yard and the water tower" },
+      "companions": ["bea", "nell", "rosa"],
+      "stages": [
+        { "id": "arrival", "objective": "Meet Harker's party" },
+        { "id": "offer", "objective": "Hear Harker out" },
+        { "id": "negotiate", "objective": "Let Bea negotiate" }
+      ],
+      "establishes": ["harker.private_offer"],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "Amos refuses Harker's private offer and keeps it from the others.",
+      "nextConsequence": { "objects": ["mercy.reading_room.notice_wall"], "note": "The extension letter replaces the eviction notice." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C2_01", "title": "Names in the Margin", "chapter": "C2", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C1_05"],
+      "window": { "earliest": "1903-06-11", "latest": "1903-06-20" },
+      "location": { "zone": "workers_row", "place": "Former workers' homes" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "visit", "objective": "Go with Nell to the former workers" },
+        { "id": "bertha", "objective": "Talk to Bertha alone" },
+        { "id": "night", "objective": "Night" }
+      ],
+      "establishes": ["bertha.recognized_amos"],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "Bertha tells Amos to confess before Nell finds out elsewhere. The memory cannot be softened.",
+      "nextConsequence": { "objects": [], "note": "Nell's list of names lives in her pocket and on her desk from now on." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C2_02", "title": "Paid in Full", "chapter": "C2", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C2_01"],
+      "window": { "earliest": "1903-06-14", "latest": "1903-06-28" },
+      "location": { "zone": "lindqvist_claim", "place": "The Lindqvist claim" },
+      "companions": [],
+      "stages": [
+        { "id": "load", "objective": "Load the stove and tools" },
+        { "id": "deliver", "objective": "Return them" }
+      ],
+      "effects": [
+        { "trigger": { "on": "complete" }, "ledger": [ { "track": "restitution", "kind": "property_returned", "amount": 3, "harm": "harm.lindqvist_property" } ], "fund": [ { "kind": "restitution_cost", "amount": -60, "legitimate": true } ] }
+      ],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "The Lindqvists take what is theirs and ask him to leave. No reward, no forgiveness.",
+      "nextConsequence": { "objects": ["lindqvist.stove", "mercy.fund_jar", "mercy.strongbox"], "note": "The returned stove is in use the next time Amos passes." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C2_03", "title": "A Borrowed Sunday", "chapter": "C2", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C2_01"],
+      "window": { "earliest": "1903-06-18", "latest": "1903-07-02" },
+      "location": { "zone": "mercy", "place": "The creek, the yard and the table" },
+      "companions": ["nell", "rosa", "tom", "bea", "silas", "nathan", "june", "archie"],
+      "stages": [
+        { "id": "fishing", "objective": "Go fishing" },
+        { "id": "cooking", "objective": "Survive the cooking contest" },
+        { "id": "supper", "objective": "Supper with the Prices" },
+        { "id": "cards", "objective": "Stay for cards, if you like" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Ordinary life. Nell wins Amos's coat and finds the pockets sewn over and over; Rosa and Amos talk about a day with nobody to rescue.",
+      "nextConsequence": { "objects": ["npc.nell.coat", "mercy.yard.wagon_2", "mercy.supper.seat_june"], "note": "Nell wears the coat until C2_05; a lent wagon comes home." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C2_04", "title": "The Clerk's Copy", "chapter": "C2", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C2_02", "C2_03"],
+      "window": { "earliest": "1903-06-22", "latest": "1903-07-06" },
+      "location": { "zone": "county_seat", "place": "The clerk's rooms, or the records wagon road" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "find_clerk", "objective": "Find the old accounting clerk", "checkpoint": true },
+        { "id": "obtain", "objective": "Get the copies" },
+        { "id": "roster", "objective": "Read the duty roster" }
+      ],
+      "approaches": [
+        { "id": "social", "label": "Persuade the clerk" },
+        { "id": "burglary", "label": "Take the copies at night" },
+        { "id": "interception", "label": "Stop the records wagon" }
+      ],
+      "effects": [
+        { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "copy_preserved", "amount": 2 } ] },
+        { "trigger": { "on": "flag", "flag": "c2_04.approach", "eq": "social" }, "ledger": [ { "track": "evidence", "kind": "witness_supported", "amount": 1 } ] }
+      ],
+      "establishes": ["nell.found_roster"],
+      "failure": { "conditions": ["witness_lost", "amos_incapacitated", "protected_harmed"], "restartFrom": "find_clerk" },
+      "relationshipBeat": "Amos no longer controls access to the truth.",
+      "nextConsequence": { "objects": [], "note": "Copies go into Pike's file box; Nell keeps a duplicate in the press room." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C2_05", "title": "The Name He Signed", "chapter": "C2", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C2_04"],
+      "window": { "earliest": "1903-06-28", "latest": "1903-07-10" },
+      "location": { "zone": "mercy", "place": "The repaired table" },
+      "companions": ["nell", "bertha"],
+      "stages": [
+        { "id": "table", "objective": "Sit down" },
+        { "id": "answer", "objective": "Answer her" },
+        { "id": "after", "objective": "Let her go" }
+      ],
+      "choices": [
+        { "id": "c2_05.manner", "prompt": "How directly Amos speaks. Never whether the facts exist.", "options": ["plain", "hedging"], "presentation": "dialogue" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c2_05.manner", "eq": "plain" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "truth_told", "amount": 1 }, { "track": "trust", "person": "bertha", "kind": "truth_told", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c2_05.manner", "eq": "hedging" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "truth_evaded", "amount": -1 }, { "track": "trust", "person": "bertha", "kind": "truth_evaded", "amount": -1 } ] }
+      ],
+      "establishes": ["nell.surname", "nell.moved_out"],
+      "reveals": [
+        { "fact": "bc1891.amos_barred_exit", "to": ["nell", "bertha"] },
+        { "fact": "bc1891.amos_knew_people_inside", "to": ["nell", "bertha"] },
+        { "fact": "bc1891.amos_held_position", "to": ["nell", "bertha"] },
+        { "fact": "bc1891.amos_knew_ada_inside", "to": ["nell", "bertha", "player"] }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell asks if he knew her mother was still inside. He answers that he knew. She moves out and takes back the name Duarte.",
+      "nextConsequence": { "objects": ["mercy.reading_room.coat_hook", "npc.nell.coat", "mercy.supper.seat_nell"], "note": "Her door and letters read Duarte; Amos's coat hangs on the hook." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C3_01", "title": "Her Own Horse", "chapter": "C3", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["C2_05"],
+      "window": { "earliest": "1903-07-11", "latest": "1903-07-20" },
+      "location": { "zone": "valley", "place": "The road to a survivor's home" },
+      "companions": ["rosa"],
+      "stages": [
+        { "id": "ride", "objective": "Ride out with Rosa" },
+        { "id": "interview", "objective": "Interview the survivor" },
+        { "id": "decide", "objective": "Decide what is ready to print" }
+      ],
+      "failure": { "conditions": ["nell_incapacitated", "protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell's competence and her friendship with Rosa, with Amos absent.",
+      "nextConsequence": { "objects": [], "note": "Nell's ledger journal is introduced." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C3_02", "title": "The Vote", "chapter": "C3", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C3_01"],
+      "window": { "earliest": "1903-07-14", "latest": "1903-07-25" },
+      "location": { "zone": "mercy", "place": "The reading room" },
+      "companions": ["bea", "nell", "rosa", "tom", "silas"],
+      "stages": [
+        { "id": "meeting", "objective": "Bea calls the meeting" },
+        { "id": "debate", "objective": "Have your say" },
+        { "id": "vote", "objective": "Count the hands" }
+      ],
+      "choices": [
+        { "id": "c3_02.amos_stance", "prompt": "Take control, or accept a vote", "options": ["accept_vote", "take_control"], "presentation": "dialogue" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c3_02.amos_stance", "eq": "accept_vote" }, "ledger": [ { "track": "trust", "person": "bea", "kind": "boundary_respected", "amount": 1 }, { "track": "trust", "person": "nell", "kind": "boundary_respected", "amount": 1 }, { "track": "trust", "person": "rosa", "kind": "boundary_respected", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c3_02.amos_stance", "eq": "take_control" }, "ledger": [ { "track": "trust", "person": "bea", "kind": "boundary_ignored", "amount": -1 }, { "track": "trust", "person": "nell", "kind": "boundary_ignored", "amount": -1 }, { "track": "trust", "person": "rosa", "kind": "boundary_ignored", "amount": -1 } ] }
+      ],
+      "establishes": ["crew.voted_dissolution"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Bea supports dissolution, including the loss of her own authority.",
+      "nextConsequence": { "objects": [], "note": "Bea's tally book records the vote; the masks come down off the pegs." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C3_03", "title": "Westbound Freight", "chapter": "C3", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C3_02"],
+      "window": { "earliest": "1903-07-18", "latest": "1903-08-05" },
+      "location": { "zone": "lark_siding", "place": "The west road to Lark Siding" },
+      "companions": ["walt", "ida", "lucy"],
+      "stages": [
+        { "id": "escort", "objective": "Escort the Haddons west" },
+        { "id": "ambush", "objective": "Get through the ambush", "checkpoint": true },
+        { "id": "arrive", "objective": "See Lark Siding" }
+      ],
+      "choices": [
+        { "id": "c3_03.contribution", "prompt": "The Haddons' $40 in the Mercy fund", "options": ["returned", "withheld"], "presentation": "action" },
+        { "id": "c3_03.priority", "prompt": "In the ambush: people or cargo first", "options": ["people", "cargo"], "presentation": "action" }
+      ],
+      "effects": [
+        { "trigger": { "on": "complete" }, "ledger": [ { "track": "readiness", "kind": "shelter_arranged", "amount": 2 } ] },
+        { "trigger": { "on": "flag", "flag": "c3_03.contribution", "eq": "returned" }, "ledger": [ { "track": "restitution", "kind": "contribution_returned", "amount": 2, "harm": "harm.haddon_contribution" } ], "fund": [ { "kind": "contribution_returned", "amount": -40, "legitimate": true } ] },
+        { "trigger": { "on": "flag", "flag": "c3_03.priority", "eq": "people" }, "ledger": [ { "track": "readiness", "kind": "household_supported", "amount": 1 } ] }
+      ],
+      "establishes": ["altsite.established"],
+      "failure": { "conditions": ["protected_harmed", "amos_incapacitated"], "restartFrom": "ambush" },
+      "relationshipBeat": "Amos lets a household go, with or without their money.",
+      "nextConsequence": { "objects": ["valley.west_road.burnt_preserves", "npc.lucy.arm", "lark_siding.haddon_home", "mercy.slate"], "note": "Lark Siding goes on the map; Mercy's slate gets its first counts." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C3_04", "title": "A Case With Two Names", "chapter": "C3", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C3_02"],
+      "window": { "earliest": "1903-07-20", "latest": "1903-08-08" },
+      "location": { "zone": "county_seat", "place": "Pike's office and separate counsel" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "pike", "objective": "Hear Pike's case" },
+        { "id": "counsel", "objective": "Hear your own counsel" },
+        { "id": "complaint", "objective": "Authorise a statement" }
+      ],
+      "establishes": ["amos.initial_statement"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell insists her mother's name lead the complaint instead of Amos's rescue.",
+      "nextConsequence": { "objects": [], "note": "A copy of the draft complaint is pinned in the press room." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C3_05", "title": "A House With Windows", "chapter": "C3", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C3_03", "C3_04"],
+      "window": { "earliest": "1903-07-28", "latest": "1903-08-15" },
+      "location": { "zone": "mercy", "place": "The reading room" },
+      "companions": ["nell", "rosa"],
+      "stages": [
+        { "id": "repair", "objective": "Put in the windows" },
+        { "id": "measure", "objective": "Measure for Nell's office table" },
+        { "id": "wagon", "objective": "See what Rosa has ready" }
+      ],
+      "establishes": ["rosa.escape_ready"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Amos writes 'Measure the doorway first' where Nell can see. Rosa readies a real way out.",
+      "nextConsequence": { "objects": ["mercy.layer", "mercy.yard.escape_wagon"], "note": "New glass in the reading room; the escape wagon waits at the road edge." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C4_01", "title": "Money Already Owed", "chapter": "C4", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C3_05"],
+      "window": { "earliest": "1903-08-16", "latest": "1903-08-25" },
+      "location": { "zone": "mercy", "place": "The reading room and the shut company store" },
+      "companions": ["bea", "nathan", "nell"],
+      "stages": [
+        { "id": "shortage", "objective": "See what Meridian has shut" },
+        { "id": "plan", "objective": "Hear Nathan's payroll schedule" },
+        { "id": "decide", "objective": "Bea decides" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell opposes mixing the investigation with a robbery, in front of everyone. The crew proceeds; it is a mistake.",
+      "nextConsequence": { "objects": ["mercy.slate"], "note": "Rationing is chalked on the slate." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C4_02", "title": "Signals and Switches", "chapter": "C4", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C4_01"],
+      "window": { "earliest": "1903-08-20", "latest": "1903-09-05" },
+      "location": { "zone": "rail_corridor", "place": "The railway corridor at dawn" },
+      "companions": ["nathan", "silas"],
+      "stages": [
+        { "id": "scout", "objective": "Scout the corridor", "checkpoint": true },
+        { "id": "evac_plan", "objective": "Plan the workers' way out" },
+        { "id": "signals", "objective": "Get the signal equipment" }
+      ],
+      "approaches": [
+        { "id": "quiet", "label": "Plan a quiet interception" },
+        { "id": "armed", "label": "Plan a fast armed seizure" }
+      ],
+      "failure": { "conditions": ["amos_incapacitated", "protected_harmed"], "restartFrom": "scout" },
+      "relationshipBeat": "Planning together. The gap in the plan is nobody's betrayal.",
+      "nextConsequence": { "objects": ["mercy.reading_room.track_plan"], "note": "A hand-drawn track plan with pins goes up in the reading room." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C4_03", "title": "The Last Payroll", "chapter": "C4", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C4_02"],
+      "window": { "earliest": "1903-09-01", "latest": "1903-09-12" },
+      "location": { "zone": "rail_corridor", "place": "The payroll train" },
+      "companions": ["bea", "rosa", "silas", "nathan"],
+      "stages": [
+        { "id": "reroute", "objective": "Reroute the carriage", "checkpoint": true },
+        { "id": "gate", "objective": "Open the service gate", "checkpoint": true },
+        { "id": "workers", "objective": "Get the workers out" },
+        { "id": "cash", "objective": "Go for the cash" }
+      ],
+      "establishes": ["bea.died"],
+      "acknowledgesOwnConduct": { "maxSeverity": 3 },
+      "failure": { "conditions": ["amos_incapacitated", "protected_harmed"], "restartFrom": "gate" },
+      "relationshipBeat": "Bea is shot helping the last workers out and dies before they reach safety, with no speech.",
+      "nextConsequence": { "objects": ["mercy.reading_room.cots", "mercy.reading_room.bea_peg", "mercy.layer"], "note": "Cots in the reading room, as many as preparation and conduct decided." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C4_04", "title": "What Came Back", "chapter": "C4", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C4_03"],
+      "window": { "earliest": "1903-09-02", "latest": "1903-09-15" },
+      "location": { "zone": "mercy", "place": "The yard, the trough and the reading room" },
+      "companions": ["nell", "rosa", "tom", "silas"],
+      "stages": [
+        { "id": "return", "objective": "Bring them home" },
+        { "id": "wash", "objective": "Wash the borrowed equipment" },
+        { "id": "inventory", "objective": "Go through the belongings" },
+        { "id": "meeting", "objective": "The first meeting without Bea" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nobody knows who should begin the meeting. Nell organises help and refuses to make Amos the centre of the grief.",
+      "nextConsequence": { "objects": [], "note": "Tom taps Bea's cup to call meetings from now on." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C4_05", "title": "One Copy Goes East", "chapter": "C4", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C4_04"],
+      "window": { "earliest": "1903-09-08", "latest": "1903-09-30" },
+      "location": { "zone": "mercy", "place": "The press room and the courier road" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "print", "objective": "Help Nell print the names" },
+        { "id": "protect", "objective": "Protect the courier or the press", "checkpoint": true }
+      ],
+      "choices": [
+        { "id": "c4_05.protect", "prompt": "Guard the courier or the press", "options": ["courier", "press"], "presentation": "action" }
+      ],
+      "effects": [
+        { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "copy_delivered", "amount": 2 } ] }
+      ],
+      "establishes": ["nell.published_names", "evidence.copy_delivered"],
+      "reveals": [
+        { "fact": "bc1891.amos_barred_exit", "to": ["public"] },
+        { "fact": "bc1891.amos_knew_people_inside", "to": ["public"] },
+        { "fact": "bc1891.amos_held_position", "to": ["public"] },
+        { "fact": "bc1891.harker_ordered_fire", "to": ["public"] }
+      ],
+      "failure": { "conditions": ["amos_incapacitated", "protected_harmed"], "restartFrom": "protect" },
+      "relationshipBeat": "Nell prints the truth about Amos herself. One copy always gets through by another route.",
+      "nextConsequence": { "objects": ["mercy.reading_room.notice_wall"], "note": "Harker's handbill goes up over Mercy's notices; Nell's sheet reaches the county seat." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C5_01", "title": "The Road Rosa Kept", "chapter": "C5", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C4_05"],
+      "window": { "earliest": "1903-10-01", "latest": "1903-10-20" },
+      "location": { "zone": "high_country", "place": "Rosa's escape route" },
+      "companions": ["rosa"],
+      "stages": [
+        { "id": "wagon", "objective": "Look at what Rosa prepared" },
+        { "id": "ride_route", "objective": "Ride part of the way out" },
+        { "id": "return", "objective": "Go back for the handover" }
+      ],
+      "choices": [
+        { "id": "c5_01.told_rosa", "prompt": "Tell Rosa honestly, or put it off", "options": ["honest", "delayed"], "presentation": "dialogue" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c5_01.told_rosa", "eq": "honest" }, "ledger": [ { "track": "trust", "person": "rosa", "kind": "truth_told", "amount": 2 } ] },
+        { "trigger": { "on": "flag", "flag": "c5_01.told_rosa", "eq": "delayed" }, "ledger": [ { "track": "trust", "person": "rosa", "kind": "truth_evaded", "amount": -1 } ] }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Rosa will not ride with a disappearance built on another lie.",
+      "nextConsequence": { "objects": ["mercy.yard.escape_wagon"], "note": "The wagon stays packed at the road edge." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C5_02", "title": "People Before Furniture", "chapter": "C5", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C5_01"],
+      "window": { "earliest": "1903-11-01", "latest": "1903-11-15" },
+      "location": { "zone": "mercy", "place": "Mercy to Lark Siding, first snow" },
+      "companions": ["rosa", "tom", "nell"],
+      "stages": [
+        { "id": "seat_everyone", "objective": "Find every person a seat", "checkpoint": true },
+        { "id": "cargo", "objective": "Choose what else goes" },
+        { "id": "convoy", "objective": "Get the wagons to Lark Siding" }
+      ],
+      "choices": [
+        { "id": "c5_02.cargo", "prompt": "With every person seated, what else goes", "options": ["tools", "household_goods", "provisions"], "presentation": "action", "multi": true, "maxFromFlag": "c5_02.cargo_slots" }
+      ],
+      "establishes": ["mercy.evacuated"],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "seat_everyone" },
+      "relationshipBeat": "People before furniture. Children are never the price of a missed side task.",
+      "nextConsequence": { "objects": ["mercy.layer", "lark_siding.haddon_home"], "note": "The chosen goods appear at Lark Siding and again in 1910." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C5_03", "title": "In Someone Else's Custody", "chapter": "C5", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C5_02"],
+      "window": { "earliest": "1903-11-05", "latest": "1903-11-20" },
+      "location": { "zone": "mail_stop", "place": "Riggs Station freight shed" },
+      "companions": ["nell", "pike"],
+      "stages": [
+        { "id": "handover", "objective": "Hand the evidence to Dane" },
+        { "id": "witnesses", "objective": "Arrange the witnesses' travel" },
+        { "id": "terms", "objective": "Agree the surrender" }
+      ],
+      "effects": [
+        { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "witness_supported", "amount": 1 } ] }
+      ],
+      "establishes": ["evidence.in_custody"],
+      "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" },
+      "relationshipBeat": "Dane promises procedure, not immunity.",
+      "nextConsequence": { "objects": [], "note": "Duplicate records are held in at least two places." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "C5_04", "title": "The Doors at Black Creek", "chapter": "C5", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C5_03"],
+      "window": { "earliest": "1903-11-18", "latest": "1903-11-22" },
+      "location": { "zone": "black_creek", "place": "The records archive near the old site" },
+      "companions": ["rosa", "nell", "bertha"],
+      "continuous": true,
+      "warnBefore": true,
+      "stages": [
+        { "id": "arrive", "objective": "Get to the archive" },
+        { "id": "doors", "objective": "Get to the barred door", "checkpoint": true },
+        { "id": "lift_bar", "objective": "Lift the bar" },
+        { "id": "brace", "objective": "Brace the exit" },
+        { "id": "carry", "objective": "Carry them out" }
+      ],
+      "establishes": ["harker.taken_alive"],
+      "acknowledgesOwnConduct": { "maxSeverity": 3 },
+      "failure": { "conditions": ["amos_incapacitated"], "restartFrom": "doors" },
+      "relationshipBeat": "This time Amos drops the weapon and lifts the bar. Rosa and Nell stop Harker.",
+      "nextConsequence": { "objects": [], "note": "Bertha survives in every route." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C5_05", "title": "A Horse That Is Ready", "chapter": "C5", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C5_04"],
+      "window": { "earliest": "1903-11-18", "latest": "1903-11-23" },
+      "location": { "zone": "black_creek", "place": "Outside the archive at dawn" },
+      "companions": ["nell", "rosa", "dane"],
+      "continuous": true,
+      "stages": [
+        { "id": "dawn", "objective": "Dawn" },
+        { "id": "belongings", "objective": "Tell Nell where the rest is" },
+        { "id": "walk", "objective": "Walk to Dane" },
+        { "id": "table", "objective": "Put the gun on the table" }
+      ],
+      "establishes": ["amos.surrendered"],
+      "advanceOnComplete": "1904-01-18",
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Amos puts the gun on the table. Nell watches without endorsing it.",
+      "nextConsequence": { "objects": ["mercy.yard.escape_wagon"], "note": "The escape wagon is gone. Free roam as Amos is over." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C6_01", "title": "Put My Name There", "chapter": "C6", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C5_05"],
+      "window": { "earliest": "1904-01-18", "latest": "1904-02-15" },
+      "location": { "zone": "jail", "place": "The courtroom" },
+      "companions": ["nell", "bertha", "pike", "dane"],
+      "stages": [
+        { "id": "oath", "objective": "Take the oath" },
+        { "id": "testimony", "objective": "Testify" },
+        { "id": "the_door", "objective": "Put the door in the record" }
+      ],
+      "choices": [
+        { "id": "c6_01.manner", "prompt": "Speak plainly, or reach for excuses first", "options": ["plain", "excuses"], "presentation": "dialogue" }
+      ],
+      "effects": [
+        { "trigger": { "on": "flag", "flag": "c6_01.manner", "eq": "plain" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "truth_told", "amount": 1 }, { "track": "trust", "person": "bertha", "kind": "truth_told", "amount": 1 } ] },
+        { "trigger": { "on": "flag", "flag": "c6_01.manner", "eq": "excuses" }, "ledger": [ { "track": "trust", "person": "nell", "kind": "truth_evaded", "amount": -1 }, { "track": "trust", "person": "bertha", "kind": "truth_evaded", "amount": -1 } ] }
+      ],
+      "establishes": ["amos.testified"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Amos insists the record include that he kept guarding the door. Nell leaves when she needs to.",
+      "nextConsequence": { "objects": [], "note": "The testimony is later printed and pinned in the press room." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C6_02", "title": "The Price of a Place", "chapter": "C6", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["C6_01"],
+      "window": { "earliest": "1904-03-01", "latest": "1904-04-15" },
+      "location": { "zone": "county_seat", "place": "The asset receiver's office" },
+      "companions": ["pike"],
+      "stages": [
+        { "id": "review", "objective": "Lay out what Mercy has" },
+        { "id": "negotiate", "objective": "Negotiate with the receiver" },
+        { "id": "clause", "objective": "Strike the clause that omits the dead" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell refuses an offer that depends on leaving out the dead.",
+      "nextConsequence": { "objects": ["mercy.layer"], "note": "Mercy is owned, leased or lost; its 1910 state follows." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C6_03", "title": "A Sentence Is Not an Answer", "chapter": "C6", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C6_02"],
+      "window": { "earliest": "1904-04-01", "latest": "1904-05-10" },
+      "location": { "zone": "jail", "place": "Court and jail" },
+      "companions": ["bertha", "dane"],
+      "stages": [
+        { "id": "sentence", "objective": "Hear the sentence" },
+        { "id": "outside", "objective": "Bertha, outside" }
+      ],
+      "establishes": ["amos.convicted", "harker.convicted"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Bertha says the sentence has not given her husband back.",
+      "nextConsequence": { "objects": [], "note": "Amos moves to the condemned cell." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C6_04", "title": "The Things He Can Give Back", "chapter": "C6", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C6_03"],
+      "window": { "earliest": "1904-05-01", "latest": "1904-07-10" },
+      "location": { "zone": "jail", "place": "The cell, over months" },
+      "companions": ["rosa"],
+      "stages": [
+        { "id": "instructions", "objective": "Write the restitution instructions" },
+        { "id": "rosa", "objective": "Say goodbye to Rosa" },
+        { "id": "belongings", "objective": "Return his belongings" },
+        { "id": "letter", "objective": "Write the letter" }
+      ],
+      "establishes": ["amos.letter_delivered"],
+      "advanceOnComplete": "1904-07-14",
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "The letter admits the harm and leaves Nell free to choose. He cannot ask her to keep his name or forgive him.",
+      "nextConsequence": { "objects": ["mercy.press.amos_cup", "mercy.reading_room.coat_hook"], "note": "His belongings go to Nell and Rosa." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "C6_05", "title": "There Is Still a Train", "chapter": "C6", "required": true, "playable": "amos", "detail": "draft",
+      "prerequisites": ["C6_04", "C6_02"],
+      "window": { "earliest": "1904-07-14", "latest": "1904-07-20" },
+      "location": { "zone": "jail", "place": "The visit" },
+      "companions": ["nell"],
+      "stages": [
+        { "id": "visit", "objective": "Nell visits" },
+        { "id": "fold", "objective": "Fold the cloth" }
+      ],
+      "establishes": ["amos.executed"],
+      "advanceOnComplete": "1910-08-02",
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "She does not have to settle what to call him. He tells her there is still a train.",
+      "nextConsequence": { "objects": [], "note": "The story moves to 1910. Nell is the protagonist from here." },
+      "freeRoamAfter": "closed"
+    },
+    {
+      "id": "E01", "title": "Seven Years of Mail", "chapter": "E", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["C6_05"],
+      "window": { "earliest": "1910-08-02", "latest": "1910-08-20" },
+      "location": { "zone": "mercy", "place": "Mercy, or Lark Siding if Mercy was lost" },
+      "companions": ["rosa"],
+      "stages": [
+        { "id": "arrive", "objective": "Ride in with the freight and the post" },
+        { "id": "rounds", "objective": "Deliver the mail" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Seven years of ordinary lives. Nobody has been waiting at a memorial.",
+      "nextConsequence": { "objects": ["mercy.layer", "mercy.table.short_leg"], "note": "Sets the 1910 town for the epilogue." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "E02", "title": "The Whole Account", "chapter": "E", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["E01"],
+      "window": { "earliest": "1910-08-10", "latest": "1910-09-30" },
+      "location": { "zone": "mercy", "place": "Interviews, then the print shop" },
+      "companions": ["bertha"],
+      "stages": [
+        { "id": "interviews", "objective": "Finish the interviews" },
+        { "id": "verify", "objective": "Verify the account" },
+        { "id": "typeset", "objective": "Set the type and pull proofs" },
+        { "id": "revise", "objective": "Answer Bertha's mark" }
+      ],
+      "establishes": ["nell.final_issue"],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Bertha challenges a passage that gives Amos too much space. Nell revises it.",
+      "nextConsequence": { "objects": [], "note": "The issue is pinned in the reading room." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "E03", "title": "No Errand for the Dead", "chapter": "E", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["E02"],
+      "window": { "earliest": "1910-09-01", "latest": "1910-10-20" },
+      "location": { "zone": "valley", "place": "A claimant's property and the open range" },
+      "companions": ["silas"],
+      "stages": [
+        { "id": "silas", "objective": "Hear Silas out" },
+        { "id": "deliver", "objective": "Get the evidence to the living claimants", "checkpoint": true },
+        { "id": "recover", "objective": "Recover the claimant's property" }
+      ],
+      "approaches": [
+        { "id": "persuade", "label": "Persuade Silas" },
+        { "id": "confront", "label": "Confront Silas" }
+      ],
+      "failure": { "conditions": ["nell_incapacitated", "protected_harmed"], "restartFrom": "deliver" },
+      "relationshipBeat": "Nell refuses to call an assassination justice.",
+      "nextConsequence": { "objects": [], "note": "Silas takes courier work or rides away for good." },
+      "freeRoamAfter": "open"
+    },
+    {
+      "id": "E04", "title": "A Table for Everyone", "chapter": "E", "required": true, "playable": "nell", "detail": "draft",
+      "prerequisites": ["E03"],
+      "window": { "earliest": "1910-09-15", "latest": "1910-10-31" },
+      "location": { "zone": "mercy", "place": "The finished public reading room" },
+      "companions": ["rosa", "tom", "june", "nathan", "archie", "bertha"],
+      "stages": [
+        { "id": "doorway", "objective": "Get the old table through the doorway" },
+        { "id": "places", "objective": "Set places for who is here" },
+        { "id": "supper", "objective": "Sit down" }
+      ],
+      "failure": { "conditions": [], "restartFrom": "missionStart" },
+      "relationshipBeat": "Nell lifts the pins herself. The evening goes on without Amos.",
+      "nextConsequence": { "objects": ["mercy.press.amos_cup"], "note": "Amos's cup holds pencils by the press. Free roam continues as Nell." },
+      "freeRoamAfter": "open"
+    },
+
+    { "id": "A_ROSA_1", "title": "Rosa's tariff book, part one", "chapter": "C3", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C3_01"], "window": { "earliest": "1903-07-11", "latest": "1903-11-17" }, "location": { "zone": "valley", "place": "Freight roads" }, "companions": ["rosa"], "stages": [ { "id": "route", "objective": "Build a real freight route" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "readiness", "kind": "wagon_repaired", "amount": 2 } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "Rosa's business is hers.", "nextConsequence": { "objects": [], "note": "A repaired wagon in the yard." }, "freeRoamAfter": "open" },
+    { "id": "A_ROSA_2", "title": "Rosa's tariff book, part two", "chapter": "C3", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_ROSA_1"], "window": { "earliest": "1903-07-11", "latest": "1903-11-17" }, "location": { "zone": "mail_stop", "place": "A shipper's office" }, "companions": ["rosa"], "stages": [ { "id": "contract", "objective": "Negotiate the contract without shooting the customer" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "readiness", "kind": "transport_contract", "amount": 1 } ], "fund": [ { "kind": "transport_contract", "amount": 200, "legitimate": true } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "Amos accepts being the worse driver.", "nextConsequence": { "objects": ["mercy.fund_jar"], "note": "Legitimate freight income in the fund book." }, "freeRoamAfter": "open" },
+    { "id": "A_PRICE_1", "title": "The Price house, part one", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C1_02"], "window": { "earliest": "1903-05-06", "latest": "1903-11-17" }, "location": { "zone": "valley", "place": "Plots for sale" }, "companions": ["june"], "stages": [ { "id": "land", "objective": "Help June choose affordable land" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "trust", "person": "june", "kind": "boundary_respected", "amount": 1 } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "June runs her own business.", "nextConsequence": { "objects": [], "note": "A staked plot." }, "freeRoamAfter": "open" },
+    { "id": "A_PRICE_2", "title": "The Price house, part two", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_PRICE_1"], "window": { "earliest": "1903-05-06", "latest": "1903-11-17" }, "location": { "zone": "valley", "place": "The Price plot" }, "companions": ["nathan"], "stages": [ { "id": "plan", "objective": "Help Nathan simplify his grand plan" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "readiness", "kind": "shelter_arranged", "amount": 1 } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "Nathan draws a house that fits.", "nextConsequence": { "objects": [], "note": "A recognisable home in 1910." }, "freeRoamAfter": "open" },
+    { "id": "A_TOM_1", "title": "Tom's bad recipe, part one", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C1_01"], "window": { "earliest": "1903-05-01", "latest": "1903-11-17" }, "location": { "zone": "mail_stop", "place": "An old cook's camp" }, "companions": ["tom"], "stages": [ { "id": "find", "objective": "Find someone who remembers Tom's old work" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "trust", "person": "tom", "kind": "boundary_respected", "amount": 1 } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "Tom refuses to explain anything.", "nextConsequence": { "objects": [], "note": "None yet." }, "freeRoamAfter": "open" },
+    { "id": "A_TOM_2", "title": "Tom's bad recipe, part two", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_TOM_1"], "window": { "earliest": "1903-05-01", "latest": "1903-11-17" }, "location": { "zone": "mercy", "place": "The kitchen" }, "companions": ["tom"], "stages": [ { "id": "cook", "objective": "Recover the recipe he won't admit he lost" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "trust", "person": "tom", "kind": "boundary_respected", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "A genuinely good meal, with no death attached.", "nextConsequence": { "objects": [], "note": "A better supper." }, "freeRoamAfter": "open" },
+    { "id": "A_SILAS_1", "title": "Silas's letters, part one", "chapter": "C2", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C2_01"], "window": { "earliest": "1903-06-11", "latest": "1903-11-17" }, "location": { "zone": "mail_stop", "place": "The post counter" }, "companions": ["silas"], "stages": [ { "id": "letters", "objective": "Help Silas read his sister's letters" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "trust", "person": "silas", "kind": "boundary_respected", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "Amos stops treating Silas's imitation as flattering.", "nextConsequence": { "objects": [], "note": "None yet." }, "freeRoamAfter": "open" },
+    { "id": "A_SILAS_2", "title": "Silas's letters, part two", "chapter": "C2", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_SILAS_1"], "window": { "earliest": "1903-06-11", "latest": "1903-11-17" }, "location": { "zone": "mercy", "place": "The porch step" }, "companions": ["silas"], "stages": [ { "id": "reply", "objective": "Help him write back" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "trust", "person": "silas", "kind": "boundary_respected", "amount": 2 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "An ordinary identity Silas can accept.", "nextConsequence": { "objects": [], "note": "Shapes E03." }, "freeRoamAfter": "open" },
+    { "id": "A_BERTHA_1", "title": "Bertha's laundry, part one", "chapter": "C2", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C2_05"], "window": { "earliest": "1903-06-28", "latest": "1903-11-17" }, "location": { "zone": "workers_row", "place": "Bertha's laundry" }, "companions": [], "stages": [ { "id": "document", "objective": "Document the unpaid claim" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "witness_supported", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "No request for reconciliation.", "nextConsequence": { "objects": [], "note": "None yet." }, "freeRoamAfter": "open" },
+    { "id": "A_BERTHA_2", "title": "Bertha's laundry, part two", "chapter": "C2", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_BERTHA_1"], "window": { "earliest": "1903-06-28", "latest": "1903-11-17" }, "location": { "zone": "workers_row", "place": "Bertha's laundry" }, "companions": [], "stages": [ { "id": "repair", "objective": "Repair the equipment and pay the claim" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "restitution", "kind": "claim_funded", "amount": 2, "harm": "harm.bertha_claim" } ], "fund": [ { "kind": "restitution_cost", "amount": -50, "legitimate": true } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "Her business continues without Amos.", "nextConsequence": { "objects": [], "note": "Bertha's own sign." }, "freeRoamAfter": "open" },
+    { "id": "A_SUBS_1", "title": "Nell's subscriptions, part one", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C1_04"], "window": { "earliest": "1903-05-10", "latest": "1903-11-17" }, "location": { "zone": "valley", "place": "Homesteads" }, "companions": ["nell"], "stages": [ { "id": "stories", "objective": "Collect stories for a paper that does not exist yet" } ], "effects": [ { "trigger": { "on": "complete" }, "fund": [ { "kind": "subscriptions", "amount": 60, "legitimate": true } ] } ], "failure": { "conditions": ["protected_harmed"], "restartFrom": "missionStart" }, "relationshipBeat": "Nell persuades; Amos carries.", "nextConsequence": { "objects": ["mercy.fund_jar"], "note": "Named readers in the fund book." }, "freeRoamAfter": "open" },
+    { "id": "A_SUBS_2", "title": "Nell's subscriptions, part two", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_SUBS_1"], "window": { "earliest": "1903-05-10", "latest": "1903-11-17" }, "location": { "zone": "mail_stop", "place": "The post counter" }, "companions": ["nell"], "stages": [ { "id": "subscribers", "objective": "Sign up paying subscribers" } ], "effects": [ { "trigger": { "on": "complete" }, "fund": [ { "kind": "subscriptions", "amount": 60, "legitimate": true } ], "ledger": [ { "track": "trust", "person": "nell", "kind": "boundary_respected", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "A workable printing budget.", "nextConsequence": { "objects": ["mercy.fund_jar"], "note": "Subscriptions in the fund book." }, "freeRoamAfter": "open" },
+    { "id": "A_GUARD_1", "title": "The other side of the robbery, part one", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["C1_03"], "window": { "earliest": "1903-05-08", "latest": "1903-11-17" }, "location": { "zone": "county_seat", "place": "The guard's rooms" }, "companions": [], "stages": [ { "id": "visit", "objective": "Find the guard the crew hurt" } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "A victim with agency, who owes Amos nothing.", "nextConsequence": { "objects": [], "note": "None yet." }, "freeRoamAfter": "open" },
+    { "id": "A_GUARD_2", "title": "The other side of the robbery, part two", "chapter": "C1", "required": false, "playable": "amos", "detail": "draft", "prerequisites": ["A_GUARD_1"], "window": { "earliest": "1903-05-08", "latest": "1903-11-17" }, "location": { "zone": "county_seat", "place": "The guard's rooms" }, "companions": [], "stages": [ { "id": "help", "objective": "Give the practical help he asks for" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "restitution", "kind": "claim_funded", "amount": 2, "harm": "harm.guard_injury" } ], "fund": [ { "kind": "restitution_cost", "amount": -30, "legitimate": true } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "No compulsory forgiveness.", "nextConsequence": { "objects": [], "note": "None." }, "freeRoamAfter": "open" },
+    { "id": "A_GRAVES_1", "title": "The missing headstones, part one", "chapter": "C2", "required": false, "playable": "any", "detail": "draft", "prerequisites": ["C2_05"], "window": { "earliest": "1903-06-28", "latest": "1910-09-30" }, "location": { "zone": "black_creek", "place": "The old burial ground" }, "companions": [], "stages": [ { "id": "records", "objective": "Match the graves to the records" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "names_restored", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "The dead named correctly.", "nextConsequence": { "objects": [], "note": "None yet." }, "freeRoamAfter": "open" },
+    { "id": "A_GRAVES_2", "title": "The missing headstones, part two", "chapter": "C2", "required": false, "playable": "any", "detail": "draft", "prerequisites": ["A_GRAVES_1"], "window": { "earliest": "1903-06-28", "latest": "1910-09-30" }, "location": { "zone": "black_creek", "place": "The old burial ground" }, "companions": [], "stages": [ { "id": "families", "objective": "Confirm the names with families" } ], "effects": [ { "trigger": { "on": "complete" }, "ledger": [ { "track": "evidence", "kind": "names_restored", "amount": 1 } ] } ], "failure": { "conditions": [], "restartFrom": "missionStart" }, "relationshipBeat": "Names restored before the final issue.", "nextConsequence": { "objects": [], "note": "More names in the 1910 issue." }, "freeRoamAfter": "open" }
+  ]
+}

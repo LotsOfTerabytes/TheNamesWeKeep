@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mission.schema.json",
+  "title": "Mission records for The Names We Keep",
+  "description": "One structured record per mission, as the story bible's mission data contract requires: stable ID, chapter, playable character, prerequisite IDs, location, companions, objective stages, available approaches, irreversible choices, state changes, failure and restart rules, the required relationship beat, and the next visible consequence. Adds the date window, the facts the mission establishes, who learns what, and what free roam allows afterwards.",
+  "type": "object",
+  "required": ["missions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "missions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mission" } }
+  },
+  "$defs": {
+    "mission": {
+      "type": "object",
+      "required": ["id", "title", "chapter", "required", "playable", "detail", "prerequisites", "window", "location", "companions", "stages", "failure", "relationshipBeat", "nextConsequence", "freeRoamAfter"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/missionId", "description": "Stable ID. Never reused or renumbered; retire with an alias instead." },
+        "title": { "type": "string", "minLength": 1 },
+        "chapter": { "$ref": "common.schema.json#/$defs/chapterId" },
+        "required": { "type": "boolean", "description": "Required missions form the campaign spine and hold the calendar ceiling." },
+        "playable": { "enum": ["amos", "nell", "any"] },
+        "detail": { "enum": ["slice", "draft"], "description": "slice: built for the first playable slice; draft: derived from the bible, to be refined by mission design." },
+        "prerequisites": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/missionId" } },
+        "window": { "$ref": "common.schema.json#/$defs/window", "description": "Story dates the mission may run in. Starting it moves the date to at least 'earliest'." },
+        "location": {
+          "type": "object",
+          "required": ["zone", "place"],
+          "additionalProperties": false,
+          "properties": { "zone": { "$ref": "common.schema.json#/$defs/zoneId" }, "place": { "type": "string" } }
+        },
+        "companions": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/personId" } },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "objective"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z_]+$" },
+              "objective": { "type": "string", "minLength": 1 },
+              "checkpoint": { "type": "boolean", "description": "Restarts return here, discarding everything recorded after it." }
+            }
+          }
+        },
+        "approaches": {
+          "type": "array",
+          "description": "Ways to play the mission. The one used is recorded as the flag '<mission>.approach'.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "additionalProperties": false,
+            "properties": { "id": { "type": "string", "pattern": "^[a-z_]+$" }, "label": { "type": "string" } }
+          }
+        },
+        "choices": {
+          "type": "array",
+          "description": "Irreversible choices. Each is recorded once as a flag and never changes.",
+          "items": {
+            "type": "object",
+            "required": ["id", "prompt", "options", "presentation"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/flagId" },
+              "prompt": { "type": "string" },
+              "options": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": ["string", "boolean"] } },
+              "presentation": { "enum": ["dialogue", "action", "diegetic"] },
+              "multi": { "type": "boolean" },
+              "maxFromFlag": { "$ref": "common.schema.json#/$defs/flagId" }
+            }
+          }
+        },
+        "effects": {
+          "type": "array",
+          "description": "State changes: ledger and fund entries applied when the trigger happens.",
+          "items": {
+            "type": "object",
+            "required": ["trigger"],
+            "additionalProperties": false,
+            "properties": {
+              "trigger": { "$ref": "common.schema.json#/$defs/trigger" },
+              "ledger": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ledgerEntry" } },
+              "fund": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/fundEntry" } }
+            }
+          }
+        },
+        "establishes": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/factId" }, "description": "Story facts that become true when this mission completes. Values come only from facts.json." },
+        "reveals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["fact", "to"],
+            "additionalProperties": false,
+            "properties": { "fact": { "$ref": "common.schema.json#/$defs/factId" }, "to": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/knower" } } }
+          }
+        },
+        "acknowledgesOwnConduct": {
+          "type": "object",
+          "required": ["maxSeverity"],
+          "additionalProperties": false,
+          "properties": { "maxSeverity": { "type": "integer", "minimum": 0, "maximum": 4 } },
+          "description": "The mission's own scenes acknowledge conduct inside it up to this severity. Anything worse still needs a reaction."
+        },
+        "failure": {
+          "type": "object",
+          "required": ["conditions", "restartFrom"],
+          "additionalProperties": false,
+          "properties": {
+            "conditions": { "type": "array", "items": { "enum": ["protected_harmed", "amos_incapacitated", "nell_incapacitated", "witness_lost", "coach_escapes"] } },
+            "restartFrom": { "type": "string", "pattern": "^([a-z_]+|missionStart)$", "description": "A checkpoint stage id, or 'missionStart'." }
+          }
+        },
+        "relationshipBeat": { "type": "string", "minLength": 1 },
+        "nextConsequence": {
+          "type": "object",
+          "required": ["objects", "note"],
+          "additionalProperties": false,
+          "properties": { "objects": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/objectId" } }, "note": { "type": "string" } }
+        },
+        "freeRoamAfter": { "enum": ["open", "mercy", "closed"], "description": "open: whole map; mercy: the settlement only; closed: no free roam (custody, continuous sequences)." },
+        "continuous": { "type": "boolean", "description": "Part of an announced continuous sequence. No free roam, no optional missions." },
+        "warnBefore": { "type": "boolean", "description": "Show the plain continuous-sequence warning, listing what will close." },
+        "advanceOnComplete": { "$ref": "common.schema.json#/$defs/date", "description": "Authored jump in the story date when the mission completes." }
+      }
+    }
+  }
+}

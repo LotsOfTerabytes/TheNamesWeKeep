@@ -1,0 +1,1054 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/objectsFile",
+  "description": "Every world object whose look depends on story state. Variants are checked top to bottom; the first match wins and the last one is the default. 'nextEntry' objects show the state as of the player's last arrival in their zone, so nothing changes in front of the player.",
+  "objects": [
+    {
+      "id": "mercy.layer",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "map_layer",
+      "description": "Whole-town state layer for Mercy.",
+      "variants": [
+        {
+          "id": "1910_cooperative",
+          "asset": "L_Mercy_1910_Coop",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "cooperative"
+              }
+            ]
+          }
+        },
+        {
+          "id": "1910_lease",
+          "asset": "L_Mercy_1910_Lease",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "lease"
+              }
+            ]
+          }
+        },
+        {
+          "id": "1910_abandoned",
+          "asset": "L_Mercy_1910_Lost",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "evacuated",
+          "asset": "L_Mercy_Evacuated",
+          "when": {
+            "fact": "mercy.evacuated"
+          }
+        },
+        {
+          "id": "aftermath",
+          "asset": "L_Mercy_Aftermath",
+          "when": {
+            "fact": "bea.died"
+          }
+        },
+        {
+          "id": "windows",
+          "asset": "L_Mercy_NewWindows",
+          "when": {
+            "mission": "C3_05",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "press_room",
+          "asset": "L_Mercy_PressRoom",
+          "when": {
+            "mission": "C1_04",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "unfinished",
+          "asset": "L_Mercy_Unfinished"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.door",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The reading-room door. Off its hinges, leaning on the wall, for the rest of the prologue.",
+      "variants": [
+        {
+          "id": "off_hinges_leaning",
+          "asset": "SM_ReadingRoom_Door_Leaning",
+          "when": {
+            "all": [
+              {
+                "mission": "P01",
+                "is": "complete"
+              },
+              {
+                "not": {
+                  "mission": "C1_01",
+                  "in": [
+                    "active",
+                    "complete"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "hung",
+          "asset": "SM_ReadingRoom_Door_Hung"
+        }
+      ]
+    },
+    {
+      "id": "mercy.table.short_leg",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "What levels the table's short leg.",
+      "variants": [
+        {
+          "id": "moved_to_lark_siding",
+          "asset": "none",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wooden_shim",
+          "asset": "SM_Table_Leg_Shim",
+          "when": {
+            "fact": "amos.executed"
+          }
+        },
+        {
+          "id": "folded_card",
+          "asset": "SM_Table_Leg_Card",
+          "when": {
+            "mission": "P01",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "rocking",
+          "asset": "SM_Table_Leg_Gap"
+        }
+      ]
+    },
+    {
+      "id": "mercy.strongbox",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The fund strongbox. Kept wage packets sit in it name-up until spent.",
+      "variants": [
+        {
+          "id": "packets_name_up",
+          "asset": "SM_Strongbox_WagePackets",
+          "when": {
+            "all": [
+              {
+                "flag": "c1_01.wage_packets",
+                "eq": "kept"
+              },
+              {
+                "not": {
+                  "mission": "C2_02",
+                  "is": "complete"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "bare",
+          "asset": "SM_Strongbox_Bare"
+        }
+      ]
+    },
+    {
+      "id": "mercy.fund_jar",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The fund jar on the reading-room shelf, filled to match the fund balance.",
+      "variants": [
+        {
+          "id": "low",
+          "asset": "SM_FundJar_Low",
+          "when": {
+            "value": "fund.balance",
+            "lt": 60
+          }
+        },
+        {
+          "id": "half",
+          "asset": "SM_FundJar_Half",
+          "when": {
+            "value": "fund.balance",
+            "lt": 120
+          }
+        },
+        {
+          "id": "full",
+          "asset": "SM_FundJar_Full"
+        }
+      ]
+    },
+    {
+      "id": "mercy.supper.c1_01_menu",
+      "zone": "mercy",
+      "reveal": "scene",
+      "kind": "scene_dressing",
+      "description": "What is on the table at the C1_01 return supper.",
+      "variants": [
+        {
+          "id": "beans",
+          "asset": "SD_Supper_Beans",
+          "when": {
+            "flag": "c1_01.wage_packets",
+            "eq": "returned"
+          }
+        },
+        {
+          "id": "meat_and_coffee",
+          "asset": "SD_Supper_MeatCoffee",
+          "when": {
+            "flag": "c1_01.wage_packets",
+            "eq": "kept"
+          }
+        },
+        {
+          "id": "stew",
+          "asset": "SD_Supper_Stew"
+        }
+      ]
+    },
+    {
+      "id": "mercy.yard.wagon_2",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "vehicle_slot",
+      "description": "The second wagon. Missing from the yard while it is lent to the Prices.",
+      "variants": [
+        {
+          "id": "absent_lent",
+          "asset": "none",
+          "when": {
+            "all": [
+              {
+                "flag": "c1_02.wagon_lent",
+                "eq": true
+              },
+              {
+                "not": {
+                  "mission": "C2_03",
+                  "is": "complete"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "present",
+          "asset": "VEH_Wagon_Freight_02"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.archie_drawing",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "Archie's drawing of Mercy, pinned after an honoured farewell.",
+      "variants": [
+        {
+          "id": "pinned",
+          "asset": "SM_ArchieDrawing_Pinned",
+          "when": {
+            "flag": "c1_02.farewell",
+            "eq": "honoured"
+          }
+        },
+        {
+          "id": "bare_wall",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.calendar",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The calendar with the promised press day.",
+      "variants": [
+        {
+          "id": "circled",
+          "asset": "SM_Calendar_Circled",
+          "when": {
+            "flag": "c1_04.press_promise",
+            "eq": "kept"
+          }
+        },
+        {
+          "id": "crossed_and_rewritten",
+          "asset": "SM_Calendar_Crossed",
+          "when": {
+            "flag": "c1_04.press_promise",
+            "eq": "late"
+          }
+        },
+        {
+          "id": "day_marked",
+          "asset": "SM_Calendar_Marked",
+          "when": {
+            "mission": "P01",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "blank",
+          "asset": "SM_Calendar_Blank"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.notice_wall",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "What is pinned by the reading-room door: the eviction notice, the extension letter, then Harker's handbill pasted over Mercy's own notices.",
+      "variants": [
+        {
+          "id": "company_handbill_over",
+          "asset": "SM_NoticeWall_Handbill",
+          "when": {
+            "all": [
+              {
+                "mission": "C4_05",
+                "is": "complete"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "extension_letter",
+          "asset": "SM_NoticeWall_Extension",
+          "when": {
+            "mission": "C1_05",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "eviction_notice",
+          "asset": "SM_NoticeWall_Eviction",
+          "when": {
+            "fact": "mercy.eviction_served"
+          }
+        },
+        {
+          "id": "bare",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "npc.nell.coat",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "character_state",
+      "description": "Nell wears the work coat she won from Amos until she lays it on the table in C2_05. Garment state CLO-03 in the character pipeline.",
+      "variants": [
+        {
+          "id": "wearing_amos_coat",
+          "asset": "GAR_Nell_AmosCoat",
+          "when": {
+            "all": [
+              {
+                "mission": "C2_03",
+                "is": "complete"
+              },
+              {
+                "not": {
+                  "fact": "nell.moved_out"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "own_coat",
+          "asset": "GAR_Nell_Default"
+        }
+      ]
+    },
+    {
+      "id": "lindqvist.stove",
+      "zone": "lindqvist_claim",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The returned cookstove, in use with smoke from its pipe.",
+      "variants": [
+        {
+          "id": "in_use_smoking",
+          "asset": "SM_Lindqvist_Stove_Lit",
+          "when": {
+            "mission": "C2_02",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.coat_hook",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "garment_state",
+      "description": "Amos's work coat on the hook after Nell lays it down. Garment state CLO-03 in the character pipeline.",
+      "variants": [
+        {
+          "id": "amos_coat_hanging",
+          "asset": "GAR_AmosCoat_Hook",
+          "when": {
+            "all": [
+              {
+                "fact": "nell.moved_out"
+              },
+              {
+                "not": {
+                  "fact": "amos.letter_delivered"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "empty",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.bea_peg",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "Bea's hat on its peg after her death.",
+      "variants": [
+        {
+          "id": "bea_hat",
+          "asset": "GAR_BeaHat_Peg",
+          "when": {
+            "fact": "bea.died"
+          }
+        },
+        {
+          "id": "empty",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.cots",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "scene_dressing",
+      "description": "Cots for the injured after the payroll job, as many as preparation and conduct decided.",
+      "variants": [
+        {
+          "id": "cots_many",
+          "asset": "SD_Cots_Many",
+          "when": {
+            "all": [
+              {
+                "flag": "c4_03.injuries",
+                "eq": "many"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "cots_some",
+          "asset": "SD_Cots_Some",
+          "when": {
+            "all": [
+              {
+                "flag": "c4_03.injuries",
+                "eq": "some"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "cots_few",
+          "asset": "SD_Cots_Few",
+          "when": {
+            "all": [
+              {
+                "flag": "c4_03.injuries",
+                "eq": "few"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "none",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.slate",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "diegetic_ui",
+      "description": "Mercy's slate by the reading-room door. Practical counts only, never a score.",
+      "bindings": [
+        "readiness.seats",
+        "readiness.food_days",
+        "readiness.routes"
+      ],
+      "variants": [
+        {
+          "id": "rationing",
+          "asset": "UI_Slate_Rationing",
+          "when": {
+            "all": [
+              {
+                "mission": "C4_01",
+                "is": "complete"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "counts",
+          "asset": "UI_Slate_Counts",
+          "when": {
+            "fact": "altsite.established"
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.reading_room.track_plan",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "The hand-drawn track plan with pins from C4_02, on the reading-room wall until the evacuation.",
+      "variants": [
+        {
+          "id": "pinned",
+          "asset": "SM_TrackPlan_Pinned",
+          "when": {
+            "all": [
+              {
+                "mission": "C4_02",
+                "is": "complete"
+              },
+              {
+                "not": {
+                  "fact": "mercy.evacuated"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.left_behind.tools",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "scene_dressing",
+      "description": "The tools left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.",
+      "variants": [
+        {
+          "id": "left",
+          "asset": "SD_LeftBehind_Tools",
+          "when": {
+            "all": [
+              {
+                "fact": "mercy.evacuated"
+              },
+              {
+                "not": {
+                  "fact": "amos.executed"
+                }
+              },
+              {
+                "not": {
+                  "flag": "c5_02.cargo",
+                  "eq": "tools"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "taken",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.left_behind.household_goods",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "scene_dressing",
+      "description": "The household goods left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.",
+      "variants": [
+        {
+          "id": "left",
+          "asset": "SD_LeftBehind_HouseholdGoods",
+          "when": {
+            "all": [
+              {
+                "fact": "mercy.evacuated"
+              },
+              {
+                "not": {
+                  "fact": "amos.executed"
+                }
+              },
+              {
+                "not": {
+                  "flag": "c5_02.cargo",
+                  "eq": "household_goods"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "taken",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.left_behind.provisions",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "scene_dressing",
+      "description": "The provisions left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.",
+      "variants": [
+        {
+          "id": "left",
+          "asset": "SD_LeftBehind_Provisions",
+          "when": {
+            "all": [
+              {
+                "fact": "mercy.evacuated"
+              },
+              {
+                "not": {
+                  "fact": "amos.executed"
+                }
+              },
+              {
+                "not": {
+                  "flag": "c5_02.cargo",
+                  "eq": "provisions"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "taken",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "lark_siding.haddon_home",
+      "zone": "lark_siding",
+      "reveal": "nextEntry",
+      "kind": "building",
+      "description": "The Haddons' place at Lark Siding.",
+      "variants": [
+        {
+          "id": "roofed",
+          "asset": "BLD_Haddon_Roofed",
+          "when": {
+            "all": [
+              {
+                "flag": "c3_03.contribution",
+                "eq": "returned"
+              },
+              {
+                "mission": "C5_01",
+                "is": "complete"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wagon_camp",
+          "asset": "BLD_Haddon_WagonCamp",
+          "when": {
+            "mission": "C5_01",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "lot_staked",
+          "asset": "BLD_Haddon_Stakes"
+        }
+      ]
+    },
+    {
+      "id": "valley.west_road.burnt_preserves",
+      "zone": "valley",
+      "reveal": "nextEntry",
+      "kind": "scene_dressing",
+      "description": "The Haddons' crate of preserves, burnt by the road when people came first.",
+      "variants": [
+        {
+          "id": "burnt_crate",
+          "asset": "SD_Road_BurntCrate",
+          "when": {
+            "all": [
+              {
+                "flag": "c3_03.priority",
+                "eq": "people"
+              },
+              {
+                "not": {
+                  "mission": "C5_01",
+                  "is": "complete"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "clear",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "npc.lucy.arm",
+      "zone": "lark_siding",
+      "reveal": "nextEntry",
+      "kind": "character_state",
+      "description": "Lucy Haddon's arm in a sling when the cargo came first.",
+      "variants": [
+        {
+          "id": "sling",
+          "asset": "CHR_Lucy_Sling",
+          "when": {
+            "all": [
+              {
+                "flag": "c3_03.priority",
+                "eq": "cargo"
+              },
+              {
+                "not": {
+                  "mission": "C4_01",
+                  "is": "complete"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "normal",
+          "asset": "CHR_Lucy_Default"
+        }
+      ]
+    },
+    {
+      "id": "county_seat.warrant_board",
+      "zone": "county_seat",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "Dane's board of printed warrants. Crimes anywhere in the county appear here, mission or free roam.",
+      "bindings": [
+        "warrants.count"
+      ],
+      "variants": [
+        {
+          "id": "mercy_descriptions",
+          "asset": "SM_WarrantBoard_Descriptions",
+          "when": {
+            "value": "warrants.count",
+            "gte": 1
+          }
+        },
+        {
+          "id": "routine",
+          "asset": "SM_WarrantBoard_Routine"
+        }
+      ]
+    },
+    {
+      "id": "mercy.yard.escape_wagon",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "vehicle_slot",
+      "description": "Rosa's packed escape wagon at the road edge.",
+      "variants": [
+        {
+          "id": "packed_waiting",
+          "asset": "VEH_Wagon_Escape_Packed",
+          "when": {
+            "all": [
+              {
+                "fact": "rosa.escape_ready"
+              },
+              {
+                "not": {
+                  "fact": "amos.surrendered"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.press.amos_cup",
+      "zone": "mercy",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "Amos's cup: at his place, then returned among his belongings, then holding pencils by the press in 1910.",
+      "variants": [
+        {
+          "id": "moved_to_lark_siding",
+          "asset": "none",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "pencils_by_press",
+          "asset": "SM_AmosCup_Pencils",
+          "when": {
+            "mission": "E04",
+            "is": "complete"
+          }
+        },
+        {
+          "id": "on_shelf",
+          "asset": "SM_AmosCup_Shelf",
+          "when": {
+            "fact": "amos.letter_delivered"
+          }
+        },
+        {
+          "id": "at_his_place",
+          "asset": "SM_AmosCup_Table"
+        }
+      ]
+    },
+    {
+      "id": "lark_siding.table.short_leg",
+      "zone": "lark_siding",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "When Mercy is lost (c6_02.mercy_status elsewhere), the table goes with the press to Lark Siding's smaller reading room. New detail for the writers to approve.",
+      "variants": [
+        {
+          "id": "wooden_shim",
+          "asset": "SM_Table_Leg_Shim",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "lark_siding.press.amos_cup",
+      "zone": "lark_siding",
+      "reveal": "nextEntry",
+      "kind": "prop",
+      "description": "Amos's cup at Lark Siding's press when Mercy is lost; the same states as mercy.press.amos_cup. New detail for the writers to approve.",
+      "variants": [
+        {
+          "id": "pencils_by_press",
+          "asset": "SM_AmosCup_Pencils",
+          "when": {
+            "all": [
+              {
+                "mission": "E04",
+                "is": "complete"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "on_shelf",
+          "asset": "SM_AmosCup_Shelf",
+          "when": {
+            "all": [
+              {
+                "fact": "amos.executed"
+              },
+              {
+                "flag": "c6_02.mercy_status",
+                "eq": "elsewhere"
+              }
+            ]
+          }
+        },
+        {
+          "id": "absent",
+          "asset": "none"
+        }
+      ]
+    },
+    {
+      "id": "mercy.supper.seat_nell",
+      "zone": "mercy",
+      "reveal": "scene",
+      "kind": "presence",
+      "description": "Where Nell sits at supper.",
+      "variants": [
+        {
+          "id": "beside_amos",
+          "asset": "POS_Supper_Nell_Beside",
+          "when": {
+            "not": {
+              "fact": "nell.moved_out"
+            }
+          }
+        },
+        {
+          "id": "eats_apart",
+          "asset": "POS_Supper_Nell_Apart",
+          "when": {
+            "band": "trust",
+            "person": "nell",
+            "is": "low"
+          }
+        },
+        {
+          "id": "own_place",
+          "asset": "POS_Supper_Nell_Own"
+        }
+      ]
+    },
+    {
+      "id": "mercy.supper.seat_june",
+      "zone": "mercy",
+      "reveal": "scene",
+      "kind": "presence",
+      "description": "Where the Prices sit when they come back for C2_03.",
+      "variants": [
+        {
+          "id": "far_end",
+          "asset": "POS_Supper_Price_FarEnd",
+          "when": {
+            "flag": "c1_02.farewell",
+            "eq": "pressured"
+          }
+        },
+        {
+          "id": "beside_friends",
+          "asset": "POS_Supper_Price_Beside"
+        }
+      ]
+    }
+  ]
+}

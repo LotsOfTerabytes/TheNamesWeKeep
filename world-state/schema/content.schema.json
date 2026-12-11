@@ -1,0 +1,1144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content.schema.json",
+  "title": "World-state content files other than missions",
+  "$defs": {
+    "worldFile": {
+      "type": "object",
+      "required": [
+        "contentVersion",
+        "aliases",
+        "people",
+        "groups",
+        "zones"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "contentVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+.[0-9]+.[0-9]+$",
+          "description": "Bump on every content change that ships."
+        },
+        "aliases": {
+          "type": "object",
+          "required": [
+            "missions",
+            "flags"
+          ],
+          "additionalProperties": false,
+          "description": "Old id to new id, so saves made before a rename keep loading.",
+          "properties": {
+            "missions": {
+              "type": "object",
+              "patternProperties": {
+                "^[A-Z0-9_]+$": {
+                  "$ref": "common.schema.json#/$defs/missionId"
+                }
+              },
+              "additionalProperties": false
+            },
+            "flags": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z0-9_.]+$": {
+                  "$ref": "common.schema.json#/$defs/flagId"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "protection"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/personId"
+              },
+              "name": {
+                "type": "string"
+              },
+              "protection": {
+                "enum": [
+                  "player",
+                  "principal",
+                  "resident",
+                  "none"
+                ]
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-z]+$": {
+              "type": "array",
+              "items": {
+                "$ref": "common.schema.json#/$defs/personId"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "jurisdiction"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/zoneId"
+              },
+              "name": {
+                "type": "string"
+              },
+              "jurisdiction": {
+                "enum": [
+                  "county",
+                  "none"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "factsFile": {
+      "type": "object",
+      "required": [
+        "facts",
+        "minimumPersistent"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "statement",
+              "value",
+              "establishedBy"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/factId"
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "boolean",
+                  "string",
+                  "number"
+                ],
+                "description": "A literal. Facts never take their value from tracks or choices."
+              },
+              "establishedBy": {
+                "anyOf": [
+                  {
+                    "const": "canon"
+                  },
+                  {
+                    "$ref": "common.schema.json#/$defs/missionId"
+                  }
+                ]
+              },
+              "knownAtStart": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/knower"
+                }
+              },
+              "knownBy": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/knower"
+                }
+              }
+            }
+          }
+        },
+        "minimumPersistent": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "requirement"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "requirement": {
+                "type": "string"
+              },
+              "fact": {
+                "$ref": "common.schema.json#/$defs/factId"
+              },
+              "knowledge": {
+                "type": "object",
+                "required": [
+                  "fact",
+                  "knower",
+                  "by"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "fact": {
+                    "$ref": "common.schema.json#/$defs/factId"
+                  },
+                  "knower": {
+                    "$ref": "common.schema.json#/$defs/knower"
+                  },
+                  "by": {
+                    "$ref": "common.schema.json#/$defs/missionId"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "mid",
+        "high"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mid": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        }
+      }
+    },
+    "tracksFile": {
+      "type": "object",
+      "required": [
+        "bands",
+        "tracks",
+        "fund"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/band"
+          }
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "scope",
+              "description",
+              "acceptedKinds",
+              "thresholds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "enum": [
+                  "restitution",
+                  "readiness",
+                  "evidence",
+                  "trust"
+                ]
+              },
+              "scope": {
+                "enum": [
+                  "global",
+                  "person"
+                ]
+              },
+              "people": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/personId"
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "acceptedKinds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "harmRequired": {
+                "type": "boolean"
+              },
+              "subtractOutstandingConductHarm": {
+                "type": "boolean"
+              },
+              "capPerChapter": {
+                "type": "object",
+                "patternProperties": {
+                  "^[a-z_]+$": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              },
+              "thresholds": {
+                "$ref": "#/$defs/thresholds"
+              }
+            }
+          }
+        },
+        "fund": {
+          "type": "object",
+          "required": [
+            "openingBalance",
+            "openingLegitimate",
+            "kinds",
+            "legitimateIncomeThresholds",
+            "jarLevels"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "openingBalance": {
+              "type": "integer"
+            },
+            "openingLegitimate": {
+              "type": "boolean"
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "legitimateIncomeThresholds": {
+              "$ref": "#/$defs/thresholds"
+            },
+            "jarLevels": {
+              "type": "object",
+              "required": [
+                "low",
+                "half"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "low": {
+                  "type": "integer"
+                },
+                "half": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "harmsFile": {
+      "type": "object",
+      "required": [
+        "claimants",
+        "harms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "claimants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^claimant\\.[a-z_]+$"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "harms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "claimant",
+              "value",
+              "activeFrom"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^harm\\.[a-z0-9_]+$"
+              },
+              "claimant": {
+                "type": "string",
+                "pattern": "^claimant\\.[a-z_]+$"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "activeFrom": {
+                "anyOf": [
+                  {
+                    "const": "canon"
+                  },
+                  {
+                    "$ref": "common.schema.json#/$defs/missionId"
+                  }
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "calendarFile": {
+      "type": "object",
+      "required": [
+        "startDate",
+        "seasons",
+        "chapters",
+        "promises"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "startDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "seasons": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-z]+$": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "window",
+              "weather"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/chapterId"
+              },
+              "title": {
+                "type": "string"
+              },
+              "window": {
+                "$ref": "common.schema.json#/$defs/window"
+              },
+              "weather": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "promises": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "madeIn",
+              "dueDate",
+              "evaluatedAt",
+              "flag",
+              "onTime",
+              "late"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^promise\\.[a-z_]+$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "madeIn": {
+                "$ref": "common.schema.json#/$defs/missionId"
+              },
+              "dueDate": {
+                "$ref": "common.schema.json#/$defs/date"
+              },
+              "evaluatedAt": {
+                "$ref": "common.schema.json#/$defs/missionId"
+              },
+              "flag": {
+                "$ref": "common.schema.json#/$defs/flagId"
+              },
+              "onTime": {
+                "type": "string"
+              },
+              "late": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "conductFile": {
+      "type": "object",
+      "required": [
+        "acts",
+        "victimClasses",
+        "protectedClasses",
+        "severity",
+        "harm",
+        "ackThreshold",
+        "warrant",
+        "witnessTrust",
+        "gossip",
+        "restart"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "acts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "victimClasses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protectedClasses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-z_]+$": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z_]+$": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "harm": {
+          "type": "object",
+          "required": [
+            "classes",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "value": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z_]+$": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "ackThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "warrant": {
+          "type": "object",
+          "required": [
+            "minSeverity",
+            "identified",
+            "requiresWitness",
+            "jurisdictions",
+            "excludeClasses"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "minSeverity": {
+              "type": "integer"
+            },
+            "identified": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "description",
+                  "named"
+                ]
+              }
+            },
+            "requiresWitness": {
+              "type": "boolean"
+            },
+            "jurisdictions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "excludeClasses": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "witnessTrust": {
+          "type": "object",
+          "required": [
+            "fromSeverity",
+            "offset",
+            "exempt"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "fromSeverity": {
+              "type": "integer"
+            },
+            "offset": {
+              "type": "integer"
+            },
+            "exempt": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-z]+$": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "gossip": {
+          "type": "object",
+          "required": [
+            "minSeverity",
+            "identified",
+            "amount"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "minSeverity": {
+              "type": "integer"
+            },
+            "identified": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "description",
+                  "named"
+                ]
+              }
+            },
+            "amount": {
+              "type": "integer"
+            }
+          }
+        },
+        "restart": {
+          "type": "object",
+          "required": [
+            "inMission",
+            "freeRoam"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "inMission": {
+              "const": "checkpoint"
+            },
+            "freeRoam": {
+              "const": "lastSafe"
+            }
+          }
+        }
+      }
+    },
+    "reactionsFile": {
+      "type": "object",
+      "required": [
+        "reactions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "trigger",
+              "match",
+              "consumes",
+              "priority",
+              "scene"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^ack\\.[a-z_.]+$"
+              },
+              "trigger": {
+                "type": "string",
+                "pattern": "^(zone:[a-z_]+|missionStart)$"
+              },
+              "match": {
+                "type": "object",
+                "required": [
+                  "minSeverity"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "minSeverity": {
+                    "type": "integer"
+                  },
+                  "witnessedBy": {
+                    "$ref": "common.schema.json#/$defs/personId"
+                  },
+                  "when": {
+                    "$ref": "common.schema.json#/$defs/condition"
+                  }
+                }
+              },
+              "consumes": {
+                "enum": [
+                  "one",
+                  "all"
+                ]
+              },
+              "priority": {
+                "type": "integer"
+              },
+              "fallback": {
+                "type": "boolean"
+              },
+              "scene": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "outcomesFile": {
+      "type": "object",
+      "required": [
+        "freezes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "freezes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "flag",
+              "at",
+              "score",
+              "thresholds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "flag": {
+                "$ref": "common.schema.json#/$defs/flagId"
+              },
+              "at": {
+                "type": "object",
+                "required": [
+                  "mission",
+                  "on"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mission": {
+                    "$ref": "common.schema.json#/$defs/missionId"
+                  },
+                  "on": {
+                    "enum": [
+                      "start",
+                      "complete"
+                    ]
+                  }
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "score": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "const"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "const": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "band",
+                        "points"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "band": {
+                          "$ref": "common.schema.json#/$defs/trackId"
+                        },
+                        "person": {
+                          "$ref": "common.schema.json#/$defs/personId"
+                        },
+                        "points": {
+                          "type": "object",
+                          "required": [
+                            "low",
+                            "mid",
+                            "high"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "low": {
+                              "type": "integer"
+                            },
+                            "mid": {
+                              "type": "integer"
+                            },
+                            "high": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "flag",
+                        "points"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "flag": {
+                          "$ref": "common.schema.json#/$defs/flagId"
+                        },
+                        "points": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^[a-z_]+$": {
+                              "type": "integer"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "conductInMission",
+                        "classes",
+                        "minSeverity",
+                        "points"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "conductInMission": {
+                          "$ref": "common.schema.json#/$defs/missionId"
+                        },
+                        "classes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "minSeverity": {
+                          "type": "integer"
+                        },
+                        "points": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "thresholds": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "min": {
+                      "type": "integer"
+                    },
+                    "value": {
+                      "$ref": "common.schema.json#/$defs/flagValue"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "arcsFile": {
+      "type": "object",
+      "required": [
+        "arcs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "missions",
+              "expiresBefore",
+              "payoff"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^arc\\.[a-z_]+$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "missions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/missionId"
+                }
+              },
+              "expiresBefore": {
+                "$ref": "common.schema.json#/$defs/missionId"
+              },
+              "payoff": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "objectsFile": {
+      "type": "object",
+      "required": [
+        "objects"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "zone",
+              "reveal",
+              "kind",
+              "description",
+              "variants"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/objectId"
+              },
+              "zone": {
+                "$ref": "common.schema.json#/$defs/zoneId"
+              },
+              "reveal": {
+                "enum": [
+                  "nextEntry",
+                  "scene"
+                ],
+                "description": "nextEntry: state as of the player's last arrival in the zone. scene: state at the moment a scene starts."
+              },
+              "kind": {
+                "enum": [
+                  "map_layer",
+                  "prop",
+                  "scene_dressing",
+                  "vehicle_slot",
+                  "garment_state",
+                  "character_state",
+                  "building",
+                  "diegetic_ui",
+                  "presence"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "variants": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "asset"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$"
+                    },
+                    "asset": {
+                      "type": "string"
+                    },
+                    "when": {
+                      "$ref": "common.schema.json#/$defs/condition"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Names We Keep map design</title>
+<meta name="claude:search" content="A map design for an original Western narrative game set in 1903 and 1910. It places a new valley region, its town, rail spur and ruins off the western edge of an existing frontier map, shows which existing towns the story visits, and gives a town plan, ride-time targets, a place catalogue and a route for every mission. Drawn as a survey sheet in ink, creek blue and card red. Also called a level map, world map design or region layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a level and world-layout document for designers; exact and scannable
+   IDEA the game's own survey sheet: the in-world map Nell and Rosa would carry, drawn on paper
+   PICTURE the regional map: the new Mercy Valley in full detail, the existing map beyond its edge as a hatched schematic
+   COLOUR paper #f3f1ec sheet on an ink band; contour brown, creek blue, card red for everything new
+   TYPE League Gothic + Newsreader for the page; Old Standard TT for labels on the map, as printed matter
+   LAYOUT masthead: title and thesis across the top, map sheet full width beneath, legend under it; phone: map scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#14120f);--ink:light-dark(#1a1714,#ece7dd);--mute:light-dark(#5b544b,#aaa296);--hair:light-dark(#dcd6cb,#38332c);--panel:light-dark(#f2efe9,#1c1915);--red:light-dark(#b3192b,#f2695e);--blue:light-dark(#2d5573,#93b8d4);--band:#171410;--bink:#efe9de;--bmute:#b5ad9f;--disp:"League Gothic","Arial Narrow",sans-serif;--text:"Newsreader",Georgia,serif;--print:"Old Standard TT",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--text);font-variant-numeric:lining-nums;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(26px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.mast{background:var(--band);color:var(--bink)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px 48px;align-items:end}
+.mast h1{font:400 clamp(60px,9vw,116px)/1 var(--disp);margin:0}
+.sub{color:var(--bmute);font-size:15px;margin:10px 0 0}
+.thesis{font-size:clamp(18px,1.6vw,20px);line-height:1.5;margin:0}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;border-top:1px solid #4a433a;padding-top:12px}
+.figs b{display:block;font:400 40px/1 var(--disp)}
+.figs span{font-size:13px;color:var(--bmute);line-height:1.3;display:block}
+.sheet{margin-top:clamp(22px,3vw,36px);overflow-x:auto;background:#f3f1ec;border:1px solid #3a342d}
+.sheet svg{display:block;width:100%;min-width:880px;height:auto}
+.mapt{font-family:var(--print);fill:#1a1714}
+.mapt text{paint-order:stroke;stroke:#f3f1ec;stroke-width:5px;stroke-linejoin:round}
+.leg{display:flex;flex-wrap:wrap;gap:10px 26px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--bmute)}
+.leg li{display:flex;align-items:center;gap:8px}
+.leg svg{flex:none}
+.nav{background:var(--bg);border-bottom:1px solid var(--hair);padding-block:0;z-index:5}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.scroll{display:flex;gap:2px;overflow-x:auto;white-space:nowrap}
+.scroll a{flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;text-decoration:none;font:400 20px/1 var(--disp)}
+section:nth-of-type(even){background:var(--panel)}
+.sh{border-top:5px solid var(--ink);position:relative;padding-top:14px;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 40px;align-items:end}
+.sh::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--ink)}
+.sh h2{font:400 clamp(40px,4.6vw,54px)/1.02 var(--disp);margin:0;text-wrap:balance}
+.sh p{margin:0;font-size:18px;max-width:62ch}
+h3{font-size:21px;font-weight:600;line-height:1.25;margin:0 0 8px}
+p{margin:0 0 12px}
+.plan{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 40px;align-items:start}
+.plan .sheet{margin-top:0}
+.plan .sheet svg{min-width:640px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th{text-align:left;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--hair);padding:9px 10px;vertical-align:top}
+td:first-child{font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:2px;padding:0 6px;white-space:nowrap}
+.t-new{color:var(--red)}
+.t-add{color:var(--red);border-style:dashed}
+.t-ex{color:var(--mute)}
+.t-no{color:var(--mute);text-decoration:line-through}
+.ids{font-size:14px;color:var(--mute)}
+.eras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 36px}
+.eras h3{font:400 32px/1 var(--disp);margin-bottom:10px}
+ul.rules{margin:0;padding-left:1.1em}
+ul.rules li{margin-bottom:9px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px}
+.g2 h3{font:400 30px/1 var(--disp);margin-bottom:12px}
+ol{margin:0;padding-left:1.3em}
+ol li{margin-bottom:10px}
+.foot{background:var(--band);color:var(--bmute);font-size:15px}
+.foot a{color:var(--bink)}
+@media(max-width:900px){.top,.sh,.plan{grid-template-columns:minmax(0,1fr)}.eras{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;border:0;padding:3px 0;text-align:left}.stack td::before{content:attr(data-l);font:600 13px var(--text);color:var(--mute)}}
+</style>
+</head>
+<body>
+<header class="mast band"><div class="wrap">
+ <div class="top">
+  <div><h1>Map design</h1><p class="sub">The Names We Keep, version 1. Places named in the story bible, checked against the existing West Elizabeth map; dialogue that uses them is on the <a href="https://claude.ai/artifact/UWLhYXPMjHKxMgs9iM6Cgq">dialogue draft page</a>. An unofficial fan concept.</p></div>
+  <div>
+   <p class="thesis">Leave the existing map exactly as it is and attach one new region beyond its western edge: the Mercy Valley, joined to Riggs Station by a short company rail spur. Free roaming happens there. Existing towns are visited as contained mission sets, built for this story and true to their period.</p>
+   <div class="figs" id="figs"></div>
+  </div>
+ </div>
+ <div class="sheet"><svg id="region" viewBox="0 0 1400 860" role="img" aria-label="Survey-sheet map: the new Mercy Valley west of the existing map edge, joined to Riggs Station by the Meridian spur, with the existing towns the story visits drawn as a schematic">
+  <defs>
+   <pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="14" stroke="#1a1714" stroke-opacity=".07" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="1400" height="860" fill="#f3f1ec"/>
+  <path d="M660 0C650 200 672 420 655 600S662 780 650 860H1400V0Z" fill="url(#hatch)"/>
+  <g id="contours" fill="none" stroke="#8a5a2b" stroke-opacity=".45" stroke-width="1.6"></g>
+  <g fill="none" stroke="#6e9bb8" stroke-linecap="round">
+   <path d="M160 110C176 150 200 222 238 268C254 300 270 340 300 378C330 410 350 422 372 430C430 456 520 470 600 480C640 486 690 502 780 528" stroke-width="5"/>
+   <path d="M980 700C1080 662 1180 692 1260 682S1360 652 1400 662" stroke-width="9"/>
+  </g>
+  <ellipse cx="176" cy="166" rx="16" ry="9" fill="#6e9bb8"/>
+  <g fill="none" stroke-linecap="round">
+   <path d="M1080 0L930 110L900 250C960 360 1080 430 1180 520L1400 470" stroke="#6b645a" stroke-width="4"/>
+   <path d="M1080 0L930 110L900 250C960 360 1080 430 1180 520L1400 470" stroke="#f3f1ec" stroke-width="2" stroke-dasharray="6 8"/>
+   <path d="M900 250L840 262L660 300L530 320L390 330" stroke="#b3192b" stroke-width="4.5"/>
+   <path d="M900 250L840 262L660 300L530 320L390 330" stroke="#f3f1ec" stroke-width="2" stroke-dasharray="6 8"/>
+   <path d="M390 330L228 283" stroke="#b3192b" stroke-width="2.5" stroke-dasharray="3 6"/>
+   <path d="M0 560L92 600L130 860" stroke="#b3192b" stroke-width="3.5"/>
+   <path d="M0 560L92 600L130 860" stroke="#f3f1ec" stroke-width="1.5" stroke-dasharray="5 7"/>
+   <g stroke="#1a1714" stroke-width="2" stroke-dasharray="8 6">
+    <path d="M215 262L300 288L390 316L530 306L650 288L700 304L840 276L900 264"/>
+    <path d="M390 330L380 430"/>
+    <path d="M210 262C196 200 170 150 152 100L112 38L100 0"/>
+    <path d="M206 284C170 360 152 430 140 470C120 530 102 570 92 600"/>
+   </g>
+   <g stroke="#6b645a" stroke-width="2" stroke-dasharray="8 6">
+    <path d="M760 150C820 190 860 220 900 250"/>
+    <path d="M900 250C890 350 870 430 860 520"/>
+    <path d="M860 520C980 540 1080 530 1180 520"/>
+    <path d="M1180 520C1200 600 1210 680 1215 740"/>
+   </g>
+  </g>
+  <path d="M660 0C650 200 672 420 655 600S662 780 650 860" fill="none" stroke="#1a1714" stroke-width="2" stroke-dasharray="14 6 3 6"/>
+  <g id="marks"></g>
+  <g class="mapt" id="labels"></g>
+ </svg></div>
+ <ul class="leg" aria-label="Map legend">
+  <li><svg width="22" height="22"><rect x="5" y="5" width="12" height="12" fill="#b3192b"/></svg>New place</li>
+  <li><svg width="22" height="22"><circle cx="11" cy="11" r="7" fill="#f3f1ec" stroke="#efe9de" stroke-width="2"/><circle cx="11" cy="11" r="3" fill="#f2695e"/></svg>New, at an existing place</li>
+  <li><svg width="22" height="22"><circle cx="11" cy="11" r="7" fill="none" stroke="#efe9de" stroke-width="2"/></svg>Existing place the story visits</li>
+  <li><svg width="22" height="22"><circle cx="11" cy="11" r="7" fill="none" stroke="#efe9de" stroke-width="2" stroke-dasharray="3 3"/></svg>Existing, 1910 only</li>
+  <li><svg width="22" height="22"><circle cx="11" cy="11" r="7" fill="none" stroke="#b5ad9f" stroke-width="2"/><path d="M6 6L16 16M16 6L6 16" stroke="#b5ad9f" stroke-width="2"/></svg>Existing, deliberately not used</li>
+  <li><svg width="40" height="14"><path d="M2 7H38" stroke="#f2695e" stroke-width="4"/><path d="M2 7H38" stroke="#171410" stroke-width="2" stroke-dasharray="5 6"/></svg>New rail</li>
+  <li><svg width="40" height="14"><path d="M2 7H38" stroke="#b5ad9f" stroke-width="4"/><path d="M2 7H38" stroke="#171410" stroke-width="2" stroke-dasharray="5 6"/></svg>Existing rail, schematic</li>
+  <li><svg width="40" height="14"><path d="M2 7H38" stroke="#efe9de" stroke-width="2" stroke-dasharray="8 6"/></svg>Road</li>
+  <li><svg width="40" height="14"><path d="M2 7H38" stroke="#efe9de" stroke-width="2" stroke-dasharray="14 6 3 6"/></svg>Edge of the existing map</li>
+ </ul>
+ <p class="sub">Not to scale. East of the edge is a schematic of relationships only, not a tracing of the base game: check every attachment point against the real map before blocking out.</p>
+</div></header>
+
+<nav class="nav band" aria-label="Sections"><div class="wrap scroll">
+ <a href="#town">Mercy town plan</a><a href="#places">Place catalogue</a><a href="#routes">Mission routes</a><a href="#eras">1891, 1903, 1910</a><a href="#canon">Canon rules</a><a href="#questions">Open questions</a>
+</div></nav>
+
+<main>
+<section id="town" class="band"><div class="wrap">
+ <div class="sh"><h2>Mercy is one yard with every story building facing it</h2><p>The town is small enough to cross in thirty seconds on foot, so every return home passes the reading-room door, the slate and the table. Red tags are the missions that use each building.</p></div>
+ <div class="plan">
+  <div class="sheet"><svg viewBox="0 0 1000 680" role="img" aria-label="Town plan of Mercy: reading room, press room, bunkhouse, cookhouse, Ward's office, wagon yard and cottages around one central yard">
+   <rect width="1000" height="680" fill="#f3f1ec"/>
+   <path d="M70 0C120 120 140 220 110 320C90 420 120 540 170 680" fill="none" stroke="#6e9bb8" stroke-width="12" stroke-linecap="round"/>
+   <g stroke="#6b645a" stroke-width="3"><line x1="88" y1="294" x2="140" y2="294"/><line x1="88" y1="308" x2="140" y2="308"/></g>
+   <rect x="380" y="220" width="280" height="200" fill="#e7e1d4"/>
+   <g fill="none" stroke="#1a1714" stroke-width="2" stroke-dasharray="8 6">
+    <path d="M0 301H380"/><path d="M380 220V0"/><path d="M660 330H1000"/><path d="M190 548H600"/>
+   </g>
+   <g fill="none" stroke-linecap="round"><path d="M1000 40H620" stroke="#b3192b" stroke-width="5"/><path d="M1000 40H620" stroke="#f3f1ec" stroke-width="2" stroke-dasharray="6 8"/></g>
+   <g fill="#fbfaf7" stroke="#1a1714" stroke-width="2.5">
+    <rect x="580" y="27" width="40" height="26"/>
+    <rect x="420" y="90" width="220" height="110"/><rect x="640" y="90" width="120" height="110"/>
+    <rect x="210" y="190" width="140" height="180"/><rect x="700" y="240" width="120" height="90"/>
+    <rect x="420" y="450" width="170" height="80"/><rect x="700" y="450" width="220" height="130"/>
+    <rect x="200" y="572" width="60" height="44"/><rect x="280" y="572" width="60" height="44"/><rect x="360" y="572" width="60" height="44"/><rect x="440" y="572" width="60" height="44"/><rect x="520" y="572" width="60" height="44"/>
+    <circle cx="830" cy="105" r="24"/><rect x="495" y="300" width="70" height="16"/>
+   </g>
+   <rect x="518" y="196" width="26" height="8" fill="#f3f1ec"/><path d="M518 200L536 222" stroke="#1a1714" stroke-width="2.5"/>
+   <rect x="552" y="206" width="28" height="16" fill="#2f3632"/>
+   <rect x="930" y="345" width="46" height="24" fill="#b3192b"/>
+   <g class="mapt" font-size="20" text-anchor="middle">
+    <text x="530" y="140">Reading room</text><text x="700" y="140" font-size="18">Press room</text>
+    <text x="280" y="268">Bunkhouse</text><text x="280" y="290" font-size="15" font-style="italic">crew quarters</text>
+    <text x="760" y="281">Cookhouse</text><text x="505" y="487">Ward’s office</text><text x="810" y="508">Wagon yard and corral</text>
+    <text x="520" y="395" font-style="italic">The yard</text><text x="530" y="294" font-size="15">Trough</text>
+    <text x="390" y="648">Residents’ cottages</text><text x="230" y="566" font-size="14">Haddon</text><text x="310" y="566" font-size="14">Price</text>
+    <text x="953" y="392" font-size="15">Escape wagon</text><text x="600" y="72" font-size="14">Dock</text>
+    <text x="586" y="238" font-size="14" text-anchor="start">Slate</text>
+    <text x="864" y="102" font-size="17" text-anchor="start">Water tower</text><text x="880" y="28" font-size="15" font-style="italic">Old spur, rusted</text>
+    <text x="150" y="28" font-size="16" text-anchor="start" font-style="italic">Sunday Pool, upstream</text>
+    <text x="394" y="26" font-size="16" text-anchor="start" font-style="italic">To Hollow Pass</text>
+    <text x="996" y="318" font-size="16" text-anchor="end" font-style="italic">To Riggs Station</text>
+    <text x="10" y="332" font-size="16" text-anchor="start" font-style="italic">To Lark Siding</text>
+   </g>
+   <g class="mapt" font-size="14" text-anchor="middle" fill="#b3192b" style="fill:#b3192b">
+    <text x="530" y="166">P01 C2_05 C3_02 C3_05 E04</text><text x="700" y="164">C1_04 C4_05 E02</text>
+    <text x="280" y="314">C5_05</text><text x="760" y="303">C4_04</text><text x="505" y="510">C1_01 C2_02</text>
+    <text x="810" y="530">P02 C2_01 C3_05 C5_02</text><text x="390" y="668">C1_02 C3_03 C5_02</text>
+    <text x="953" y="410">C3_05 to C5_05</text><text x="864" y="122" text-anchor="start">C1_05</text>
+   </g>
+  </svg></div>
+  <div>
+   <h3>Ride-time targets from Mercy</h3>
+   <div class="tw"><table class="stack" id="rides"><thead><tr><th>To</th><th class="n">Canter</th><th>Why that distance</th></tr></thead><tbody></tbody></table></div>
+   <p class="ids">Targets for blocking out, at a steady canter with no stops. Existing towns beyond Riggs Station are reached by train or a short ride cut.</p>
+  </div>
+ </div>
+</div></section>
+
+<section id="places" class="band"><div class="wrap">
+ <div class="sh"><h2>Twenty-one places: ten new, eleven from the existing games</h2><p>Every place the story bible names, every new place the missions need, and the existing places that could pull the story off course. Status says which game a place comes from; build says how much of it we make.</p></div>
+ <div class="tw"><table class="stack" id="cat"><thead><tr><th>Place</th><th>Status</th><th>Region</th><th>Job in the story</th><th>Missions</th><th>By 1910</th><th>Build</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="routes" class="band"><div class="wrap">
+ <div class="sh"><h2 id="routeh">Where every mission happens</h2><p>Open means free movement in the Mercy Valley zone or its roads. Corridor is the railway line between Riggs Junction and Sixmile Cut. Contained is a built set in an existing town, entered by train or a ride cut.</p></div>
+ <div class="tw"><table class="stack" id="rt"><thead><tr><th>Mission</th><th>Where</th><th>Getting there</th><th>Space</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="eras" class="band"><div class="wrap">
+ <div class="sh"><h2>The same valley in three years</h2><p>The map has three states. Free roaming exists in 1903 and in 1910; 1891 is a single memory set, and 1904 is courtroom and cell only, because Amos’s free roaming ends with his arrest.</p></div>
+ <div class="eras">
+  <div><h3>1891, memory</h3><ul class="rules"><li>Black Creek is a working company settlement in a strike: bunkhouse, company store, yard, the spur busy with freight.</li><li>Frost night only. One set, built from the shared door hardware kit.</li><li>Mercy is not shown.</li></ul></div>
+  <div><h3>Spring 1903 to July 1904</h3><ul class="rules"><li>Mercy occupied and under repair; Black Creek in ruins with its brick archive still standing.</li><li>Sixmile Cut is Meridian’s working timber railhead; the spur is live from Riggs Junction to Black Creek and rusted beyond it.</li><li>Seasons: spring green, high summer, aspen gold, first snow in November.</li><li>After C5_05: Blackwater courthouse and jail only.</li><li>Manzanita Post is a trading post with no rail; the Pacific Union camp does not exist yet.</li></ul></div>
+  <div><h3>1910, epilogue</h3><ul class="rules"><li>Mercy in one of three states: a painted cooperative, a patched lease, or empty with the town rebuilt at Lark Siding.</li><li>Lark Siding has grown either way; Salcedo Freight has a depot at Riggs Station.</li><li>The Price cottage has a garden and a shed with a tower on it.</li><li>Black Creek: named stones, if the missing-headstones arc was done.</li><li>The Pacific Union camp is going up in Tall Trees, and Blackwater is growing into the larger town of 1911.</li></ul></div>
+ </div>
+</div></section>
+
+<section id="canon" class="band"><div class="wrap">
+ <div class="sh"><h2>Canon rules for the map</h2><p>The story bible keeps the established games intact. These rules turn that into map decisions.</p></div>
+ <div class="g2">
+  <div><h3>Use</h3><ul class="rules">
+   <li><b>Attach, don’t edit.</b> The Mercy Valley sits beyond the western edge. No existing landmark moves, and no existing road or line is rerouted.</li>
+   <li><b>Riggs Station is the hinge.</b> It already has a station and a post office near Strawberry, which is what the story needs: mail, telegraph and rail to the wider world.</li>
+   <li><b>Strawberry for supplies and gossip</b>, and as the home of the retired clerk in C2_04.</li>
+   <li><b>Blackwater for law and money:</b> the lawyers, the sheriff, the courthouse, the jail, the receiver and the newspaper. In 1903 the 1899 ferry robbery is recent town memory.</li>
+   <li><b>Manzanita Post</b> for a survivor’s interview, as a trading post without rail in 1903.</li>
+   <li><b>Saint Denis, Armadillo and Thieves’ Landing</b> only as places mail and people come from: off-map in this story.</li>
+  </ul></div>
+  <div><h3>Avoid</h3><ul class="rules">
+   <li><b>Beecher’s Hope.</b> It is John Marston’s from 1907; nothing in this story goes there.</li>
+   <li><b>Gang sites of 1911</b> in Tall Trees and New Austin; their story belongs to the original game.</li>
+   <li><b>The Pacific Union camp before 1907.</b> It appears only in 1910, under construction.</li>
+   <li><b>Required cameos.</b> Lawmen, clerks and shopkeepers in existing towns are this story’s own people.</li>
+   <li><b>Rebuilt copies of existing towns.</b> Contained sets are new builds for these scenes, matched to period and function, not to another game’s layout.</li>
+   <li><b>Nuevo Paraíso.</b> Mexico is not part of this story.</li>
+  </ul></div>
+ </div>
+</div></section>
+
+<section id="questions" class="band"><div class="wrap">
+ <div class="sh"><h2>Six questions before block-out</h2><p>Each one moves something on the map. The default lets work start.</p></div>
+ <ol>
+  <li><b>Exactly where does the spur leave the existing line?</b> Default: just west of Riggs Station, at a new Riggs Junction, on whichever side of the station the real track allows.</li>
+  <li><b>Does the Mercy Valley creek drain into Tall Trees?</b> Default: yes, toward Aurora Basin, which ties the timber deal to Tall Trees’ forests.</li>
+  <li><b>Who runs the Lark logging line?</b> Default: an independent mill, so the alternate site owes nothing to Meridian. The Pacific Union stays a 1910 background detail.</li>
+  <li><b>Can the player ride past Riggs Station into the existing map?</b> Default: roads to Riggs Station and the Strawberry outskirts are open; beyond them, a train or a ride cut.</li>
+  <li><b>Where does the 1904 execution take place?</b> Default: the county jail at Blackwater, never shown.</li>
+  <li><b>Is Cinder Row new, or a re-use of an existing hamlet near Riggs Station?</b> Default: new, small, and placed where the real map leaves room.</li>
+ </ol>
+</div></section>
+</main>
+
+<footer class="foot band"><div class="wrap">Map design, version 1, for The Names We Keep. Built from docs/STORY_BIBLE.md; existing place names belong to Rockstar Games’ Red Dead Redemption and Red Dead Redemption 2. An unofficial fan concept, not affiliated with or endorsed by Rockstar Games.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+// regional map: x,y,label,type,label x,y,anchor,size
+const NODES=[
+['Mercy',215,275,'new',196,283,'end',30],
+['Sunday Pool',198,170,'small',212,176,'start',19],
+['Lindqvist claim',300,200,'small',315,206,'start',19],
+['Black Creek archive',390,330,'new',402,356,'start',21],
+['Black Creek ruins',380,430,'new',364,445,'end',21],
+['Sixmile Cut',530,320,'new',530,292,'middle',22],
+['Dry pass',300,288,'small',300,272,'middle',18],
+['Hollow Pass',152,100,'new',168,106,'start',21],
+['Line shack',112,38,'small',128,44,'start',18],
+['Lark Siding',92,600,'new',110,592,'start',23],
+['Riggs Junction',840,262,'add',826,246,'end',19],
+['Cinder Row',965,288,'add',980,294,'start',19],
+['Price cottage',1060,215,'add',1074,221,'start',19],
+['Strawberry',760,150,'ex',760,128,'middle',24],
+['Wallace Station',930,110,'ex',946,116,'start',21],
+['Riggs Station',900,250,'ex',918,246,'start',24],
+['Manzanita Post',860,520,'ex',876,526,'start',22],
+['Pacific Union camp, 1910',990,610,'later',990,642,'middle',19],
+['Blackwater',1180,520,'ex',1196,527,'start',28],
+['Beecher’s Hope, not used',1265,445,'no',1265,424,'middle',18],
+['Thieves’ Landing',1215,740,'ex',1231,746,'start',21]];
+const AREAS=[['Mercy Valley',320,800,40],['Big Valley',1200,150,38],['Tall Trees',830,800,38],['Great Plains',1290,590,38],['Aurora Basin',722,610,22],['Lower Montana River',1060,726,19],['Black Creek',505,500,18],['Lark logging line',215,760,17]];
+const OFF=[['To New Hanover',1094,26,'start'],['To Saint Denis, Lemoyne',1392,496,'end'],['To Armadillo, New Austin',1392,848,'end'],['To the coast mills',10,546,'start']];
+const P=['#b3192b','#1a1714','#6b645a'];
+let mk='';
+for(const n of NODES){const[,x,y,,,,,]=n,t=n[3];
+ if(t==='new')mk+=`<rect x="${x-8}" y="${y-8}" width="16" height="16" fill="${P[0]}"/>`;
+ else if(t==='small')mk+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="${P[0]}"/>`;
+ else if(t==='add')mk+=`<circle cx="${x}" cy="${y}" r="9" fill="#f3f1ec" stroke="${P[1]}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="4" fill="${P[0]}"/>`;
+ else if(t==='ex')mk+=`<circle cx="${x}" cy="${y}" r="10" fill="#f3f1ec" stroke="${P[1]}" stroke-width="3"/>`;
+ else if(t==='later')mk+=`<circle cx="${x}" cy="${y}" r="10" fill="#f3f1ec" stroke="${P[1]}" stroke-width="2.5" stroke-dasharray="4 4"/>`;
+ else mk+=`<circle cx="${x}" cy="${y}" r="10" fill="#f3f1ec" stroke="${P[2]}" stroke-width="2.5"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${P[2]}" stroke-width="2.5"/>`;}
+$('marks').innerHTML=mk;
+$('labels').innerHTML=NODES.map(n=>`<text x="${n[4]}" y="${n[5]}" text-anchor="${n[6]}" font-size="${n[7]}"${n[3]==='new'&&n[0]==='Mercy'?' font-weight="700"':''}${n[3]==='no'||n[3]==='later'?' fill="#5b544b"':''}>${esc(n[0])}</text>`).join('')
+ +AREAS.map(a=>`<text x="${a[1]}" y="${a[2]}" text-anchor="middle" font-size="${a[3]}" font-style="italic" fill="${a[0]==='Lower Montana River'||a[0]==='Black Creek'?'#3f6f8f':'#5b544b'}">${esc(a[0])}</text>`).join('')
+ +OFF.map(o=>`<text x="${o[1]}" y="${o[2]}" text-anchor="${o[3]}" font-size="18" font-style="italic" fill="#5b544b">${esc(o[0])}</text>`).join('')
+ +`<text x="684" y="160" text-anchor="middle" font-size="20" font-style="italic" transform="rotate(-90 684 160)">Edge of the existing map</text>`;
+// contour rings, seeded so they are stable between loads
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const PEAKS=[[82,150,50],[280,50,40],[480,160,50],[320,630,60],[540,660,80]];
+let ct='';
+for(const[cx,cy,R]of PEAKS){const k=[...Array(14)].map(()=>.82+rnd()*.32);
+ for(let ring=1;ring<=4;ring++){const r=R*ring/4;const pts=k.map((m,i)=>{const a=i/k.length*Math.PI*2;const rr=r*(1+(m-1)*ring/4);return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.78]});
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length;i++){const p0=pts[i],p1=pts[(i+1)%pts.length];const mx=(p0[0]+p1[0])/2,my=(p0[1]+p1[1])/2;d+=`Q${p0[0].toFixed(1)} ${p0[1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`}
+  ct+=`<path d="${d}Z"/>`;}}
+$('contours').innerHTML=ct;
+
+const RIDES=[['Black Creek archive','3 min','Close enough that the 1891 site is always nearby; far enough that it is a trip.'],['Sixmile Cut','5 min','Meridian’s railhead is a neighbour, not a distant threat.'],['Lark Siding','5 min','The alternate site has to be reachable in snow with loaded wagons.'],['Hollow Pass','4 min','Rosa’s way out is always one decision away.'],['Riggs Station','8 min','Mail is an errand, not an expedition; long enough to talk on the road.'],['Strawberry','10 min','Via Riggs Station; the edge of free roaming.']];
+$('rides').tBodies[0].innerHTML=RIDES.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+
+const ST={new:['New','t-new'],add:['New, at an existing place','t-add'],r2:['Red Dead Redemption 2','t-ex'],both:['Both games','t-ex'],r1:['Red Dead Redemption','t-ex'],no:['Both games, not used','t-no']};
+const CAT=[
+['Mercy','new','Mercy Valley','Home: reading room, press, crew, residents','P01 P02 C1_01 C1_04 C1_05 C2_03 C2_05 C3_02 C3_05 C4_01 C4_04 C4_05 C5_02 E01 E02 E04','Cooperative, lease or empty, by outcome','Open zone, core'],
+['Mercy Valley','new','Mercy Valley','Travel, fishing, hunting; seasons; Sunday Pool and the Lindqvist claim','C2_02 C2_03','Trees grown, fences up','Open zone'],
+['Black Creek ruins','new','Mercy Valley','The 1891 crime; graves for the missing-headstones arc','P02 C2_01','Named stones if the arc was done','Memory set and open ruin'],
+['Black Creek archive','new','Mercy Valley','Records house; the final rescue','C5_04 C5_05','Burned shell','Open, continuous sequence'],
+['Sixmile Cut','new','Mercy Valley','Meridian’s timber railhead, pay car, workers’ bunk cars','C4_01 C4_02 C4_03','Run by a new timber operator','Corridor'],
+['Hollow Pass and line shack','new','Mercy Valley','Rosa’s escape road north; stolen goods to return','C5_01 C5_05','Ordinary freight road','Open zone'],
+['Lark Siding','new','Mercy Valley','The alternate site: flag stop, independent mill, flat land','C3_03 C5_02 E01 E04','A real village; home in the weakest ending','Open zone'],
+['Riggs Junction and the spur','add','Big Valley edge','Where the company line leaves the existing railway','C4_02 C4_03','Still in use','Corridor'],
+['Cinder Row','add','Beside Riggs Station','Former Black Creek workers; Bertha’s laundry','C2_01 E02','Bertha’s own sign','Small new hamlet'],
+['Price cottage','add','Beside Riggs Station','Proof that leaving can be success','C1_02 C4_02 E01','Garden, shed with a tower','Single building'],
+['Riggs Station','r2','Big Valley','Mail, telegraph, rail; the hinge to the outside world','P02 C4_01 C4_05 C5_03','Busier; Salcedo Freight depot','Contained set, open approach'],
+['Strawberry','r2','Big Valley','Supplies and gossip; the retired clerk; hotel printing work','C2_04 C3_01','Larger','Contained set'],
+['Wallace Station','r2','Big Valley','Nathan’s railway stories; alternative mail stop','None required','Unchanged','Reference only'],
+['Manzanita Post','both','Tall Trees','A survivor’s interview','C3_01','Rail arriving','Contained set'],
+['Aurora Basin','both','Tall Trees','Where the valley’s creek and timber head','None required','Unchanged','Reference only'],
+['Pacific Union Railroad camp','r1','Tall Trees','A sign of the railways’ next push','E01 E03 (seen in passing)','Under construction','Background only'],
+['Blackwater','both','Great Plains','Lawyers, sheriff, courthouse, jail, receiver, newspaper','C1_03 C3_04 C4_05 C6_01 C6_02 C6_03 C6_04 C6_05 E03','The larger town of 1911','Contained sets'],
+['Thieves’ Landing','both','New Austin edge','Bea’s river-smuggling past; Tom’s fence','Optional arcs','Unchanged','Off-map, mentioned'],
+['Saint Denis','r2','Lemoyne','The newspaper that gets one copy east','C4_05','Unchanged','Off-map, mentioned'],
+['Armadillo','both','New Austin','Silas’s sister, in his optional arc','Optional arc','Unchanged','Off-map, mentioned'],
+['Beecher’s Hope','no','Great Plains','John Marston’s land from 1907','None','Not used','Not used']];
+const nNew=CAT.filter(c=>c[1]==='new'||c[1]==='add').length,nEx=CAT.filter(c=>c[1]!=='new'&&c[1]!=='add').length;
+$('cat').tBodies[0].innerHTML=CAT.map(c=>`<tr><td>${esc(c[0])}</td><td><span class="tag ${ST[c[1]][1]}">${esc(ST[c[1]][0])}</span></td><td>${esc(c[2])}</td><td>${esc(c[3])}</td><td class="ids">${esc(c[4])}</td><td>${esc(c[5])}</td><td>${esc(c[6])}</td></tr>`).join('');
+
+const RT=[
+['P01','Mercy reading room and yard','Home','Open'],['P02','Mercy to Riggs Station; Black Creek, 1891','The Riggs road; memory set','Open'],
+['C1_01','The dry pass on the Riggs road','Riggs road, east','Open'],['C1_02','Mercy to the Price cottage at Riggs Station','Riggs road','Open'],
+['C1_03','Blackwater: Pike’s and Dane’s offices','Train from Riggs Station','Contained'],['C1_04','Mercy press room','Home','Open'],
+['C1_05','Mercy yard and water tower','Home','Open'],['C2_01','Cinder Row at Riggs Station; Mercy corral','Riggs road','Open'],
+['C2_02','The Lindqvist claim','Valley, north slope','Open'],['C2_03','Sunday Pool and Mercy','Up the creek','Open'],
+['C2_04','Strawberry, the clerk’s room, or the records wagon on the Strawberry road','Riggs road, then north','Contained'],['C2_05','Mercy, the table','Home','Open'],
+['C3_01','Road to Manzanita Post; Strawberry hotel','Riggs Station, then south','Contained'],['C3_02','Mercy reading room','Home','Open'],
+['C3_03','Mercy to Lark Siding','West wagon road','Open'],['C3_04','Blackwater law offices','Train from Riggs Station','Contained'],
+['C3_05','Mercy reading room and yard','Home','Open'],['C4_01','Mercy; shuttered store at Riggs Station','Home, Riggs road','Open'],
+['C4_02','Price cottage; Riggs Junction to Sixmile Cut','Riggs road; the line','Corridor'],['C4_03','The Sixmile line and pay car','The line','Corridor'],
+['C4_04','Mercy','Home','Open'],['C4_05','Mercy press; courier road to Riggs Station','Riggs road','Open'],
+['C5_01','Hollow Pass and the north road','North road','Open'],['C5_02','Mercy to Lark Siding, in snow','West wagon road','Open'],
+['C5_03','Riggs Station freight shed','Riggs road','Open'],['C5_04','Black Creek archive','Down the valley','Open'],
+['C5_05','Black Creek archive yard','Down the valley','Open'],['C6_01','Blackwater courthouse','No free roam','Contained'],
+['C6_02','Blackwater, the receiver’s office','No free roam','Contained'],['C6_03','Blackwater courthouse and jail','No free roam','Contained'],
+['C6_04','Blackwater jail, condemned cell','No free roam','Contained'],['C6_05','Blackwater jail, condemned cell','No free roam','Contained'],
+['E01','Riggs Station into Mercy, or Lark Siding','Riggs road, by freight wagon','Open'],['E02','Mercy print shop; Cinder Row','Home, Riggs road','Open'],
+['E03','Outside Blackwater; a claimant’s farm on the Great Plains','Train, then ride','Contained'],['E04','Mercy reading room, or Lark Siding','Home','Open']];
+$('rt').tBodies[0].innerHTML=RT.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+const cnt=k=>RT.filter(r=>r[3]===k).length;
+$('routeh').textContent=`${cnt('Open')} of ${RT.length} missions happen in open space, ${cnt('Corridor')} on the rail corridor and ${cnt('Contained')} in existing towns`;
+$('figs').innerHTML=[[nNew,'new places, three of them beside Riggs Station'],[nEx,'places from the existing games, one kept off-limits'],[cnt('Open'),'of 36 missions in open space'],[cnt('Contained'),'missions in contained town sets']].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+document.querySelectorAll('table.stack').forEach(t=>{const hs=[...t.tHead.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>{c.dataset.l=hs[i]||'';if(!c.querySelector('span.w'))c.innerHTML='<span class="w">'+c.innerHTML+'</span>'}))});
+}
+</script>
+</body>
+</html>

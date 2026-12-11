@@ -1,0 +1,30 @@
+# Unreal-generated files and local development state.
+/.vs/
+/.vscode/
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+**/Plugins/**/Binaries/
+**/Plugins/**/Intermediate/
+*.sln
+*.slnx
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+*.opensdf
+*.sdf
+*.ipch
+
+# Build receipts and local installers are not source assets.
+*.log
+*.dmp
+*.tmp
+*.bak
+/LocalPrerequisites/
+
+# Keep Build/, Config/, Source/, Content/ and project plugins versioned.
+
+# Personal Claude Code settings stay local.
+/.claude/settings.local.json

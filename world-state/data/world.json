@@ -1,0 +1,204 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/worldFile",
+  "contentVersion": "0.1.2",
+  "aliases": {
+    "missions": {},
+    "flags": {}
+  },
+  "people": [
+    {
+      "id": "amos",
+      "name": "Amos Rook",
+      "protection": "player"
+    },
+    {
+      "id": "nell",
+      "name": "Nell Rook, later Nell Duarte",
+      "protection": "principal"
+    },
+    {
+      "id": "bea",
+      "name": "Beatrice Ward",
+      "protection": "principal"
+    },
+    {
+      "id": "rosa",
+      "name": "Rosa Salcedo",
+      "protection": "principal"
+    },
+    {
+      "id": "nathan",
+      "name": "Nathan Price",
+      "protection": "principal"
+    },
+    {
+      "id": "june",
+      "name": "June Price",
+      "protection": "principal"
+    },
+    {
+      "id": "archie",
+      "name": "Archie Price",
+      "protection": "principal"
+    },
+    {
+      "id": "tom",
+      "name": "Tom Bellamy",
+      "protection": "principal"
+    },
+    {
+      "id": "silas",
+      "name": "Silas Finch",
+      "protection": "principal"
+    },
+    {
+      "id": "bertha",
+      "name": "Bertha Kells",
+      "protection": "principal"
+    },
+    {
+      "id": "pike",
+      "name": "Harriet Pike",
+      "protection": "principal"
+    },
+    {
+      "id": "dane",
+      "name": "Sheriff Hollis Dane",
+      "protection": "principal"
+    },
+    {
+      "id": "harker",
+      "name": "Gideon Harker",
+      "protection": "principal"
+    },
+    {
+      "id": "greta",
+      "name": "Greta Lindqvist",
+      "protection": "resident"
+    },
+    {
+      "id": "anders",
+      "name": "Anders Lindqvist",
+      "protection": "resident"
+    },
+    {
+      "id": "walt",
+      "name": "Walt Haddon",
+      "protection": "resident"
+    },
+    {
+      "id": "ida",
+      "name": "Ida Haddon",
+      "protection": "resident"
+    },
+    {
+      "id": "lucy",
+      "name": "Lucy Haddon",
+      "protection": "resident"
+    }
+  ],
+  "groups": {
+    "crew": [
+      "amos",
+      "nell",
+      "bea",
+      "rosa",
+      "nathan",
+      "june",
+      "tom",
+      "silas"
+    ],
+    "residents": [
+      "nell",
+      "bea",
+      "rosa",
+      "nathan",
+      "june",
+      "archie",
+      "tom",
+      "silas"
+    ],
+    "public": [
+      "amos",
+      "nell",
+      "bea",
+      "rosa",
+      "nathan",
+      "june",
+      "archie",
+      "tom",
+      "silas",
+      "bertha",
+      "pike",
+      "dane",
+      "harker",
+      "greta",
+      "anders",
+      "walt",
+      "ida",
+      "lucy"
+    ]
+  },
+  "zones": [
+    {
+      "id": "mercy",
+      "name": "Mercy",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "valley",
+      "name": "The valley and its roads",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "mail_stop",
+      "name": "Riggs Station mail stop",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "county_seat",
+      "name": "The county seat",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "lindqvist_claim",
+      "name": "The Lindqvist claim",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "workers_row",
+      "name": "Former workers' homes",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "rail_corridor",
+      "name": "The railway corridor",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "lark_siding",
+      "name": "Lark Siding, the alternate site",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "black_creek",
+      "name": "The Black Creek archive",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "jail",
+      "name": "County court and jail",
+      "jurisdiction": "county"
+    },
+    {
+      "id": "memory_1891",
+      "name": "Black Creek, 1891 (memory)",
+      "jurisdiction": "none"
+    },
+    {
+      "id": "high_country",
+      "name": "High country beyond the county",
+      "jurisdiction": "none"
+    }
+  ]
+}

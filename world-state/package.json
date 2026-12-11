@@ -1,0 +1,16 @@
+{
+  "name": "tnwk-world-state",
+  "version": "0.1.0",
+  "private": true,
+  "description": "World-state foundation for The Names We Keep: content schemas, mission records, and a reference implementation the engine port must match.",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "validate": "node tools/validate.js",
+    "manifest": "node tools/manifest.js",
+    "fixture": "node tools/make-fixture.js",
+    "doc": "node tools/build-doc.js"
+  }
+}

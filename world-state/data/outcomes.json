@@ -1,0 +1,79 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/outcomesFile",
+  "description": "Freeze points. Each one reads the tracks once, at an authored moment, and stores the result as a flag. Later play can never flip a frozen outcome, and later patches to these formulas never change a save that has already passed the point.",
+  "freezes": [
+    {
+      "flag": "c4_03.injuries",
+      "at": { "mission": "C4_03", "on": "complete" },
+      "description": "Civilian injuries in the payroll disaster: preparation, approach and conduct.",
+      "score": [
+        { "const": 1 },
+        { "band": "readiness", "points": { "low": 0, "mid": 1, "high": 2 } },
+        { "flag": "c4_02.approach", "points": { "quiet": 1, "armed": 0 } },
+        { "conductInMission": "C4_03", "classes": ["worker", "civilian"], "minSeverity": 2, "points": -2 }
+      ],
+      "thresholds": [ { "min": 3, "value": "few" }, { "min": 1, "value": "some" }, { "value": "many" } ]
+    },
+    {
+      "flag": "c5_02.cargo_slots",
+      "at": { "mission": "C5_02", "on": "start" },
+      "description": "Wagon space for cargo once every person has a seat. People always fit.",
+      "score": [ { "band": "readiness", "points": { "low": 1, "mid": 2, "high": 3 } } ],
+      "thresholds": [ { "min": 3, "value": 3 }, { "min": 2, "value": 2 }, { "value": 1 } ]
+    },
+    {
+      "flag": "c4_05.provable",
+      "at": { "mission": "C4_05", "on": "complete" },
+      "description": "How much of the record can be proved outside Mercy after the publication. The core publication and one independent copy always survive; optional evidence only widens what is provable. Value names are a New detail for the writers to approve.",
+      "score": [ { "band": "evidence", "points": { "low": 0, "mid": 1, "high": 2 } } ],
+      "thresholds": [ { "min": 2, "value": "comprehensive" }, { "min": 1, "value": "corroborated" }, { "value": "core" } ]
+    },
+    {
+      "flag": "c5_04.injuries",
+      "at": { "mission": "C5_04", "on": "complete" },
+      "description": "Injuries among the people carried out of the archive: preparation and conduct only. The rescue itself cannot fail and Bertha survives on every route.",
+      "score": [
+        { "const": 1 },
+        { "band": "readiness", "points": { "low": 0, "mid": 1, "high": 2 } },
+        { "conductInMission": "C5_04", "classes": ["worker", "civilian"], "minSeverity": 2, "points": -2 }
+      ],
+      "thresholds": [ { "min": 3, "value": "few" }, { "min": 1, "value": "some" }, { "value": "many" } ]
+    },
+    {
+      "flag": "c5_04.belongings",
+      "at": { "mission": "C5_04", "on": "complete" },
+      "description": "How many records and belongings come out of the archive with the people. Preparation decides it; it never changes who lives. Value names are a New detail for the writers to approve.",
+      "score": [ { "band": "readiness", "points": { "low": 0, "mid": 1, "high": 2 } } ],
+      "thresholds": [ { "min": 2, "value": "most" }, { "min": 1, "value": "some" }, { "value": "few" } ]
+    },
+    {
+      "flag": "c6_02.mercy_status",
+      "at": { "mission": "C6_02", "on": "complete" },
+      "description": "The bible's three endings for the town. Only legitimate income counts toward the price.",
+      "score": [
+        { "band": "restitution", "points": { "low": 0, "mid": 2, "high": 4 } },
+        { "band": "fund", "points": { "low": 0, "mid": 1, "high": 2 } },
+        { "band": "evidence", "points": { "low": 0, "mid": 1, "high": 2 } },
+        { "band": "readiness", "points": { "low": 0, "mid": 1, "high": 2 } }
+      ],
+      "thresholds": [ { "min": 7, "value": "cooperative" }, { "min": 4, "value": "lease" }, { "value": "elsewhere" } ]
+    },
+    {
+      "flag": "c6_05.visit_tone",
+      "at": { "mission": "C6_05", "on": "start" },
+      "description": "How easy the final visit is. Never prevents it, never changes the sentence.",
+      "score": [ { "band": "trust", "person": "nell", "points": { "low": 0, "mid": 1, "high": 2 } } ],
+      "thresholds": [ { "min": 2, "value": "warm" }, { "min": 1, "value": "careful" }, { "value": "formal" } ]
+    },
+    {
+      "flag": "e03.silas",
+      "at": { "mission": "E03", "on": "complete" },
+      "description": "Silas's accumulated state decides whether he takes courier work or rides away.",
+      "score": [
+        { "band": "trust", "person": "silas", "points": { "low": 0, "mid": 1, "high": 2 } },
+        { "flag": "e03.approach", "points": { "persuade": 1, "confront": 0 } }
+      ],
+      "thresholds": [ { "min": 2, "value": "courier" }, { "value": "rides_away" } ]
+    }
+  ]
+}

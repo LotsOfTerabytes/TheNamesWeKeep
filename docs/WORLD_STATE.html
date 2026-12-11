@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Names We Keep world-state system</title>
+<meta name="claude:search" content="The world-state design for an original Western narrative game: an append-only story journal, facts that nothing can overwrite, a story calendar with date windows, world objects that change when the player arrives, one rulebook for crimes in missions and free roam, and a versioned save format. Includes the mission record schema, a calendar chart and three tested playthroughs. Also called a technical design document, game state architecture or save system spec.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a foundation design doc for engineers, designers and producers; exact, calm, dense
+   IDEA Bea's tally book: one append-only ledger of dated, numbered entries that everything else is read from
+   PICTURE the journal working: real entries from the golden save, the rule files, and what the game reads back
+   COLOUR newsprint white, ink, card red for what is enforced; the ink masthead shared with the art and interface pages
+   TYPE League Gothic + Newsreader, IBM Plex Mono only for ids, journal entries and code
+   LAYOUT title and thesis across the top, the journal diagram full width beneath; below 900px the columns stack with arrows down */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#14120f);--ink:light-dark(#1a1714,#ece7dd);--mute:light-dark(#5b544b,#aaa296);--hair:light-dark(#dcd6cb,#38332c);--panel:light-dark(#f2efe9,#1c1915);--red:light-dark(#b3192b,#f2695e);--band:#171410;--bink:#efe9de;--bmute:#b5ad9f;--bcol:#221e19;--bline:#3d362e;--disp:"League Gothic","Arial Narrow",sans-serif;--text:"Newsreader",Georgia,serif;--mono:"IBM Plex Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--text);font-variant-numeric:lining-nums;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:hover{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+code,.id{font:14px/1.4 var(--mono);overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.mast{background:var(--band);color:var(--bink)}
+.mast h1{font:400 clamp(52px,7.4vw,96px)/1 var(--disp);margin:0;letter-spacing:.005em;text-wrap:balance}
+.lede{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px 48px;margin-top:16px;align-items:start}
+.sub{margin:0;color:var(--bmute);font-size:15px}
+.thesis{margin:0;font-size:clamp(18px,1.6vw,20px);line-height:1.5}
+.figs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 16px;margin-top:22px;border-top:1px solid #4a433a;padding-top:14px}
+.figs b{display:block;font:400 40px/1 var(--disp)}
+.figs span{display:block;font-size:13px;color:var(--bmute);line-height:1.3}
+.flow{display:grid;grid-template-columns:minmax(0,1.3fr) 36px minmax(0,.95fr) 36px minmax(0,1fr);margin-top:28px;align-items:stretch}
+.col{background:var(--bcol);border:1px solid var(--bline);padding:14px 16px;display:flex;flex-direction:column}
+.col h3{font:400 28px/1 var(--disp);margin:0 0 4px}
+.col .k{font-size:13px;color:var(--bmute);margin:0 0 10px}
+.ledger{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto;flex:1;font:13px/1.35 var(--mono)}
+.ledger li{display:grid;grid-template-columns:2.4em 6.4em minmax(0,1fr);gap:6px;padding:4px 2px;border-bottom:1px solid #3a332b}
+.ledger .n{color:var(--bmute);text-align:right}
+.ledger .d{color:var(--bmute)}
+.ledger b{font-weight:500;color:#f2938a;display:block}
+.ledger .hot{background:#2c2620}
+.rules-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px;line-height:1.4}
+.rules-list code{color:#e8c98a;font-size:13px;display:block}
+.reads{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;font-size:14px;align-content:start}
+.reads dt{color:var(--bmute);font:13px/1.4 var(--mono);overflow-wrap:anywhere}
+.reads dd{margin:0;text-align:right;font:500 13.5px/1.4 var(--mono);white-space:nowrap}
+.arrow{display:grid;place-items:center;color:#8f877c}
+.arrow svg{width:30px;height:30px}
+.note{font-size:14px;color:var(--bmute);margin:12px 0 0}
+.nav{background:var(--bg);border-bottom:1px solid var(--hair);padding-block:0;z-index:5}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.scroll{display:flex;gap:2px;overflow-x:auto;white-space:nowrap}
+.scroll a{flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;text-decoration:none;font:400 20px/1 var(--disp)}
+section:nth-of-type(even){background:var(--panel)}
+.sh{border-top:5px solid var(--ink);position:relative;padding-top:14px;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 40px;align-items:end}
+.sh::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--ink)}
+.sh h2{font:400 clamp(38px,4.4vw,50px)/1.03 var(--disp);margin:0;text-wrap:balance}
+.sh p{margin:0;font-size:18px;max-width:64ch}
+h3{font-size:21px;font-weight:600;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:26px 36px}
+.card{border-top:2px solid var(--ink);padding-top:12px}
+.card p{font-size:16px}
+.enf{font-size:14.5px;color:var(--mute);border-top:1px solid var(--hair);padding-top:8px;margin:8px 0 0}
+.enf b{color:var(--red);font-weight:600}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px}
+ul.l{margin:0 0 12px;padding-left:1.1em}
+ul.l li{margin-bottom:8px}
+.tw{overflow-x:auto;margin:8px 0 20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--hair);padding:9px 10px;vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap}
+.vlist{margin:0;padding:0;list-style:none;font-size:14.5px}
+.vlist li{padding:2px 0}
+.vlist code{font-size:13px}
+.vlist span{color:var(--mute)}
+.matrix td,.matrix th{text-align:center;padding:7px 8px}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.fig{position:relative}
+.tl{height:700px;margin:6px 0 10px}
+.tl svg{position:absolute;inset:0;width:100%;height:100%}
+.tl text{font:12.5px var(--mono);fill:var(--mute)}
+.tl .lab{fill:var(--ink)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute);margin:0 0 18px}
+.leg i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:50%}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:4px 0 26px;counter-reset:s}
+.steps div{border-top:4px solid var(--ink);padding:12px 18px 0 0}
+.steps div:nth-child(4){border-top-color:var(--red)}
+.steps b{display:block;font:400 26px/1.05 var(--disp);margin-bottom:6px}
+.steps p{font-size:15.5px;margin:0}
+.code{position:relative;margin:8px 0 20px}
+.code pre{background:var(--panel);border:1px solid var(--hair);padding:14px 16px;overflow:auto;max-height:460px;margin:0;font:13px/1.5 var(--mono)}
+section:nth-of-type(even) .code pre{background:var(--bg)}
+.copy{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border:1px solid var(--hair);background:var(--bg);color:var(--ink);font:500 14px var(--text);cursor:pointer;border-radius:2px}
+.copy:hover{border-color:var(--red)}
+.tree{font:13.5px/1.7 var(--mono);margin:0;padding:0;list-style:none}
+.tree li span{font-family:var(--text);font-size:15px;color:var(--mute);margin-left:8px}
+ol.dec{margin:0;padding-left:1.3em;columns:2 400px;column-gap:44px}
+ol.dec li{break-inside:avoid;margin-bottom:12px}
+details summary{cursor:pointer;font-weight:600;margin:6px 0 10px;min-height:32px}
+.foot{background:var(--band);color:var(--bmute);font-size:15px}
+.foot b{color:var(--bink);font:400 28px/1 var(--disp);display:block;margin-bottom:6px}
+@media(max-width:900px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.flow{grid-template-columns:minmax(0,1fr)}.arrow svg{transform:rotate(90deg)}.arrow{height:36px}.sh{grid-template-columns:minmax(0,1fr)}.ledger{max-height:300px}}
+@media(max-width:720px){.lede,.g2{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13.5px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0;text-align:left}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute);font-size:13px}.steps{grid-template-columns:minmax(0,1fr)}.tl{height:640px}}
+</style>
+</head>
+<body>
+<header class="mast band"><div class="wrap">
+ <h1>The Names We Keep world-state system</h1>
+ <div class="lede">
+  <p class="thesis">Everything that happens in the story is written once, in order, to a journal. Facts are computed from which missions are finished, so no choice or score can overwrite one. Outcomes are computed from the journal by rules kept in data. Each place shows the journal as it stood when the player last arrived.</p>
+  <p class="sub">Foundation design for engineering, design and production. Generated from the files in world-state/ (content <span id="ver"></span>), so every table and number here matches the data. The character pipeline requirements defer persistence to this document.</p>
+ </div>
+ <div class="figs" id="figs"></div>
+ <div class="flow">
+  <div class="col"><h3>Journal</h3><p class="k">Append-only. The save file is this list.</p><ol class="ledger" id="ledger"></ol></div>
+  <div class="arrow" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M3 15H25M18 8l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+  <div class="col"><h3>Rules in data</h3><p class="k">Read on every replay. Changing a rule never edits the journal.</p>
+   <ul class="rules-list">
+    <li><code>facts.json</code>Each fact's value and the one mission that establishes it.</li>
+    <li><code>tracks.json</code>What counts toward restitution, readiness, evidence and trust; caps; bands.</li>
+    <li><code>calendar.json</code>Chapter windows and the press-day promise.</li>
+    <li><code>conduct.json</code>The single rulebook for every crime.</li>
+    <li><code>outcomes.json</code>Freeze points that fix an outcome once.</li>
+    <li><code>objects.json</code>Which variant of each object shows.</li>
+   </ul>
+  </div>
+  <div class="arrow" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M3 15H25M18 8l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+  <div class="col"><h3>What the game reads</h3><p class="k">Computed. Never stored, never trusted from a file.</p><dl class="reads" id="reads"></dl></div>
+ </div>
+ <p class="note">Live example: the golden save for the first playable slice, P01, P02 and C1_01 with the wage packets kept and the coach robbery recorded. Every value on the right is computed from the entries on the left.</p>
+</div></header>
+
+<nav class="nav band" aria-label="Sections"><div class="wrap scroll">
+ <a href="#rules">Rules</a><a href="#facts">Facts and outcomes</a><a href="#calendar">Calendar</a><a href="#objects">World objects</a><a href="#conduct">Conduct</a><a href="#playthroughs">Playthroughs</a><a href="#saves">Saves</a><a href="#record">Mission record</a><a href="#engine">Engine</a><a href="#files">Files</a><a href="#decisions">Decisions</a>
+</div></nav>
+
+<main>
+<section id="rules" class="band"><div class="wrap">
+ <div class="sh"><h2>Six rules carry the whole system</h2><p>Each rule is enforced twice: by the content validator before anything ships, and by a test that plays the game. The test names below are real and pass.</p></div>
+ <div class="cards">
+  <div class="card"><h3>Facts are computed, never set</h3><p>A fact is true because the mission that establishes it is complete, or because it is canon from 1891. There is no call that sets a fact, and the save file does not contain any. A choice, a score or an edited save cannot change one.</p><p class="enf"><b>Enforced by</b> the validator (one owner per fact, values only in facts.json) and the tests “opposite choices across the whole campaign produce identical facts” and “a forged fact event is dropped and the facts stand”.</p></div>
+  <div class="card"><h3>Outcomes are recorded once</h3><p>Choices are irreversible flags. Ledger entries record what was given back, prepared or found. At five authored freeze points, the tracks are read once and the result is stored, so later play or a later patch cannot flip Mercy's fate.</p><p class="enf"><b>Enforced by</b> “choices are irreversible and belong to their mission” and “a mission cannot complete with an allocation left unmade”.</p></div>
+  <div class="card"><h3>The calendar cannot skip a story event</h3><p>Every mission has a date window. Free roam stops the date at the last day an unfinished required mission allows. Authored jumps are checked so none can leap past a mission that might still be open.</p><p class="enf"><b>Enforced by</b> the validator (reachable windows, overlapping parallel windows, safe jumps) and “the July 1904 visit cannot start before the testimony and the settlement”.</p></div>
+  <div class="card"><h3>Places change when the player arrives</h3><p>Each changeable object belongs to a zone. It shows the journal as it stood at the player's last arrival there, so the lent wagon is gone when Amos rides home, not while he watches. Scene dressing reads the current state when its scene starts.</p><p class="enf"><b>Enforced by</b> the validator (every object has a default) and “the strongbox changes on the next arrival in Mercy, not in front of the player”.</p></div>
+  <div class="card"><h3>One rulebook for missions and free roam</h3><p>Every crime goes through the same call. The rulebook cannot see which mission it happened in. Anything serious must be acknowledged by an authored reaction at the next arrival in Mercy or the next mission start.</p><p class="enf"><b>Enforced by</b> “the rulebook ignores whether an act happened in a mission” and “nothing serious goes unremarked”.</p></div>
+  <div class="card"><h3>Every save keeps loading</h3><p>Saves carry a format version, a content version and a checksum. Old formats migrate one step at a time; newer ones are refused with a plain message. Renamed ids load through aliases. Golden saves from every shipped version are tested forever.</p><p class="enf"><b>Enforced by</b> “the golden slice save from version 1 still loads and means the same thing” and seven more save tests.</p></div>
+ </div>
+</div></section>
+
+<section id="facts" class="band"><div class="wrap">
+ <div class="sh"><h2>Facts are computed; outcomes are recorded</h2><p>The bible: “Amos's 1891 actions are facts. Whether he returns a wage packet is an outcome. A later scene must never use a resource score to rewrite the facts.” The system makes that impossible rather than merely discouraged.</p></div>
+ <div class="g2">
+  <div>
+   <h3>Three kinds of outcome</h3>
+   <ul class="l">
+    <li><b>Choices</b> are irreversible flags owned by one mission, such as <code>c1_01.wage_packets</code>. A mission cannot complete until its allocations are made.</li>
+    <li><b>Ledger entries</b> add to restitution, readiness, evidence, trust or the fund. Rules decide what counts. Restitution only counts against a declared harm and never beyond what is owed, so fishing or a donation can't buy it. Mercy's fund is real money, shown in the fund book; only legitimate income counts toward buying the town.</li>
+    <li><b>Frozen outcomes</b> read the tracks once, at an authored moment, and keep the answer: <span id="freezelist"></span>.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Who knows what</h3>
+   <p>Knowledge is part of the fact system, so dialogue can ask what a person knows without storing it. Each fact lists who knows it when it becomes true. Missions reveal facts to more people as they complete. Groups (crew, residents, public) expand to their members. Nell does not know Amos barred the door until C2_05; the public knows after C4_05; the player learns in P02.</p>
+   <p>The character pipeline's dialogue rule DLG-10, “conditions never alter a story fact”, is this rule seen from the dialogue side. Dialogue reads facts, knowledge, flags and bands through the same condition language as everything else.</p>
+  </div>
+ </div>
+ <details open><summary>All story facts</summary><div class="tw"><table class="stack" id="facttable"><thead><tr><th>Fact</th><th>Statement</th><th>Established by</th><th>Known by then</th></tr></thead><tbody></tbody></table></div></details>
+ <details><summary>All flags: choices, approaches, freezes and promises</summary><div class="tw"><table class="stack" id="flagtable"><thead><tr><th>Flag</th><th>Kind</th><th>Set in</th><th>Values</th></tr></thead><tbody></tbody></table></div></details>
+</div></section>
+
+<section id="calendar" class="band"><div class="wrap">
+ <div class="sh"><h2>The calendar keeps the story in order</h2><p>Windows are story dates. Starting a mission moves the date to its window. Free roam stops at the last day an unfinished required mission allows. Two authored jumps carry the story into 1904 and then to 1910.</p></div>
+ <div class="fig tl"><svg id="tl" role="img" aria-label="Date windows of the 36 required missions, with the start dates of two playthroughs"></svg></div>
+ <div class="leg"><span><i style="background:var(--hair)"></i>Window when the mission may run</span><span><i style="background:var(--ink)"></i>Start date, generous run</span><span><i style="border:2px solid var(--red)"></i>Start date, careless run</span><span><i style="background:color-mix(in srgb,var(--mute) 25%,transparent);border-radius:0"></i>Free roam closed</span></div>
+ <div class="g2">
+  <ul class="l">
+   <li><b>Start.</b> A mission can start when its prerequisites are done, its window has not closed, and starting would not pass any unfinished required mission's last day.</li>
+   <li><b>Free roam.</b> Days pass freely, but the date stops at the ceiling: the earliest last day of any unfinished required mission. Sleeping or riding for a month cannot skip the eviction talks.</li>
+   <li><b>Mission time is authored.</b> Free-roam days cannot pass while a mission is running.</li>
+  </ul>
+  <ul class="l">
+   <li><b>Promises have dates.</b> The press day agreed in P01 is due on <span id="promise"></span>. If C1_04 starts later, the promise is recorded as broken. The careless run shows it on the chart.</li>
+   <li><b>Companion stories expire visibly.</b> Before C5_04 the warning lists every story about to close; starting it expires them. The headstones story runs on into 1910.</li>
+   <li><b>Free roam closes</b> for continuous sequences and custody, from C5_04 until Nell arrives in E01.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section id="objects" class="band"><div class="wrap">
+ <div class="sh"><h2>World objects change when the player arrives, never in view</h2><p>Every object whose look depends on the story is listed here with every variant and the asset it needs. This table is the art team's complete variant list; anything not on it needs no variant.</p></div>
+ <div class="steps">
+  <div><b>Choose</b><p>At the pass, Amos keeps the wage packets. A choice event goes in the journal.</p></div>
+  <div><b>Leave</b><p>Mercy still shows the journal as it was when he last rode in. The strongbox is bare.</p></div>
+  <div><b>Arrive</b><p>Riding into Mercy, loading a save there or fast travel writes a zone-entry event.</p></div>
+  <div><b>Reveal</b><p>Mercy now reads the journal up to that entry: the named packets sit name-up in the strongbox.</p></div>
+ </div>
+ <div class="tw"><table class="stack" id="objtable"><thead><tr><th>Object</th><th>Zone</th><th>Variants, first match wins</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="conduct" class="band"><div class="wrap">
+ <div class="sh"><h2>One rulebook for missions and free roam</h2><p>The bible says the player cannot become “an unacknowledged serial murderer between scenes”. Every act of violence or crime is reported the same way, assessed by the same table, and owed the same acknowledgement.</p></div>
+ <div class="g2">
+  <div>
+   <h3>What happens to a reported act</h3>
+   <ul class="l">
+    <li><b>Protected people</b> (principals and named residents) cannot be harmed. The attempt fails and restarts from the mission checkpoint or the last safe save; nothing is recorded.</li>
+    <li><b>Severity</b> comes from the table: act against victim class. Mission context is stripped before assessment.</li>
+    <li><b>Warrants</b>: a crime in the county, witnessed and identified, reaches Dane's board. The C1_01 robbery is what Dane recognises in C1_03.</li>
+    <li><b>Trust</b>: companions who saw it lose trust by severity; serious identified acts reach everyone as gossip. Silas does not mind violence against company security.</li>
+    <li><b>Debt</b>: robbing a civilian creates a harm that lowers restitution until that person is repaid. Repaying clears the debt and never earns credit.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Severity, act against victim class</h3>
+   <div class="tw"><table class="matrix" id="matrix"></table></div>
+   <p class="note" style="color:var(--mute)">Severity <span id="ackth"></span> and above must be acknowledged. A mission's own scenes cover its own acts up to the severity it declares; anything worse still needs a reaction.</p>
+  </div>
+ </div>
+ <h3>Reactions that acknowledge it</h3>
+ <div class="tw"><table class="stack" id="reacttable"><thead><tr><th>Reaction</th><th>Plays at</th><th>For</th><th>Consumes</th><th>Scene</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="playthroughs" class="band"><div class="wrap">
+ <div class="sh"><h2>Three full playthroughs land on the bible's three endings</h2><p>The tests play all 36 required missions three ways. These numbers are their real results. Thresholds and freeze formulas are first-pass tuning, set so the three runs reach the three endings; playtests will move them.</p></div>
+ <div class="tw"><table id="proftable"><thead><tr><th>Measure</th><th>Generous</th><th>Middling</th><th>Careless</th></tr></thead><tbody></tbody></table></div>
+ <p class="note" style="color:var(--mute)">Generous: all 16 companion missions, every allocation toward returning and permitting. Middling: subscriptions only, keeps the Haddons' $40. Careless: keeps everything, pressures, lies, late for the press, armed approach, no companion stories.</p>
+</div></section>
+
+<section id="saves" class="band"><div class="wrap">
+ <div class="sh"><h2>Saves keep loading after every update</h2><p>A save is the journal plus a snapshot of physical state. Nothing derived is trusted on load: the game replays the journal against current content, so a balance patch or a bug fix applies to old saves automatically, except where a freeze point has already decided.</p></div>
+ <div class="tw"><table class="stack"><thead><tr><th>Field</th><th>Holds</th><th>Trusted on load</th></tr></thead><tbody>
+  <tr><td><code>format</code>, <code>schemaVersion</code></td><td>The file type and layout version. Older layouts migrate one step at a time; newer ones are refused with a message telling the player to update.</td><td>Yes</td></tr>
+  <tr><td><code>contentVersion</code></td><td>The content the save was made with, for renamed ids. Renames go through the alias table, never by editing old saves.</td><td>Yes</td></tr>
+  <tr><td><code>journal</code></td><td>Every story event in order, each with its own data version. Old event layouts are upcast; unknown event types are dropped with a warning.</td><td>Replayed</td></tr>
+  <tr><td><code>physical</code></td><td>Positions, horses (coat, tack, bond, health), carried objects. Never read by story conditions.</td><td>Yes</td></tr>
+  <tr><td><code>summary</code></td><td>Story date, chapter, protagonist and label for the load menu.</td><td>No, rebuilt</td></tr>
+  <tr><td><code>ext</code></td><td>Fields this build does not understand, kept so a later build can read them.</td><td>Kept aside</td></tr>
+  <tr><td><code>checksum</code></td><td>SHA-256 of everything else, in canonical form. Catches damage; it is not anti-cheat.</td><td>Checked first</td></tr>
+ </tbody></table></div>
+ <div class="g2">
+  <ul class="l">
+   <li><b>Restarts</b> cut the journal back to the last checkpoint. Everything after it, crimes included, never happened.</li>
+   <li><b>Golden saves</b> live in fixtures/saves/ by format version. A build that cannot load one does not ship. Never regenerate a golden save that has shipped.</li>
+  </ul>
+  <ul class="l">
+   <li><b>Size and speed.</b> A full generous playthrough is <span id="evcount"></span> journal events, a 53 KB save. On the reference laptop the Node reference replays it in under 0.1 ms and loads a save in about 1.3 ms, so no projection snapshots are needed (tools/bench.js).</li>
+   <li><b>Facts in a save are ignored.</b> A save that claims Nell is still Rook after C2_05 loads with her as Duarte.</li>
+  </ul>
+ </div>
+ <div class="code"><button class="copy" type="button" data-for="savex">Copy</button><pre id="savex"></pre></div>
+</div></section>
+
+<section id="record" class="band"><div class="wrap">
+ <div class="sh"><h2>The mission record is the bible's data contract</h2><p>Every field the bible's mission data contract asks for, plus the calendar, fact and free-roam fields this system needs. The schema is world-state/schema/mission.schema.json; all 52 records validate against it.</p></div>
+ <div class="tw"><table class="stack"><thead><tr><th>The bible asks for</th><th>Field</th><th>Notes</th></tr></thead><tbody>
+  <tr><td>Stable ID</td><td><code>id</code></td><td>Never reused or renumbered; retire with an alias.</td></tr>
+  <tr><td>Chapter</td><td><code>chapter</code></td><td>P, C1 to C6, E.</td></tr>
+  <tr><td>Playable character</td><td><code>playable</code></td><td>amos, nell, or any (companion stories that run into 1910).</td></tr>
+  <tr><td>Prerequisite IDs</td><td><code>prerequisites</code></td><td>Required missions may only depend on required missions.</td></tr>
+  <tr><td>Location</td><td><code>location.zone</code>, <code>location.place</code></td><td>The zone drives arrival reveals.</td></tr>
+  <tr><td>Companions</td><td><code>companions</code></td><td>People ids from world.json.</td></tr>
+  <tr><td>Objective stages</td><td><code>stages</code></td><td>Stages marked checkpoint are restart points.</td></tr>
+  <tr><td>Available approaches</td><td><code>approaches</code></td><td>The one used is recorded as the flag mission.approach.</td></tr>
+  <tr><td>Irreversible choices</td><td><code>choices</code></td><td>Each is a flag set once. Multi-choices can take their limit from a frozen flag.</td></tr>
+  <tr><td>State changes</td><td><code>effects</code>, <code>establishes</code>, <code>reveals</code></td><td>Ledger and fund entries on start, completion or a flag value; facts made true; knowledge spread.</td></tr>
+  <tr><td>Failure and restart rules</td><td><code>failure</code></td><td>Conditions, and the checkpoint stage to restart from.</td></tr>
+  <tr><td>Required relationship beat</td><td><code>relationshipBeat</code></td><td>One sentence from the bible.</td></tr>
+  <tr><td>Next visible consequence</td><td><code>nextConsequence</code></td><td>World objects that change, checked to exist.</td></tr>
+  <tr><td>Added: chronology</td><td><code>window</code>, <code>advanceOnComplete</code></td><td>The calendar.</td></tr>
+  <tr><td>Added: free roam</td><td><code>freeRoamAfter</code>, <code>continuous</code>, <code>warnBefore</code></td><td>open, mercy only, or closed; the continuous-sequence warning.</td></tr>
+  <tr><td>Added: conduct</td><td><code>acknowledgesOwnConduct</code></td><td>How serious an act the mission's own scenes acknowledge.</td></tr>
+ </tbody></table></div>
+ <div class="code"><button class="copy" type="button" data-for="rec">Copy</button><pre id="rec"></pre></div>
+</div></section>
+
+<section id="engine" class="band"><div class="wrap">
+ <div class="sh"><h2>Porting to Unreal Engine 5.8</h2><p>The engine is decided: Unreal Engine 5.8.x, locked to patch releases (D-CH-01 in AGENTS.md, confirmed by the project owner on 9 December 2026). The game is Windows PC only, with a laptop on integrated graphics as the minimum machine (D-CH-17). The design stays engine-neutral; the Node code is the reference, and the port must reproduce its answers on the same golden saves and the same three playthroughs.</p></div>
+ <div class="tw"><table class="stack"><thead><tr><th>Part</th><th>Proposed in UE5</th></tr></thead><tbody>
+  <tr><td>Journal and projections</td><td>A game-instance subsystem owns the event array and caches projections by journal length. Gameplay code calls its functions; nothing else writes story state.</td></tr>
+  <tr><td>Content</td><td>JSON imported to data assets at cook time. The same schemas and tools/validate.js run in CI as the content gate.</td></tr>
+  <tr><td>Conditions</td><td>One evaluator over condition structs, used by variants, reactions and dialogue (DLG-10). Blueprints may read state, never write it.</td></tr>
+  <tr><td>World objects</td><td>World Partition data layers for map layers; a variant component on actors for props, garments (CLO-03) and presence. Both resolve on zone entry, load and fast travel.</td></tr>
+  <tr><td>Zones</td><td>Volumes that report entry, plus load and fast-travel hooks.</td></tr>
+  <tr><td>Conduct</td><td>Combat, theft and the witness system report acts to the subsystem and never decide consequences locally. Surrendered enemies stay surrendered (PHY-04) and are recorded as their own class.</td></tr>
+  <tr><td>Essential characters</td><td>Protected-person attacks restart from the checkpoint, matching D-CH-14 and PHY-09 in the character pipeline.</td></tr>
+  <tr><td>Saves</td><td>A save-game class that writes this format's fields, with the version, migrations and checksum in C++. Golden saves run as automation tests.</td></tr>
+  <tr><td>Horses and carried objects</td><td>Physical snapshot entries (HRS-01, INT-10): identity, tack, bond and where a set-down table was left.</td></tr>
+  <tr><td>Cost on the minimum machine</td><td>Measured on the reference laptop (Dell Latitude 5540, Core i7-1370P, Iris Xe graphics) with the Node reference: replaying a full campaign takes under 0.1 ms, resolving all 24 world objects on arrival about 0.5 ms, loading a save about 1.3 ms. World state needs no frame budget and no background thread; the C++ port will be faster still. The real cost of a variant change is streaming its asset, which belongs to the streaming foundation.</td></tr>
+  <tr><td>Save location</td><td>The standard save-game folder in the Windows user profile, written to a temporary file and then renamed, so a crash or a flat battery mid-save never damages the last good save. Keep the previous save as the backup slot the damaged-file message points to. Cloud saves depend on the store, which is not chosen yet.</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section id="files" class="band"><div class="wrap">
+ <div class="sh"><h2>Where everything lives</h2><p>Everything is in world-state/ beside docs/. No packages: Node 20 or later runs the tests and tools.</p></div>
+ <div class="g2">
+  <ul class="tree">
+   <li>schema/mission.schema.json<span>The mission record</span></li>
+   <li>schema/save.schema.json<span>The save format</span></li>
+   <li>schema/content.schema.json<span>Every other content file</span></li>
+   <li>data/missions.json<span>36 required and 16 companion missions</span></li>
+   <li>data/facts.json<span>Facts, owners, who knows</span></li>
+   <li>data/tracks.json, harms.json<span>What counts, and who is owed</span></li>
+   <li>data/calendar.json, arcs.json<span>Windows, promises, expiry</span></li>
+   <li>data/conduct.json, reactions.json<span>The rulebook and its acknowledgements</span></li>
+   <li>data/outcomes.json<span>Freeze points and endings</span></li>
+   <li>data/objects.json<span>World objects and variants</span></li>
+  </ul>
+  <ul class="tree">
+   <li>src/<span>The reference implementation</span></li>
+   <li>test/<span id="testline">The rules as tests</span></li>
+   <li>fixtures/saves/v1/<span>Golden saves, kept forever</span></li>
+   <li>tools/validate.js<span>The content gate for CI</span></li>
+   <li>tools/manifest.js<span>The art variant list</span></li>
+   <li>tools/build-doc.js<span>Rebuilds this page from the data</span></li>
+   <li>README.md<span>Commands and content rules</span></li>
+  </ul>
+ </div>
+</div></section>
+
+<section id="decisions" class="band"><div class="wrap">
+ <div class="sh"><h2>Decisions, and what is still open</h2><p>World-state decisions use the prefix D-WS, alongside the character pipeline's D-CH. Proposed ones are this document's design, waiting for the project owner's confirmation.</p></div>
+ <div class="tw"><table class="stack"><thead><tr><th>ID</th><th>Decision</th><th>Status</th></tr></thead><tbody>
+  <tr><td>D-WS-01</td><td>Story state is one append-only journal; everything the game reads is computed from it.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-02</td><td>Facts are computed from completed missions. No call and no save field can set a fact.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-03</td><td>Mission records follow world-state/schema/mission.schema.json. The Node build in world-state/src is the reference the engine port must match.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-04</td><td>Places show changes on arrival (entry, load, fast travel), never in view. Scene dressing reads the state when its scene starts.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-05</td><td>One conduct rulebook for missions and free roam; serious acts are owed an authored acknowledgement.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-06</td><td>Save format 1: journal plus physical snapshot, checksum, one-step migrations, permanent golden saves.</td><td>Proposed</td></tr>
+  <tr><td>D-WS-07</td><td>Engine and platform follow D-CH-01 (Unreal Engine 5.8.x) and D-CH-17 (Windows PC, laptop minimum). World state's measured cost there is negligible.</td><td>Decided by D-CH-01 and D-CH-17</td></tr>
+ </tbody></table></div>
+ <h3>Still open</h3>
+ <ol class="dec">
+  <li><b>Tuning.</b> Band thresholds and freeze formulas are first-pass numbers that reach the three endings in test runs. Playtest the middle: a typical player should land on lease, not on the edges.</li>
+  <li><b>Exact dates.</b> The bible gives seasons and months. Every mission window here is a proposal for the writers to adjust; the validator will catch any that break the order.</li>
+  <li><b>The conduct table.</b> Severity values, the Silas exemption and the rule that robbing company property creates no restitution debt need design and writing sign-off.</li>
+  <li><b>Reaction scenes.</b> Five acknowledgement reactions are defined as hooks. Writers need to write them, with variants per witness.</li>
+  <li><b>Companion missions.</b> The 16 arc records are first drafts from one line each in the bible; their effects are proposals.</li>
+  <li><b>New names.</b> The Lindqvists, the Haddons and Lark Siding come from the dialogue draft and are used as ids here. Renaming later is cheap through aliases.</li>
+  <li><b>Save slots.</b> Autosave cadence and number of slots are not designed yet; cloud saves wait on the choice of store. The format supports all of them.</li>
+ </ol>
+</div></section>
+</main>
+
+<footer class="foot band"><div class="wrap"><b>The Names We Keep</b>World-state foundation, generated from world-state/. An unofficial fan concept, not affiliated with or endorsed by Rockstar Games.</div></footer>
+
+<script>
+{
+const D = {"version":"0.1.2","counts":{"required":36,"optional":16,"facts":34,"flags":26,"objects":30,"variants":82,"assets":64,"events":13,"tests":63},"chapters":[{"id":"P","title":"Getting a letter home","e":"1903-04-14","l":"1903-04-30"},{"id":"C1","title":"Buying a Tomorrow","e":"1903-05-01","l":"1903-06-10"},{"id":"C2","title":"The People on the Paper","e":"1903-06-11","l":"1903-07-10"},{"id":"C3","title":"A Family Can Leave","e":"1903-07-11","l":"1903-08-15"},{"id":"C4","title":"The Last Payroll","e":"1903-08-16","l":"1903-09-30"},{"id":"C5","title":"Open the Door","e":"1903-10-01","l":"1903-11-30"},{"id":"C6","title":"What He Says Under Oath","e":"1904-01-15","l":"1904-07-20"},{"id":"E","title":"The Names We Keep","e":"1910-08-01","l":"1910-10-31"}],"missions":[{"id":"P01","t":"A Table for Seven","ch":"P","req":true,"p":"amos","e":"1903-04-18","l":"1903-04-24","jump":null,"roam":"mercy","cont":false},{"id":"P02","t":"Return Address","ch":"P","req":true,"p":"amos","e":"1903-04-20","l":"1903-04-30","jump":null,"roam":"open","cont":false},{"id":"C1_01","t":"Other Men's Wages","ch":"C1","req":true,"p":"amos","e":"1903-05-01","l":"1903-05-15","jump":null,"roam":"open","cont":false},{"id":"C1_02","t":"The Price Cottage","ch":"C1","req":true,"p":"amos","e":"1903-05-05","l":"1903-05-25","jump":null,"roam":"open","cont":false},{"id":"C1_03","t":"A Receipt Is Not a Deed","ch":"C1","req":true,"p":"amos","e":"1903-05-08","l":"1903-05-31","jump":null,"roam":"open","cont":false},{"id":"C1_04","t":"The Work We Promised","ch":"C1","req":true,"p":"amos","e":"1903-05-10","l":"1903-06-05","jump":null,"roam":"open","cont":false},{"id":"C1_05","t":"A Polite Eviction","ch":"C1","req":true,"p":"amos","e":"1903-05-25","l":"1903-06-10","jump":null,"roam":"open","cont":false},{"id":"C2_01","t":"Names in the Margin","ch":"C2","req":true,"p":"amos","e":"1903-06-11","l":"1903-06-20","jump":null,"roam":"open","cont":false},{"id":"C2_02","t":"Paid in Full","ch":"C2","req":true,"p":"amos","e":"1903-06-14","l":"1903-06-28","jump":null,"roam":"open","cont":false},{"id":"C2_03","t":"A Borrowed Sunday","ch":"C2","req":true,"p":"amos","e":"1903-06-18","l":"1903-07-02","jump":null,"roam":"open","cont":false},{"id":"C2_04","t":"The Clerk's Copy","ch":"C2","req":true,"p":"amos","e":"1903-06-22","l":"1903-07-06","jump":null,"roam":"open","cont":false},{"id":"C2_05","t":"The Name He Signed","ch":"C2","req":true,"p":"amos","e":"1903-06-28","l":"1903-07-10","jump":null,"roam":"open","cont":false},{"id":"C3_01","t":"Her Own Horse","ch":"C3","req":true,"p":"nell","e":"1903-07-11","l":"1903-07-20","jump":null,"roam":"open","cont":false},{"id":"C3_02","t":"The Vote","ch":"C3","req":true,"p":"amos","e":"1903-07-14","l":"1903-07-25","jump":null,"roam":"open","cont":false},{"id":"C3_03","t":"Westbound Freight","ch":"C3","req":true,"p":"amos","e":"1903-07-18","l":"1903-08-05","jump":null,"roam":"open","cont":false},{"id":"C3_04","t":"A Case With Two Names","ch":"C3","req":true,"p":"amos","e":"1903-07-20","l":"1903-08-08","jump":null,"roam":"open","cont":false},{"id":"C3_05","t":"A House With Windows","ch":"C3","req":true,"p":"amos","e":"1903-07-28","l":"1903-08-15","jump":null,"roam":"open","cont":false},{"id":"C4_01","t":"Money Already Owed","ch":"C4","req":true,"p":"amos","e":"1903-08-16","l":"1903-08-25","jump":null,"roam":"open","cont":false},{"id":"C4_02","t":"Signals and Switches","ch":"C4","req":true,"p":"amos","e":"1903-08-20","l":"1903-09-05","jump":null,"roam":"open","cont":false},{"id":"C4_03","t":"The Last Payroll","ch":"C4","req":true,"p":"amos","e":"1903-09-01","l":"1903-09-12","jump":null,"roam":"closed","cont":false},{"id":"C4_04","t":"What Came Back","ch":"C4","req":true,"p":"amos","e":"1903-09-02","l":"1903-09-15","jump":null,"roam":"open","cont":false},{"id":"C4_05","t":"One Copy Goes East","ch":"C4","req":true,"p":"amos","e":"1903-09-08","l":"1903-09-30","jump":null,"roam":"open","cont":false},{"id":"C5_01","t":"The Road Rosa Kept","ch":"C5","req":true,"p":"amos","e":"1903-10-01","l":"1903-10-20","jump":null,"roam":"open","cont":false},{"id":"C5_02","t":"People Before Furniture","ch":"C5","req":true,"p":"amos","e":"1903-11-01","l":"1903-11-15","jump":null,"roam":"open","cont":false},{"id":"C5_03","t":"In Someone Else's Custody","ch":"C5","req":true,"p":"amos","e":"1903-11-05","l":"1903-11-20","jump":null,"roam":"open","cont":false},{"id":"C5_04","t":"The Doors at Black Creek","ch":"C5","req":true,"p":"amos","e":"1903-11-18","l":"1903-11-22","jump":null,"roam":"closed","cont":true},{"id":"C5_05","t":"A Horse That Is Ready","ch":"C5","req":true,"p":"amos","e":"1903-11-18","l":"1903-11-23","jump":"1904-01-18","roam":"closed","cont":true},{"id":"C6_01","t":"Put My Name There","ch":"C6","req":true,"p":"amos","e":"1904-01-18","l":"1904-02-15","jump":null,"roam":"closed","cont":false},{"id":"C6_02","t":"The Price of a Place","ch":"C6","req":true,"p":"nell","e":"1904-03-01","l":"1904-04-15","jump":null,"roam":"closed","cont":false},{"id":"C6_03","t":"A Sentence Is Not an Answer","ch":"C6","req":true,"p":"amos","e":"1904-04-01","l":"1904-05-10","jump":null,"roam":"closed","cont":false},{"id":"C6_04","t":"The Things He Can Give Back","ch":"C6","req":true,"p":"amos","e":"1904-05-01","l":"1904-07-10","jump":"1904-07-14","roam":"closed","cont":false},{"id":"C6_05","t":"There Is Still a Train","ch":"C6","req":true,"p":"amos","e":"1904-07-14","l":"1904-07-20","jump":"1910-08-02","roam":"closed","cont":false},{"id":"E01","t":"Seven Years of Mail","ch":"E","req":true,"p":"nell","e":"1910-08-02","l":"1910-08-20","jump":null,"roam":"open","cont":false},{"id":"E02","t":"The Whole Account","ch":"E","req":true,"p":"nell","e":"1910-08-10","l":"1910-09-30","jump":null,"roam":"open","cont":false},{"id":"E03","t":"No Errand for the Dead","ch":"E","req":true,"p":"nell","e":"1910-09-01","l":"1910-10-20","jump":null,"roam":"open","cont":false},{"id":"E04","t":"A Table for Everyone","ch":"E","req":true,"p":"nell","e":"1910-09-15","l":"1910-10-31","jump":null,"roam":"open","cont":false},{"id":"A_ROSA_1","t":"Rosa's tariff book, part one","ch":"C3","req":false,"p":"amos","e":"1903-07-11","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_ROSA_2","t":"Rosa's tariff book, part two","ch":"C3","req":false,"p":"amos","e":"1903-07-11","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_PRICE_1","t":"The Price house, part one","ch":"C1","req":false,"p":"amos","e":"1903-05-06","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_PRICE_2","t":"The Price house, part two","ch":"C1","req":false,"p":"amos","e":"1903-05-06","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_TOM_1","t":"Tom's bad recipe, part one","ch":"C1","req":false,"p":"amos","e":"1903-05-01","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_TOM_2","t":"Tom's bad recipe, part two","ch":"C1","req":false,"p":"amos","e":"1903-05-01","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_SILAS_1","t":"Silas's letters, part one","ch":"C2","req":false,"p":"amos","e":"1903-06-11","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_SILAS_2","t":"Silas's letters, part two","ch":"C2","req":false,"p":"amos","e":"1903-06-11","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_BERTHA_1","t":"Bertha's laundry, part one","ch":"C2","req":false,"p":"amos","e":"1903-06-28","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_BERTHA_2","t":"Bertha's laundry, part two","ch":"C2","req":false,"p":"amos","e":"1903-06-28","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_SUBS_1","t":"Nell's subscriptions, part one","ch":"C1","req":false,"p":"amos","e":"1903-05-10","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_SUBS_2","t":"Nell's subscriptions, part two","ch":"C1","req":false,"p":"amos","e":"1903-05-10","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_GUARD_1","t":"The other side of the robbery, part one","ch":"C1","req":false,"p":"amos","e":"1903-05-08","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_GUARD_2","t":"The other side of the robbery, part two","ch":"C1","req":false,"p":"amos","e":"1903-05-08","l":"1903-11-17","jump":null,"roam":"open","cont":false},{"id":"A_GRAVES_1","t":"The missing headstones, part one","ch":"C2","req":false,"p":"any","e":"1903-06-28","l":"1910-09-30","jump":null,"roam":"open","cont":false},{"id":"A_GRAVES_2","t":"The missing headstones, part two","ch":"C2","req":false,"p":"any","e":"1903-06-28","l":"1910-09-30","jump":null,"roam":"open","cont":false}],"promise":{"id":"promise.press_day","description":"In P01 Amos agrees to a specific day to help install Nell's press.","madeIn":"P01","dueDate":"1903-05-20","evaluatedAt":"C1_04","flag":"c1_04.press_promise","onTime":"kept","late":"late"},"facts":[{"id":"bc1891.residents_confined","s":"In 1891 company security confined striking Black Creek workers and their families in the bunkhouse.","by":"canon","v":true,"k":"amos, harker, bertha"},{"id":"bc1891.harker_ordered_fire","s":"Gideon Harker, then security foreman, ordered the bunkhouse burned.","by":"canon","v":true,"k":"amos, harker"},{"id":"bc1891.amos_barred_exit","s":"Amos Rook barred an exit of the bunkhouse.","by":"canon","v":true,"k":"amos, harker"},{"id":"bc1891.amos_knew_people_inside","s":"Amos knew people were inside when he barred the exit.","by":"canon","v":true,"k":"amos"},{"id":"bc1891.amos_held_position","s":"Amos kept guarding the door after the fire began.","by":"canon","v":true,"k":"amos"},{"id":"bc1891.amos_rescued_nell","s":"Amos broke the bar and carried ten-year-old Nell out.","by":"canon","v":true,"k":"amos, harker, crew"},{"id":"bc1891.ada_duarte_died","s":"Ada Duarte, Nell's mother, died in the fire with others.","by":"canon","v":true,"k":"amos, nell, bertha, harker"},{"id":"bc1891.amos_knew_ada_inside","s":"When Amos came back for Nell, he knew Ada was still inside.","by":"canon","v":true,"k":"amos"},{"id":"amos.former_company_gun","s":"Amos worked railway security for the company before joining Bea's crew.","by":"canon","v":true,"k":"amos, nell, bea, rosa, harker"},{"id":"mercy.sale_defective","s":"Bea bought Mercy from a former company agent who had no authority to sell it.","by":"canon","v":true,"k":"harker"},{"id":"mercy.eviction_served","s":"Meridian served notice for Mercy's residents to vacate.","by":"P02","v":true,"k":"player, crew, residents"},{"id":"amos.hid_reply","s":"Amos hid a reply addressed to his old company identity.","by":"P02","v":true,"k":"player, amos"},{"id":"harker.private_offer","s":"Harker privately offered to clear Amos's name from the old files if he left with Nell.","by":"C1_05","v":true,"k":"player, amos, harker"},{"id":"bertha.recognized_amos","s":"Bertha recognised Amos as the guard at the door.","by":"C2_01","v":true,"k":"player, amos, bertha"},{"id":"nell.found_roster","s":"Nell obtained independent copies, including a duty roster with Amos's 1891 signature.","by":"C2_04","v":true,"k":"player, amos, nell, pike"},{"id":"nell.surname","s":"Nell returned to her original surname.","by":"C2_05","v":"Duarte","k":"player, public"},{"id":"nell.moved_out","s":"Nell moved out of Amos's room.","by":"C2_05","v":true,"k":"player, crew"},{"id":"crew.voted_dissolution","s":"The crew voted to dissolve the gang into the settlement.","by":"C3_02","v":true,"k":"player, crew"},{"id":"altsite.established","s":"A Mercy household settled at Lark Siding, giving the town an alternate site.","by":"C3_03","v":true,"k":"player, crew"},{"id":"amos.initial_statement","s":"Amos authorised an initial statement to counsel.","by":"C3_04","v":true,"k":"player, amos, nell, pike"},{"id":"rosa.escape_ready","s":"Rosa prepared an escape wagon and cash reserve.","by":"C3_05","v":true,"k":"player, amos, rosa"},{"id":"bea.died","s":"Bea Ward was shot helping the last workers leave and died.","by":"C4_03","v":true,"k":"player, public"},{"id":"nell.published_names","s":"Nell printed the documented names and facts, including Amos's part at Black Creek.","by":"C4_05","v":true,"k":"player, public"},{"id":"evidence.copy_delivered","s":"An independent copy of the evidence reached outside recipients.","by":"C4_05","v":true,"k":"player, nell, pike"},{"id":"mercy.evacuated","s":"Mercy's vulnerable residents were evacuated to Lark Siding.","by":"C5_02","v":true,"k":"player, public"},{"id":"evidence.in_custody","s":"Evidence and witnesses passed into the sheriff's custody.","by":"C5_03","v":true,"k":"player, amos, nell, dane, pike"},{"id":"harker.taken_alive","s":"Harker was stopped at the archive and taken alive.","by":"C5_04","v":true,"k":"player, public"},{"id":"amos.surrendered","s":"Amos put his gun on the table and surrendered to Dane.","by":"C5_05","v":true,"k":"player, public"},{"id":"amos.testified","s":"Amos testified to Harker's orders and his own actions, including guarding the door.","by":"C6_01","v":true,"k":"player, public"},{"id":"amos.convicted","s":"Amos was convicted for his part in the Black Creek deaths and sentenced to death.","by":"C6_03","v":true,"k":"player, public"},{"id":"harker.convicted","s":"Harker was separately convicted and imprisoned.","by":"C6_03","v":true,"k":"player, public"},{"id":"amos.letter_delivered","s":"Amos's letter to Nell was delivered before his death.","by":"C6_04","v":true,"k":"player, amos, nell"},{"id":"amos.executed","s":"Amos was executed in July 1904.","by":"C6_05","v":true,"k":"player, public"},{"id":"nell.final_issue","s":"Nell published the whole account of Black Creek, naming the dead, Harker, Amos and the people who rebuilt.","by":"E02","v":true,"k":"player, public"}],"flags":[{"id":"p02.approach","kind":"approach","src":"P02","opts":"intimidate, restrained_fight"},{"id":"c1_01.wage_packets","kind":"choice","src":"C1_01","opts":"returned, kept"},{"id":"c1_01.approach","kind":"approach","src":"C1_01","opts":"switchback, roadblock"},{"id":"c1_02.wagon_lent","kind":"choice","src":"C1_02","opts":"true, false"},{"id":"c1_02.farewell","kind":"choice","src":"C1_02","opts":"honoured, pressured"},{"id":"c1_03.dane_answer","kind":"choice","src":"C1_03","opts":"limited_truth, lie"},{"id":"c2_04.approach","kind":"approach","src":"C2_04","opts":"social, burglary, interception"},{"id":"c2_05.manner","kind":"choice","src":"C2_05","opts":"plain, hedging"},{"id":"c3_02.amos_stance","kind":"choice","src":"C3_02","opts":"accept_vote, take_control"},{"id":"c3_03.contribution","kind":"choice","src":"C3_03","opts":"returned, withheld"},{"id":"c3_03.priority","kind":"choice","src":"C3_03","opts":"people, cargo"},{"id":"c4_02.approach","kind":"approach","src":"C4_02","opts":"quiet, armed"},{"id":"c4_05.protect","kind":"choice","src":"C4_05","opts":"courier, press"},{"id":"c5_01.told_rosa","kind":"choice","src":"C5_01","opts":"honest, delayed"},{"id":"c5_02.cargo","kind":"choice","src":"C5_02","opts":"tools, household_goods, provisions"},{"id":"c6_01.manner","kind":"choice","src":"C6_01","opts":"plain, excuses"},{"id":"e03.approach","kind":"approach","src":"E03","opts":"persuade, confront"},{"id":"c4_03.injuries","kind":"freeze","src":"C4_03","opts":"few, some, many"},{"id":"c5_02.cargo_slots","kind":"freeze","src":"C5_02","opts":"3, 2, 1"},{"id":"c4_05.provable","kind":"freeze","src":"C4_05","opts":"comprehensive, corroborated, core"},{"id":"c5_04.injuries","kind":"freeze","src":"C5_04","opts":"few, some, many"},{"id":"c5_04.belongings","kind":"freeze","src":"C5_04","opts":"most, some, few"},{"id":"c6_02.mercy_status","kind":"freeze","src":"C6_02","opts":"cooperative, lease, elsewhere"},{"id":"c6_05.visit_tone","kind":"freeze","src":"C6_05","opts":"warm, careful, formal"},{"id":"e03.silas","kind":"freeze","src":"E03","opts":"courier, rides_away"},{"id":"c1_04.press_promise","kind":"promise","src":"C1_04","opts":"kept, late"}],"objects":[{"id":"mercy.layer","zone":"mercy","reveal":"nextEntry","kind":"map_layer","d":"Whole-town state layer for Mercy.","v":[{"id":"1910_cooperative","a":"L_Mercy_1910_Coop","w":"amos.executed and c6_02.mercy_status = cooperative"},{"id":"1910_lease","a":"L_Mercy_1910_Lease","w":"amos.executed and c6_02.mercy_status = lease"},{"id":"1910_abandoned","a":"L_Mercy_1910_Lost","w":"amos.executed and c6_02.mercy_status = elsewhere"},{"id":"evacuated","a":"L_Mercy_Evacuated","w":"mercy.evacuated"},{"id":"aftermath","a":"L_Mercy_Aftermath","w":"bea.died"},{"id":"windows","a":"L_Mercy_NewWindows","w":"C3_05 complete"},{"id":"press_room","a":"L_Mercy_PressRoom","w":"C1_04 complete"},{"id":"unfinished","a":"L_Mercy_Unfinished","w":"otherwise"}]},{"id":"mercy.reading_room.door","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"The reading-room door. Off its hinges, leaning on the wall, for the rest of the prologue.","v":[{"id":"off_hinges_leaning","a":"SM_ReadingRoom_Door_Leaning","w":"P01 complete and not C1_01 active or complete"},{"id":"hung","a":"SM_ReadingRoom_Door_Hung","w":"otherwise"}]},{"id":"mercy.table.short_leg","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"What levels the table's short leg.","v":[{"id":"moved_to_lark_siding","a":"none","w":"amos.executed and c6_02.mercy_status = elsewhere"},{"id":"wooden_shim","a":"SM_Table_Leg_Shim","w":"amos.executed"},{"id":"folded_card","a":"SM_Table_Leg_Card","w":"P01 complete"},{"id":"rocking","a":"SM_Table_Leg_Gap","w":"otherwise"}]},{"id":"mercy.strongbox","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"The fund strongbox. Kept wage packets sit in it name-up until spent.","v":[{"id":"packets_name_up","a":"SM_Strongbox_WagePackets","w":"c1_01.wage_packets = kept and not C2_02 complete"},{"id":"bare","a":"SM_Strongbox_Bare","w":"otherwise"}]},{"id":"mercy.fund_jar","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"The fund jar on the reading-room shelf, filled to match the fund balance.","v":[{"id":"low","a":"SM_FundJar_Low","w":"fund.balance \u003c 60"},{"id":"half","a":"SM_FundJar_Half","w":"fund.balance \u003c 120"},{"id":"full","a":"SM_FundJar_Full","w":"otherwise"}]},{"id":"mercy.supper.c1_01_menu","zone":"mercy","reveal":"scene","kind":"scene_dressing","d":"What is on the table at the C1_01 return supper.","v":[{"id":"beans","a":"SD_Supper_Beans","w":"c1_01.wage_packets = returned"},{"id":"meat_and_coffee","a":"SD_Supper_MeatCoffee","w":"c1_01.wage_packets = kept"},{"id":"stew","a":"SD_Supper_Stew","w":"otherwise"}]},{"id":"mercy.yard.wagon_2","zone":"mercy","reveal":"nextEntry","kind":"vehicle_slot","d":"The second wagon. Missing from the yard while it is lent to the Prices.","v":[{"id":"absent_lent","a":"none","w":"c1_02.wagon_lent = true and not C2_03 complete"},{"id":"present","a":"VEH_Wagon_Freight_02","w":"otherwise"}]},{"id":"mercy.reading_room.archie_drawing","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"Archie's drawing of Mercy, pinned after an honoured farewell.","v":[{"id":"pinned","a":"SM_ArchieDrawing_Pinned","w":"c1_02.farewell = honoured"},{"id":"bare_wall","a":"none","w":"otherwise"}]},{"id":"mercy.reading_room.calendar","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"The calendar with the promised press day.","v":[{"id":"circled","a":"SM_Calendar_Circled","w":"c1_04.press_promise = kept"},{"id":"crossed_and_rewritten","a":"SM_Calendar_Crossed","w":"c1_04.press_promise = late"},{"id":"day_marked","a":"SM_Calendar_Marked","w":"P01 complete"},{"id":"blank","a":"SM_Calendar_Blank","w":"otherwise"}]},{"id":"mercy.reading_room.notice_wall","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"What is pinned by the reading-room door: the eviction notice, the extension letter, then Harker's handbill pasted over Mercy's own notices.","v":[{"id":"company_handbill_over","a":"SM_NoticeWall_Handbill","w":"C4_05 complete and not mercy.evacuated"},{"id":"extension_letter","a":"SM_NoticeWall_Extension","w":"C1_05 complete"},{"id":"eviction_notice","a":"SM_NoticeWall_Eviction","w":"mercy.eviction_served"},{"id":"bare","a":"none","w":"otherwise"}]},{"id":"npc.nell.coat","zone":"mercy","reveal":"nextEntry","kind":"character_state","d":"Nell wears the work coat she won from Amos until she lays it on the table in C2_05. Garment state CLO-03 in the character pipeline.","v":[{"id":"wearing_amos_coat","a":"GAR_Nell_AmosCoat","w":"C2_03 complete and not nell.moved_out"},{"id":"own_coat","a":"GAR_Nell_Default","w":"otherwise"}]},{"id":"lindqvist.stove","zone":"lindqvist_claim","reveal":"nextEntry","kind":"prop","d":"The returned cookstove, in use with smoke from its pipe.","v":[{"id":"in_use_smoking","a":"SM_Lindqvist_Stove_Lit","w":"C2_02 complete"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"mercy.reading_room.coat_hook","zone":"mercy","reveal":"nextEntry","kind":"garment_state","d":"Amos's work coat on the hook after Nell lays it down. Garment state CLO-03 in the character pipeline.","v":[{"id":"amos_coat_hanging","a":"GAR_AmosCoat_Hook","w":"nell.moved_out and not amos.letter_delivered"},{"id":"empty","a":"none","w":"otherwise"}]},{"id":"mercy.reading_room.bea_peg","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"Bea's hat on its peg after her death.","v":[{"id":"bea_hat","a":"GAR_BeaHat_Peg","w":"bea.died"},{"id":"empty","a":"none","w":"otherwise"}]},{"id":"mercy.reading_room.cots","zone":"mercy","reveal":"nextEntry","kind":"scene_dressing","d":"Cots for the injured after the payroll job, as many as preparation and conduct decided.","v":[{"id":"cots_many","a":"SD_Cots_Many","w":"c4_03.injuries = many and not mercy.evacuated"},{"id":"cots_some","a":"SD_Cots_Some","w":"c4_03.injuries = some and not mercy.evacuated"},{"id":"cots_few","a":"SD_Cots_Few","w":"c4_03.injuries = few and not mercy.evacuated"},{"id":"none","a":"none","w":"otherwise"}]},{"id":"mercy.slate","zone":"mercy","reveal":"nextEntry","kind":"diegetic_ui","d":"Mercy's slate by the reading-room door. Practical counts only, never a score.","v":[{"id":"rationing","a":"UI_Slate_Rationing","w":"C4_01 complete and not mercy.evacuated"},{"id":"counts","a":"UI_Slate_Counts","w":"altsite.established"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"mercy.reading_room.track_plan","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"The hand-drawn track plan with pins from C4_02, on the reading-room wall until the evacuation.","v":[{"id":"pinned","a":"SM_TrackPlan_Pinned","w":"C4_02 complete and not mercy.evacuated"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"mercy.left_behind.tools","zone":"mercy","reveal":"nextEntry","kind":"scene_dressing","d":"The tools left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.","v":[{"id":"left","a":"SD_LeftBehind_Tools","w":"mercy.evacuated and not amos.executed and not c5_02.cargo = tools"},{"id":"taken","a":"none","w":"otherwise"}]},{"id":"mercy.left_behind.household_goods","zone":"mercy","reveal":"nextEntry","kind":"scene_dressing","d":"The household goods left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.","v":[{"id":"left","a":"SD_LeftBehind_HouseholdGoods","w":"mercy.evacuated and not amos.executed and not c5_02.cargo = household_goods"},{"id":"taken","a":"none","w":"otherwise"}]},{"id":"mercy.left_behind.provisions","zone":"mercy","reveal":"nextEntry","kind":"scene_dressing","d":"The provisions left in empty houses when C5_02's wagons could not take them, until the 1910 layers replace the town. This replaces the left-behind piles that L_Mercy_Evacuated could not express.","v":[{"id":"left","a":"SD_LeftBehind_Provisions","w":"mercy.evacuated and not amos.executed and not c5_02.cargo = provisions"},{"id":"taken","a":"none","w":"otherwise"}]},{"id":"lark_siding.haddon_home","zone":"lark_siding","reveal":"nextEntry","kind":"building","d":"The Haddons' place at Lark Siding.","v":[{"id":"roofed","a":"BLD_Haddon_Roofed","w":"c3_03.contribution = returned and C5_01 complete"},{"id":"wagon_camp","a":"BLD_Haddon_WagonCamp","w":"C5_01 complete"},{"id":"lot_staked","a":"BLD_Haddon_Stakes","w":"otherwise"}]},{"id":"valley.west_road.burnt_preserves","zone":"valley","reveal":"nextEntry","kind":"scene_dressing","d":"The Haddons' crate of preserves, burnt by the road when people came first.","v":[{"id":"burnt_crate","a":"SD_Road_BurntCrate","w":"c3_03.priority = people and not C5_01 complete"},{"id":"clear","a":"none","w":"otherwise"}]},{"id":"npc.lucy.arm","zone":"lark_siding","reveal":"nextEntry","kind":"character_state","d":"Lucy Haddon's arm in a sling when the cargo came first.","v":[{"id":"sling","a":"CHR_Lucy_Sling","w":"c3_03.priority = cargo and not C4_01 complete"},{"id":"normal","a":"CHR_Lucy_Default","w":"otherwise"}]},{"id":"county_seat.warrant_board","zone":"county_seat","reveal":"nextEntry","kind":"prop","d":"Dane's board of printed warrants. Crimes anywhere in the county appear here, mission or free roam.","v":[{"id":"mercy_descriptions","a":"SM_WarrantBoard_Descriptions","w":"warrants.count ≥ 1"},{"id":"routine","a":"SM_WarrantBoard_Routine","w":"otherwise"}]},{"id":"mercy.yard.escape_wagon","zone":"mercy","reveal":"nextEntry","kind":"vehicle_slot","d":"Rosa's packed escape wagon at the road edge.","v":[{"id":"packed_waiting","a":"VEH_Wagon_Escape_Packed","w":"rosa.escape_ready and not amos.surrendered"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"mercy.press.amos_cup","zone":"mercy","reveal":"nextEntry","kind":"prop","d":"Amos's cup: at his place, then returned among his belongings, then holding pencils by the press in 1910.","v":[{"id":"moved_to_lark_siding","a":"none","w":"amos.executed and c6_02.mercy_status = elsewhere"},{"id":"pencils_by_press","a":"SM_AmosCup_Pencils","w":"E04 complete"},{"id":"on_shelf","a":"SM_AmosCup_Shelf","w":"amos.letter_delivered"},{"id":"at_his_place","a":"SM_AmosCup_Table","w":"otherwise"}]},{"id":"lark_siding.table.short_leg","zone":"lark_siding","reveal":"nextEntry","kind":"prop","d":"When Mercy is lost (c6_02.mercy_status elsewhere), the table goes with the press to Lark Siding's smaller reading room. New detail for the writers to approve.","v":[{"id":"wooden_shim","a":"SM_Table_Leg_Shim","w":"amos.executed and c6_02.mercy_status = elsewhere"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"lark_siding.press.amos_cup","zone":"lark_siding","reveal":"nextEntry","kind":"prop","d":"Amos's cup at Lark Siding's press when Mercy is lost; the same states as mercy.press.amos_cup. New detail for the writers to approve.","v":[{"id":"pencils_by_press","a":"SM_AmosCup_Pencils","w":"E04 complete and c6_02.mercy_status = elsewhere"},{"id":"on_shelf","a":"SM_AmosCup_Shelf","w":"amos.executed and c6_02.mercy_status = elsewhere"},{"id":"absent","a":"none","w":"otherwise"}]},{"id":"mercy.supper.seat_nell","zone":"mercy","reveal":"scene","kind":"presence","d":"Where Nell sits at supper.","v":[{"id":"beside_amos","a":"POS_Supper_Nell_Beside","w":"not nell.moved_out"},{"id":"eats_apart","a":"POS_Supper_Nell_Apart","w":"trust (nell) is low"},{"id":"own_place","a":"POS_Supper_Nell_Own","w":"otherwise"}]},{"id":"mercy.supper.seat_june","zone":"mercy","reveal":"scene","kind":"presence","d":"Where the Prices sit when they come back for C2_03.","v":[{"id":"far_end","a":"POS_Supper_Price_FarEnd","w":"c1_02.farewell = pressured"},{"id":"beside_friends","a":"POS_Supper_Price_Beside","w":"otherwise"}]}],"acts":["threaten","assault","rob","theft","property_damage","horse_theft","kill"],"classes":["hostile","security","lawman","civilian","worker","surrendered"],"severity":{"threaten":{"hostile":0,"security":0,"lawman":1,"civilian":1,"worker":1,"surrendered":1},"assault":{"hostile":0,"security":1,"lawman":2,"civilian":2,"worker":2,"surrendered":2},"rob":{"hostile":1,"security":2,"lawman":2,"civilian":2,"worker":2,"surrendered":2},"theft":{"hostile":0,"security":1,"lawman":1,"civilian":1,"worker":1,"surrendered":1},"property_damage":{"hostile":0,"security":1,"lawman":1,"civilian":1,"worker":1,"surrendered":1},"horse_theft":{"hostile":1,"security":2,"lawman":2,"civilian":2,"worker":2,"surrendered":2},"kill":{"hostile":1,"security":3,"lawman":4,"civilian":4,"worker":4,"surrendered":4}},"ackThreshold":2,"reactions":[{"id":"ack.nell.names_it","trigger":"zone:mercy","min":2,"who":"nell","when":"","consumes":"one","fallback":false,"scene":"Nell names what she saw, at the press or across the table. No lecture; she says it once."},{"id":"ack.supper.refusal","trigger":"zone:mercy","min":3,"who":"","when":"","consumes":"one","fallback":false,"scene":"A resident takes a plate and eats standing apart from Amos."},{"id":"ack.bea.tally","trigger":"zone:mercy","min":2,"who":"","when":"not bea.died","consumes":"one","fallback":false,"scene":"Bea writes it in her tally book in front of him: date, place, what was done."},{"id":"ack.mercy.talk","trigger":"zone:mercy","min":2,"who":"","when":"","consumes":"all","fallback":true,"scene":"Residents talk about it within Amos's hearing and stop when he comes near."},{"id":"ack.companion.remark","trigger":"missionStart","min":2,"who":"","when":"","consumes":"all","fallback":true,"scene":"The companion riding with Amos raises it on the way out."}],"freezes":[{"flag":"c4_03.injuries","at":"C4_03 complete","d":"Civilian injuries in the payroll disaster: preparation, approach and conduct.","values":"few, some, many"},{"flag":"c5_02.cargo_slots","at":"C5_02 start","d":"Wagon space for cargo once every person has a seat. People always fit.","values":"3, 2, 1"},{"flag":"c4_05.provable","at":"C4_05 complete","d":"How much of the record can be proved outside Mercy after the publication. The core publication and one independent copy always survive; optional evidence only widens what is provable. Value names are a New detail for the writers to approve.","values":"comprehensive, corroborated, core"},{"flag":"c5_04.injuries","at":"C5_04 complete","d":"Injuries among the people carried out of the archive: preparation and conduct only. The rescue itself cannot fail and Bertha survives on every route.","values":"few, some, many"},{"flag":"c5_04.belongings","at":"C5_04 complete","d":"How many records and belongings come out of the archive with the people. Preparation decides it; it never changes who lives. Value names are a New detail for the writers to approve.","values":"most, some, few"},{"flag":"c6_02.mercy_status","at":"C6_02 complete","d":"The bible's three endings for the town. Only legitimate income counts toward the price.","values":"cooperative, lease, elsewhere"},{"flag":"c6_05.visit_tone","at":"C6_05 start","d":"How easy the final visit is. Never prevents it, never changes the sentence.","values":"warm, careful, formal"},{"flag":"e03.silas","at":"E03 complete","d":"Silas's accumulated state decides whether he takes courier work or rides away.","values":"courier, rides_away"}],"profiles":[{"name":"generous","scores":{"restitution":[12,"high"],"readiness":[7,"high"],"evidence":[9,"high"],"fund":[320,"high"]},"nell":[5,"high"],"silas":[3,"high"],"frozen":{"c4_03.injuries":"few","c5_02.cargo_slots":3,"c4_05.provable":"comprehensive","c5_04.injuries":"few","c5_04.belongings":"most","c6_02.mercy_status":"cooperative","c6_05.visit_tone":"warm","e03.silas":"courier","c1_04.press_promise":"kept"},"layer":"1910_cooperative","starts":{"P01":"1903-04-18","P02":"1903-04-20","C1_01":"1903-05-01","A_TOM_1":"1903-05-01","A_TOM_2":"1903-05-01","C1_02":"1903-05-05","A_PRICE_1":"1903-05-06","A_PRICE_2":"1903-05-06","C1_03":"1903-05-08","A_GUARD_1":"1903-05-08","A_GUARD_2":"1903-05-08","C1_04":"1903-05-10","A_SUBS_1":"1903-05-10","A_SUBS_2":"1903-05-10","C1_05":"1903-05-25","C2_01":"1903-06-11","A_SILAS_1":"1903-06-11","A_SILAS_2":"1903-06-11","C2_02":"1903-06-14","C2_03":"1903-06-18","C2_04":"1903-06-22","C2_05":"1903-06-28","A_BERTHA_1":"1903-06-28","A_BERTHA_2":"1903-06-28","A_GRAVES_1":"1903-06-28","A_GRAVES_2":"1903-06-28","C3_01":"1903-07-11","A_ROSA_1":"1903-07-11","A_ROSA_2":"1903-07-11","C3_02":"1903-07-14","C3_03":"1903-07-18","C3_04":"1903-07-20","C3_05":"1903-07-28","C4_01":"1903-08-16","C4_02":"1903-08-20","C4_03":"1903-09-01","C4_04":"1903-09-02","C4_05":"1903-09-08","C5_01":"1903-10-01","C5_02":"1903-11-01","C5_03":"1903-11-05","C5_04":"1903-11-18","C5_05":"1903-11-18","C6_01":"1904-01-18","C6_02":"1904-03-01","C6_03":"1904-04-01","C6_04":"1904-05-01","C6_05":"1904-07-14","E01":"1910-08-02","E02":"1910-08-10","E03":"1910-09-01","E04":"1910-09-15"},"events":491},{"name":"middling","scores":{"restitution":[6,"mid"],"readiness":[3,"mid"],"evidence":[6,"mid"],"fund":[120,"mid"]},"nell":[5,"high"],"silas":[0,"mid"],"frozen":{"c4_03.injuries":"few","c5_02.cargo_slots":2,"c4_05.provable":"corroborated","c5_04.injuries":"some","c5_04.belongings":"some","c6_02.mercy_status":"lease","c6_05.visit_tone":"warm","e03.silas":"courier","c1_04.press_promise":"kept"},"layer":"1910_lease","starts":{"P01":"1903-04-18","P02":"1903-04-20","C1_01":"1903-05-01","C1_02":"1903-05-05","C1_03":"1903-05-08","C1_04":"1903-05-10","A_SUBS_1":"1903-05-10","A_SUBS_2":"1903-05-10","C1_05":"1903-05-25","C2_01":"1903-06-11","C2_02":"1903-06-14","C2_03":"1903-06-18","C2_04":"1903-06-22","C2_05":"1903-06-28","C3_01":"1903-07-11","C3_02":"1903-07-14","C3_03":"1903-07-18","C3_04":"1903-07-20","C3_05":"1903-07-28","C4_01":"1903-08-16","C4_02":"1903-08-20","C4_03":"1903-09-01","C4_04":"1903-09-02","C4_05":"1903-09-08","C5_01":"1903-10-01","C5_02":"1903-11-01","C5_03":"1903-11-05","C5_04":"1903-11-18","C5_05":"1903-11-18","C6_01":"1904-01-18","C6_02":"1904-03-01","C6_03":"1904-04-01","C6_04":"1904-05-01","C6_05":"1904-07-14","E01":"1910-08-02","E02":"1910-08-10","E03":"1910-09-01","E04":"1910-09-15"},"events":395},{"name":"careless","scores":{"restitution":[3,"mid"],"readiness":[2,"low"],"evidence":[5,"mid"],"fund":[0,"low"]},"nell":[-4,"low"],"silas":[0,"mid"],"frozen":{"c4_03.injuries":"some","c5_02.cargo_slots":1,"c4_05.provable":"core","c5_04.injuries":"some","c5_04.belongings":"few","c6_02.mercy_status":"elsewhere","c6_05.visit_tone":"formal","e03.silas":"rides_away","c1_04.press_promise":"late"},"layer":"1910_abandoned","starts":{"P01":"1903-04-18","P02":"1903-04-20","C1_01":"1903-05-01","C1_02":"1903-05-05","C1_03":"1903-05-08","C1_04":"1903-06-05","C1_05":"1903-06-05","C2_01":"1903-06-11","C2_02":"1903-06-14","C2_03":"1903-06-18","C2_04":"1903-06-22","C2_05":"1903-06-28","C3_01":"1903-07-11","C3_02":"1903-07-14","C3_03":"1903-07-18","C3_04":"1903-07-20","C3_05":"1903-07-28","C4_01":"1903-08-16","C4_02":"1903-08-20","C4_03":"1903-09-01","C4_04":"1903-09-02","C4_05":"1903-09-08","C5_01":"1903-10-01","C5_02":"1903-11-01","C5_03":"1903-11-05","C5_04":"1903-11-18","C5_05":"1903-11-18","C6_01":"1904-01-18","C6_02":"1904-03-01","C6_03":"1904-04-01","C6_04":"1904-05-01","C6_05":"1904-07-14","E01":"1910-08-02","E02":"1910-08-10","E03":"1910-09-01","E04":"1910-09-15"},"events":377}],"golden":{"events":[{"seq":1,"date":"1903-04-18","type":"GameStarted","text":"content 0.1.0"},{"seq":2,"date":"1903-04-18","type":"MissionStarted","text":"P01"},{"seq":3,"date":"1903-04-18","type":"StageReached","text":"P01 missionStart, checkpoint"},{"seq":4,"date":"1903-04-18","type":"ZoneEntered","text":"mercy"},{"seq":5,"date":"1903-04-18","type":"StageReached","text":"P01 carry, checkpoint"},{"seq":6,"date":"1903-04-18","type":"StageReached","text":"P01 doorway"},{"seq":7,"date":"1903-04-18","type":"StageReached","text":"P01 level"},{"seq":8,"date":"1903-04-18","type":"StageReached","text":"P01 supper, checkpoint"},{"seq":9,"date":"1903-04-18","type":"StageReached","text":"P01 promise"},{"seq":10,"date":"1903-04-18","type":"MissionCompleted","text":"P01"},{"seq":11,"date":"1903-04-18","type":"ZoneEntered","text":"mercy"},{"seq":12,"date":"1903-04-20","type":"DateSet","text":"1903-04-20, missionStart"},{"seq":13,"date":"1903-04-20","type":"MissionStarted","text":"P02"},{"seq":14,"date":"1903-04-20","type":"StageReached","text":"P02 missionStart, checkpoint"},{"seq":15,"date":"1903-04-20","type":"ZoneEntered","text":"mail_stop"},{"seq":16,"date":"1903-04-20","type":"ChoiceMade","text":"p02.approach = \"intimidate\""},{"seq":17,"date":"1903-04-20","type":"StageReached","text":"P02 ride, checkpoint"},{"seq":18,"date":"1903-04-20","type":"StageReached","text":"P02 roadside, checkpoint"},{"seq":19,"date":"1903-04-20","type":"StageReached","text":"P02 mail"},{"seq":20,"date":"1903-04-20","type":"StageReached","text":"P02 notice"},{"seq":21,"date":"1903-04-20","type":"StageReached","text":"P02 memory"},{"seq":22,"date":"1903-04-20","type":"StageReached","text":"P02 hide_reply"},{"seq":23,"date":"1903-04-20","type":"MissionCompleted","text":"P02"},{"seq":24,"date":"1903-04-20","type":"ZoneEntered","text":"mercy"},{"seq":25,"date":"1903-05-01","type":"DateSet","text":"1903-05-01, missionStart"},{"seq":26,"date":"1903-05-01","type":"MissionStarted","text":"C1_01"},{"seq":27,"date":"1903-05-01","type":"StageReached","text":"C1_01 missionStart, checkpoint"},{"seq":28,"date":"1903-05-01","type":"ZoneEntered","text":"valley"},{"seq":29,"date":"1903-05-01","type":"ChoiceMade","text":"c1_01.approach = \"switchback\""},{"seq":30,"date":"1903-05-01","type":"StageReached","text":"C1_01 plan"},{"seq":31,"date":"1903-05-01","type":"StageReached","text":"C1_01 ride"},{"seq":32,"date":"1903-05-01","type":"StageReached","text":"C1_01 stop_coach, checkpoint"},{"seq":33,"date":"1903-05-01","type":"ConductRecorded","text":"rob, security, description"},{"seq":34,"date":"1903-05-01","type":"StageReached","text":"C1_01 allocate"},{"seq":35,"date":"1903-05-01","type":"StageReached","text":"C1_01 supper"},{"seq":36,"date":"1903-05-01","type":"ChoiceMade","text":"c1_01.wage_packets = \"kept\""},{"seq":37,"date":"1903-05-01","type":"FundEntry","text":"+$41 wages_kept, not legitimate"},{"seq":38,"date":"1903-05-01","type":"MissionCompleted","text":"C1_01"},{"seq":39,"date":"1903-05-01","type":"ZoneEntered","text":"mercy"}],"reads":[["Story date","1903-05-01"],["Ceiling for free roam","1903-05-25"],["bc1891.amos_barred_exit","true"],["Player knows it","true"],["Nell knows it","false"],["c1_01.wage_packets","kept"],["Restitution","low"],["Fund balance","$121"],["Warrants","1"],["mercy.strongbox","packets_name_up"],["mercy.fund_jar","full"],["mercy.table.short_leg","folded_card"]],"excerpt":"{\n  \"format\": \"tnwk.save\",\n  \"schemaVersion\": 1,\n  \"contentVersion\": \"0.1.0\",\n  \"build\": \"reference-0.1.0\",\n  \"savedAt\": \"2026-12-09T12:00:00.000Z\",\n  \"summary\": {\n    \"storyDate\": \"1903-05-01\",\n    \"chapter\": \"C1\",\n    \"protagonist\": \"amos\",\n    \"label\": \"Free roam, C1\",\n    \"playSeconds\": 3120\n  },\n  \"journal\": [\n    {\n      \"seq\": 1,\n      \"type\": \"GameStarted\",\n      \"v\": 1,\n      \"date\": \"1903-04-18\",\n      \"data\": {\n        \"contentVersion\": \"0.1.0\",\n        \"startDate\": \"1903-04-18\"\n      }\n    },\n    {\n      \"seq\": 2,\n      \"type\": \"MissionStarted\",\n      \"v\": 1,\n      \"date\": \"1903-04-18\",\n      \"data\": {\n        \"mission\": \"P01\"\n      }\n    },\n    {\n      \"seq\": 3,\n      \"type\": \"StageReached\",\n      \"v\": 1,\n      \"date\": \"1903-04-18\",\n      \"data\": {\n        \"mission\": \"P01\",\n        \"stage\": \"missionStart\",\n        \"checkpoint\": true\n      }\n    },\n    {\n      \"seq\": 36,\n      \"type\": \"ChoiceMade\",\n      \"v\": 1,\n      \"date\": \"1903-05-01\",\n      \"data\": {\n        \"flag\": \"c1_01.wage_packets\",\n        \"value\": \"kept\"\n      }\n    }\n  ],\n  \"physical\": {\n    \"player\": {\n      \"zone\": \"mercy\",\n      \"position\": [\n        412.5,\n        88,\n        1203.25\n      ]\n    },\n    \"entities\": {\n      \"horse.amos\": {\n        \"coat\": \"bay\",\n        \"markings\": \"left hind sock\",\n        \"tack\": \"work saddle, rope halter\",\n        \"bond\": 2,\n        \"health\": 1\n      },\n      \"prop.table\": {\n        \"state\": \"shimmed\",\n        \"zone\": \"mercy\"\n      }\n    }\n  },\n  \"checksum\": \"sha256:9432610462aee9eea68ffcd58809a7abe56bada63c8eefd05e228b2a2158f230\"\n}"},"c1_01":"{\n  \"id\": \"C1_01\",\n  \"title\": \"Other Men's Wages\",\n  \"chapter\": \"C1\",\n  \"required\": true,\n  \"playable\": \"amos\",\n  \"detail\": \"slice\",\n  \"prerequisites\": [\n    \"P02\"\n  ],\n  \"window\": {\n    \"earliest\": \"1903-05-01\",\n    \"latest\": \"1903-05-15\"\n  },\n  \"location\": {\n    \"zone\": \"valley\",\n    \"place\": \"A dry pass on the company road\"\n  },\n  \"companions\": [\n    \"bea\",\n    \"rosa\",\n    \"silas\"\n  ],\n  \"stages\": [\n    {\n      \"id\": \"plan\",\n      \"objective\": \"Hear Bea's plan\"\n    },\n    {\n      \"id\": \"ride\",\n      \"objective\": \"Ride to the pass\"\n    },\n    {\n      \"id\": \"stop_coach\",\n      \"objective\": \"Stop the cash coach\",\n      \"checkpoint\": true\n    },\n    {\n      \"id\": \"allocate\",\n      \"objective\": \"Decide what happens to the wage packets\"\n    },\n    {\n      \"id\": \"supper\",\n      \"objective\": \"Get home for supper\"\n    }\n  ],\n  \"approaches\": [\n    {\n      \"id\": \"switchback\",\n      \"label\": \"Stop it on the switchback\"\n    },\n    {\n      \"id\": \"roadblock\",\n      \"label\": \"Fell a tree across the road\"\n    }\n  ],\n  \"choices\": [\n    {\n      \"id\": \"c1_01.wage_packets\",\n      \"prompt\": \"The named wage packets\",\n      \"options\": [\n        \"returned\",\n        \"kept\"\n      ],\n      \"presentation\": \"action\"\n    }\n  ],\n  \"effects\": [\n    {\n      \"trigger\": {\n        \"on\": \"flag\",\n        \"flag\": \"c1_01.wage_packets\",\n        \"eq\": \"returned\"\n      },\n      \"ledger\": [\n        {\n          \"track\": \"restitution\",\n          \"kind\": \"wages_returned\",\n          \"amount\": 3,\n          \"harm\": \"harm.wages\"\n        }\n      ]\n    },\n    {\n      \"trigger\": {\n        \"on\": \"flag\",\n        \"flag\": \"c1_01.wage_packets\",\n        \"eq\": \"kept\"\n      },\n      \"fund\": [\n        {\n          \"kind\": \"wages_kept\",\n          \"amount\": 41,\n          \"legitimate\": false\n        }\n      ]\n    }\n  ],\n  \"acknowledgesOwnConduct\": {\n    \"maxSeverity\": 2\n  },\n  \"failure\": {\n    \"conditions\": [\n      \"coach_escapes\",\n      \"amos_incapacitated\",\n      \"protected_harmed\"\n    ],\n    \"restartFrom\": \"stop_coach\"\n  },\n  \"relationshipBeat\": \"Bea runs the job by her rules; at supper the wage choice changes what is on the table and what is said.\",\n  \"nextConsequence\": {\n    \"objects\": [\n      \"mercy.supper.c1_01_menu\",\n      \"mercy.strongbox\",\n      \"mercy.fund_jar\",\n      \"county_seat.warrant_board\"\n    ],\n    \"note\": \"Supper shows the choice at once; the strongbox and jar show it on the next return; the robbery reaches Dane's board.\"\n  },\n  \"freeRoamAfter\": \"open\"\n}"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+const code = s => `<code>${esc(s)}</code>`;
+
+$('ver').textContent = D.version;
+const C = D.counts;
+$('figs').innerHTML = [
+  [C.required, 'required missions, each a record'], [C.optional, 'companion missions'], [C.facts, 'story facts nothing can overwrite'],
+  [C.flags, 'irreversible flags'], [C.variants, `object variants, ${C.assets} assets to build`], [C.tests, 'tests, all passing']
+].map(([n, t]) => `<div><b>${n}</b><span>${esc(t)}</span></div>`).join('');
+
+const hotTypes = ['ChoiceMade', 'FundEntry', 'ConductRecorded', 'MissionCompleted', 'ZoneEntered', 'FlagFrozen', 'LedgerEntry'];
+$('ledger').innerHTML = D.golden.events.map(e => `<li class="${e.seq > 24 && hotTypes.includes(e.type) ? 'hot' : ''}"><span class="n">${e.seq}</span><span class="d">${esc(e.date)}</span><span><b>${esc(e.type)}</b>${esc(e.text)}</span></li>`).join('');
+const led = $('ledger'); led.scrollTop = led.scrollHeight;
+$('reads').innerHTML = D.golden.reads.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+
+$('freezelist').innerHTML = D.freezes.map(f => `${code(f.flag)} at ${esc(f.at)}`).join('; ');
+$('facttable').tBodies[0].innerHTML = D.facts.map(f => `<tr><td>${code(f.id)}</td><td>${esc(f.s)}${typeof f.v === 'string' ? ` (${esc(f.v)})` : ''}</td><td>${esc(f.by === 'canon' ? 'Canon, 1891 and before' : f.by)}</td><td>${esc(f.k)}</td></tr>`).join('');
+$('flagtable').tBodies[0].innerHTML = D.flags.map(f => `<tr><td>${code(f.id)}</td><td>${esc(f.kind)}</td><td>${esc(f.src)}</td><td>${esc(f.opts)}</td></tr>`).join('');
+$('objtable').tBodies[0].innerHTML = D.objects.map(o => `<tr><td>${code(o.id)}<br><span style="color:var(--mute);font-size:14px">${esc(o.d)}</span></td><td>${esc(o.zone)}<br><span style="color:var(--mute);font-size:13px">${o.reveal === 'scene' ? 'at scene start' : 'on arrival'}</span></td><td><ul class="vlist">${o.v.map(v => `<li>${code(v.id)} <span>${esc(v.w)}</span></li>`).join('')}</ul></td></tr>`).join('');
+
+$('ackth').textContent = D.ackThreshold;
+$('matrix').innerHTML = `<thead><tr><th>Act</th>${D.classes.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${D.acts.map(a => `<tr><td>${esc(a.replace('_', ' '))}</td>${D.classes.map(c => { const n = D.severity[a][c]; return `<td style="background:color-mix(in srgb,var(--red) ${n * 15}%,transparent)">${n}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+$('reacttable').tBodies[0].innerHTML = D.reactions.map(r => `<tr><td>${code(r.id)}</td><td>${esc(r.trigger === 'missionStart' ? 'any required mission start' : `arriving in ${r.trigger.slice(5)}`)}</td><td>${esc(`severity ${r.min}+${r.who ? `, seen by ${r.who}` : ''}${r.when ? `, while ${r.when}` : ''}`)}</td><td>${esc(r.fallback ? 'everything left (fallback)' : r.consumes === 'one' ? 'the most serious one' : 'all matching')}</td><td>${esc(r.scene)}</td></tr>`).join('');
+
+const P = D.profiles;
+const row = (label, f) => `<tr><td>${esc(label)}</td>${P.map(p => `<td>${esc(f(p))}</td>`).join('')}</tr>`;
+const sb = x => `${x[0]}, ${x[1]}`;
+$('proftable').tBodies[0].innerHTML = [
+  row('Restitution', p => sb(p.scores.restitution)),
+  row('Legitimate income', p => `$${p.scores.fund[0]}, ${p.scores.fund[1]}`),
+  row('Evidence', p => sb(p.scores.evidence)),
+  row('Readiness', p => sb(p.scores.readiness)),
+  row('Trust, Nell', p => sb(p.nell)),
+  row('Trust, Silas', p => sb(p.silas)),
+  row('Press-day promise', p => p.frozen['c1_04.press_promise']),
+  row('Payroll injuries (C4_03)', p => p.frozen['c4_03.injuries']),
+  row('Cargo slots (C5_02)', p => p.frozen['c5_02.cargo_slots']),
+  row('Mercy (C6_02)', p => p.frozen['c6_02.mercy_status']),
+  row('Final visit (C6_05)', p => p.frozen['c6_05.visit_tone']),
+  row('Silas (E03)', p => p.frozen['e03.silas']),
+  row('Mercy layer in 1910', p => p.layer),
+  row('Journal events', p => p.events)
+].join('');
+
+$('promise').textContent = D.promise.dueDate;
+$('evcount').textContent = P[0].events;
+$('testline').textContent = `${C.tests} tests, all passing`;
+$('savex').textContent = D.golden.excerpt;
+$('rec').textContent = D.c1_01;
+
+for (const t of document.querySelectorAll('table.stack')) {
+  const hs = [...t.tHead.rows[0].cells].map(c => c.textContent);
+  for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = hs[i] || ''; c.innerHTML = `<div>${c.innerHTML}</div>`; });
+}
+for (const b of document.querySelectorAll('.copy')) {
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.for).textContent); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  });
+}
+
+// Calendar chart, drawn at real pixel size.
+const svg = $('tl');
+const req = D.missions.filter(m => m.req);
+const gen = P.find(p => p.name === 'generous').starts;
+const car = P.find(p => p.name === 'careless').starts;
+const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const M0 = t('1903-04-01'), M1 = t('1904-08-01'), E0 = t('1910-07-20'), E1 = t('1910-11-05');
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const draw = () => {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const narrow = W < 560;
+  const L = narrow ? 50 : 62, R = 8, top = 46, gap = 16;
+  const avail = W - L - R - gap;
+  const mainW = avail * 0.8, epiW = avail * 0.2;
+  const x = s => { const v = t(s); return v < E0 ? L + (v - M0) / (M1 - M0) * mainW : L + mainW + gap + (v - E0) / (E1 - E0) * epiW; };
+  const rh = (H - top - 8) / req.length;
+  const y = i => top + i * rh + rh / 2;
+  let out = '';
+  // closed free roam: C5_04 start to E01 start
+  const c5 = gen.C5_04 || '1903-11-18';
+  out += `<rect x="${x(c5)}" y="${top - 6}" width="${L + mainW - x(c5)}" height="${H - top}" fill="var(--mute)" opacity=".16"/>`;
+  out += `<rect x="${L + mainW + gap}" y="${top - 6}" width="${x('1910-08-02') - (L + mainW + gap)}" height="${H - top}" fill="var(--mute)" opacity=".16"/>`;
+  // chapter bands
+  let prev = '';
+  req.forEach((m, i) => { if (m.ch !== prev) { prev = m.ch; out += `<line x1="0" x2="${W}" y1="${top + i * rh}" y2="${top + i * rh}" stroke="var(--hair)"/>`; } });
+  // month ticks
+  const step = W < 760 ? 2 : 1;
+  for (let k = 0, d = new Date(M0); d.getTime() < M1; d.setUTCMonth(d.getUTCMonth() + 1), k++) {
+    const s = d.toISOString().slice(0, 10); const xx = x(s);
+    out += `<line x1="${xx}" x2="${xx}" y1="${top - 8}" y2="${H}" stroke="var(--hair)" stroke-dasharray="2 4"/>`;
+    if (k % step === 0) out += `<text x="${xx + 3}" y="${top - 26}">${months[d.getUTCMonth()]}</text>`;
+    if (d.getUTCMonth() === 0 || k === 0) out += `<text x="${xx + 3}" y="${top - 12}" class="lab">${d.getUTCFullYear()}</text>`;
+  }
+  for (const s of ['1910-08-01', '1910-09-01', '1910-10-01', '1910-11-01']) {
+    const xx = x(s); out += `<line x1="${xx}" x2="${xx}" y1="${top - 8}" y2="${H}" stroke="var(--hair)" stroke-dasharray="2 4"/>`;
+    if (!narrow || s === '1910-08-01') out += `<text x="${xx + 3}" y="${top - 26}">${months[Number(s.slice(5, 7)) - 1]}</text>`;
+  }
+  out += `<text x="${L + mainW + gap + 3}" y="${top - 12}" class="lab">1910</text>`;
+  out += `<path d="M${L + mainW + 4} ${top - 10}l4 8-4 8M${L + mainW + 9} ${top - 10}l4 8-4 8" stroke="var(--mute)" fill="none"/>`;
+  // promise line
+  const px = x(D.promise.dueDate);
+  const c1rows = req.map((m, i) => [m, i]).filter(([m]) => m.ch === 'C1');
+  out += `<line x1="${px}" x2="${px}" y1="${y(c1rows[0][1]) - rh}" y2="${y(c1rows[c1rows.length - 1][1]) + rh / 2}" stroke="var(--red)" stroke-width="2"/>`;
+  out += `<text x="${px + 5}" y="${y(c1rows[0][1]) + 4}" style="fill:var(--red)">press day due</text>`;
+  // rows
+  req.forEach((m, i) => {
+    const yy = y(i);
+    out += `<text x="4" y="${yy + 4}" class="lab">${esc(m.id)}</text>`;
+    const bh = Math.max(4, Math.min(8, rh * 0.45));
+    out += `<rect x="${x(m.e)}" y="${yy - bh / 2}" width="${Math.max(3, x(m.l) - x(m.e))}" height="${bh}" fill="var(--hair)" rx="1"/>`;
+    if (car[m.id]) out += `<circle cx="${x(car[m.id])}" cy="${yy}" r="${Math.min(6, rh * 0.38)}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
+    if (gen[m.id]) out += `<circle cx="${x(gen[m.id])}" cy="${yy}" r="${Math.min(3.6, rh * 0.24)}" fill="var(--ink)"/>`;
+    if (m.jump && !narrow) {
+      const txt = `then jumps to ${m.jump}`; const tx = x(m.l) + 8;
+      if (tx + txt.length * 7.6 < L + mainW) out += `<text x="${tx}" y="${yy + 4}">${txt}</text>`;
+    }
+  });
+  out += `<text x="${x(c5) + 6}" y="${H - 10}">no free roam</text>`;
+  svg.innerHTML = out;
+};
+const ro = new ResizeObserver(draw);
+ro.observe(svg);
+draw();
+}
+</script>
+</body>
+</html>

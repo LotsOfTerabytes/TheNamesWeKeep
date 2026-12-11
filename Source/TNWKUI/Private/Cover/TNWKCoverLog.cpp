@@ -1,0 +1,4 @@
+#include "TNWKCoverLog.h"
+
+DEFINE_LOG_CATEGORY(LogTNWKCover);
+DEFINE_STAT(STAT_TNWKUICoverTick);

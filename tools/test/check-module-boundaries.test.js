@@ -1,0 +1,49 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const { validate } = require('../check-module-boundaries');
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'TNWK-module-test-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return {
+    root,
+    write(filename, content) {
+      const destination = path.join(root, filename);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.writeFileSync(destination, content);
+    },
+  };
+}
+
+test('allows a dependency through a public project contract', t => {
+  const repo = fixture(t);
+  repo.write('TNWKCore/TNWKCore.Build.cs', 'PublicDependencyModuleNames.Add("Core");');
+  repo.write('TNWKCore/Public/TNWKContract.h', '#pragma once');
+  repo.write('TNWKPlatform/TNWKPlatform.Build.cs', 'PrivateDependencyModuleNames.AddRange(new[] { "TNWKCore", "Engine" });');
+  repo.write('TNWKPlatform/Private/Platform.cpp', '// #include "TNWKCore/Private/TNWKSecrets.h"\n#include "TNWKContract.h"');
+  assert.deepEqual(validate(repo.root), { modules: 2, failures: [] });
+});
+
+test('rejects a cross-module cycle and names each participant', t => {
+  const repo = fixture(t);
+  repo.write('TNWKCore/TNWKCore.Build.cs', 'PublicDependencyModuleNames.Add("TNWKPlatform");');
+  repo.write('TNWKPlatform/TNWKPlatform.Build.cs', 'PrivateDependencyModuleNames.AddRange(new string[] { "TNWKCore" });');
+  assert.match(validate(repo.root).failures.join('\n'), /Module cycle: TNWKCore -> TNWKPlatform -> TNWKCore/);
+});
+
+test('rejects a private include and a private include-path override', t => {
+  const repo = fixture(t);
+  repo.write('TNWKCore/TNWKCore.Build.cs', '');
+  repo.write('TNWKCore/Private/TNWKSecrets.h', '#pragma once');
+  repo.write('TNWKPlatform/TNWKPlatform.Build.cs',
+    'PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "..", "TNWKCore", "Private"));');
+  repo.write('TNWKPlatform/Private/Platform.cpp', '#include "../../TNWKCore/Private/TNWKSecrets.h"');
+  const outcome = validate(repo.root).failures.join('\n');
+  assert.match(outcome, /TNWKPlatform adds TNWKCore\/Private/);
+  assert.match(outcome, /TNWKPlatform includes private header .*TNWKSecrets\.h from TNWKCore/);
+});

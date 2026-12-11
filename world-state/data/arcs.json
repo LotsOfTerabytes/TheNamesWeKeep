@@ -1,0 +1,13 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/arcsFile",
+  "arcs": [
+    { "id": "arc.rosa_tariff", "title": "Rosa's tariff book", "missions": ["A_ROSA_1", "A_ROSA_2"], "expiresBefore": "C5_04", "payoff": "Her 1910 business and evacuation capacity" },
+    { "id": "arc.price_house", "title": "The Price house", "missions": ["A_PRICE_1", "A_PRICE_2"], "expiresBefore": "C5_04", "payoff": "A recognisable inhabited home in 1910" },
+    { "id": "arc.tom_recipe", "title": "Tom's bad recipe", "missions": ["A_TOM_1", "A_TOM_2"], "expiresBefore": "C5_04", "payoff": "A genuinely good meal, with no death attached" },
+    { "id": "arc.silas_letters", "title": "Silas's letters", "missions": ["A_SILAS_1", "A_SILAS_2"], "expiresBefore": "C5_04", "payoff": "An ordinary identity he can accept after the gang" },
+    { "id": "arc.bertha_laundry", "title": "Bertha's laundry", "missions": ["A_BERTHA_1", "A_BERTHA_2"], "expiresBefore": "C5_04", "payoff": "Her business continues independently of Amos" },
+    { "id": "arc.subscriptions", "title": "Nell's subscriptions", "missions": ["A_SUBS_1", "A_SUBS_2"], "expiresBefore": "C5_04", "payoff": "Named readers and a workable printing budget" },
+    { "id": "arc.robbery_other_side", "title": "The other side of the robbery", "missions": ["A_GUARD_1", "A_GUARD_2"], "expiresBefore": "C5_04", "payoff": "A victim with agency and practical restitution" },
+    { "id": "arc.headstones", "title": "The missing headstones", "missions": ["A_GRAVES_1", "A_GRAVES_2"], "expiresBefore": "E02", "payoff": "Names restored before the final issue" }
+  ]
+}

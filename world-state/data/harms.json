@@ -1,0 +1,17 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/harmsFile",
+  "claimants": [
+    { "id": "claimant.wage_crews", "name": "The railway wage crews (M. Dorsey and others)" },
+    { "id": "claimant.lindqvist", "name": "Greta and Anders Lindqvist" },
+    { "id": "claimant.haddon", "name": "Walt and Ida Haddon" },
+    { "id": "claimant.injured_guard", "name": "The guard hurt in an earlier crew robbery" },
+    { "id": "claimant.bertha", "name": "Bertha Kells, for her unpaid laundry claim" }
+  ],
+  "harms": [
+    { "id": "harm.wages", "claimant": "claimant.wage_crews", "value": 3, "activeFrom": "C1_01", "note": "Named wage packets taken from the cash coach, $41 in all." },
+    { "id": "harm.lindqvist_property", "claimant": "claimant.lindqvist", "value": 3, "activeFrom": "canon", "note": "Cookstove and tools seized with company men in 1892." },
+    { "id": "harm.haddon_contribution", "claimant": "claimant.haddon", "value": 2, "activeFrom": "C3_03", "note": "The $40 the Haddons put into the Mercy fund." },
+    { "id": "harm.guard_injury", "claimant": "claimant.injured_guard", "value": 2, "activeFrom": "canon", "note": "A guard injured in a robbery before the story begins." },
+    { "id": "harm.bertha_claim", "claimant": "claimant.bertha", "value": 2, "activeFrom": "canon", "note": "Wages the company never paid Bertha's laundry." }
+  ]
+}

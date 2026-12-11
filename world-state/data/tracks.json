@@ -1,0 +1,46 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/tracksFile",
+  "bands": ["low", "mid", "high"],
+  "tracks": [
+    {
+      "id": "restitution",
+      "scope": "global",
+      "description": "Value returned to the specific people Amos and the crew harmed. Only counts against a declared harm, capped at what is still owed.",
+      "acceptedKinds": ["wages_returned", "property_returned", "contribution_returned", "claim_funded", "stolen_property_returned"],
+      "harmRequired": true,
+      "subtractOutstandingConductHarm": true,
+      "thresholds": { "mid": 3, "high": 7 }
+    },
+    {
+      "id": "readiness",
+      "scope": "global",
+      "description": "Practical preparation for the evacuation: wagons, routes, shelter, food.",
+      "acceptedKinds": ["wagon_repaired", "route_surveyed", "shelter_arranged", "food_retained", "household_supported", "transport_contract"],
+      "capPerChapter": { "food_retained": 2 },
+      "thresholds": { "mid": 3, "high": 6 }
+    },
+    {
+      "id": "evidence",
+      "scope": "global",
+      "description": "Corroboration preserved and delivered. Required missions alone reach mid.",
+      "acceptedKinds": ["copy_preserved", "witness_supported", "copy_delivered", "record_protected", "names_restored"],
+      "thresholds": { "mid": 5, "high": 8 }
+    },
+    {
+      "id": "trust",
+      "scope": "person",
+      "people": ["nell", "rosa", "bea", "tom", "silas", "nathan", "june", "bertha"],
+      "description": "Per person. Promises kept, truths told, departures permitted, boundaries respected, and conduct seen or heard about.",
+      "acceptedKinds": ["promise_kept", "promise_broken", "truth_told", "truth_evaded", "departure_permitted", "departure_pressured", "boundary_respected", "boundary_ignored", "conduct_witnessed", "conduct_heard"],
+      "thresholds": { "mid": 0, "high": 3 }
+    }
+  ],
+  "fund": {
+    "description": "Mercy's money in dollars. Visible to the player in the fund book. Only legitimate income counts toward buying the town.",
+    "openingBalance": 80,
+    "openingLegitimate": false,
+    "kinds": ["wages_kept", "subscriptions", "transport_contract", "restitution_cost", "contribution_returned", "supplies", "compensation"],
+    "legitimateIncomeThresholds": { "mid": 120, "high": 300 },
+    "jarLevels": { "low": 60, "half": 120 }
+  }
+}

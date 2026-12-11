@@ -1,0 +1,108 @@
+'use strict';
+// Reference screenplay importer for US-AUD-02: docs/DIALOGUE_DRAFT.md to a line database, the oracle the C++
+// UTNWKScreenplayImporter must match. Node.js only, no packages, no arguments; runs from any folder.
+// Output: Saved/Dialogue/lines.json (generated, ignored by Git). Exits 1 and writes nothing if the draft breaks a rule.
+//
+// Conventions read (DIALOGUE_DRAFT.md, "How to read this draft"):
+//   ### <MISSION> <Title>                     a scene, one per required mission
+//   **SPEAKER:** text                         a spoken line
+//   > **Choice: prompt** / > - **Option.** …  a player choice; spoken options become lines tagged with the option
+//   > **Variant, condition:** **A:** … **B:** …  lines that depend on earlier play
+//   *(fixed line)*                            quoted from the bible; locked
+//   *(beat)*, *(to Amos)*                     performance directions, kept out of the subtitle
+//   {pm}                                      a forced phrase mark
+// IDs are <scene>_<speaker>_<sequence>, sequence in steps of 10 per scene and speaker (p01_nell_0010), so a writer
+// can insert lines between two IDs. This reference build assigns IDs by order; the C++ importer keeps them stable
+// by writing a trailing ^id tag back into the script (US-AUD-02 scope).
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const draft = fs.readFileSync(path.join(root, 'docs/DIALOGUE_DRAFT.md'), 'utf8').replace(/\r\n/g, '\n');
+const people = JSON.parse(fs.readFileSync(path.join(root, 'world-state/data/world.json'), 'utf8')).people;
+const known = new Set(people.map(p => p.id));
+const problems = [];
+
+const SUBTITLE_MAX = 84;          // two lines of 42 characters (US-AUD-02)
+const SPEECH = /\*\*([A-Z][A-Z .'-]*?):\*\*\s*/g;
+const speakerId = name => {
+  const words = name.trim().toLowerCase().split(/\s+/);
+  const hit = words.find(w => known.has(w));
+  return hit || words.join('_').replace(/[^a-z_]/g, '');
+};
+const directions = s => [...s.matchAll(/\*\(([^)]*)\)\*/g)].map(m => m[1]).filter(d => d !== 'fixed line');
+const subtitleOf = s => s.replace(/\*\([^)]*\)\*/g, '').replace(/\{pm\}/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+const phraseMarks = s => {
+  const marks = [];
+  const re = /[.,;:?!—](?=\s|$)|\{pm\}/g;
+  let m; let removed = 0;
+  while ((m = re.exec(s))) {
+    if (m[0] === '{pm}') { marks.push(m.index - removed); removed += 4; } else marks.push(m.index + 1 - removed);
+  }
+  return marks.filter((x, i, a) => a.indexOf(x) === i);
+};
+
+const scenes = [];
+const lines = [];
+const choices = [];
+let variants = 0;
+let scene = null;
+let choice = null;
+const seq = new Map();
+const nextId = (sc, sp) => { const k = `${sc}_${sp}`; const n = (seq.get(k) || 0) + 10; seq.set(k, n); return `${k}_${String(n).padStart(4, '0')}`; };
+
+const emitSegments = (text, base, lineNo) => {
+  const parts = text.split(SPEECH);
+  // parts: [before, SPEAKER, text, SPEAKER, text, ...]
+  for (let i = 1; i < parts.length; i += 2) {
+    const raw = parts[i + 1].trim();
+    const speaker = speakerId(parts[i]);
+    const sub = subtitleOf(raw);
+    if (!sub) { problems.push(`line ${lineNo}: ${parts[i]} has no words`); continue; }
+    const rec = {
+      id: nextId(scene.id, speaker), scene: scene.id, mission: scene.mission, speaker, speakerName: parts[i].trim(),
+      subtitle: sub, directions: directions(raw), fixed: /\*\(fixed line\)\*/.test(raw), phraseMarks: phraseMarks(subtitleOf(raw.replace(/\*\([^)]*\)\*/g, ''))),
+      source: lineNo, ...base
+    };
+    if (!known.has(speaker)) rec.unlistedSpeaker = true;
+    if (rec.subtitle.length > SUBTITLE_MAX && !rec.phraseMarks.some(p => p > 10 && p < rec.subtitle.length - 10)) problems.push(`line ${lineNo}: ${rec.id} is ${rec.subtitle.length} characters with no phrase mark to split at`);
+    lines.push(rec);
+  }
+};
+
+draft.split('\n').forEach((l, i) => {
+  const lineNo = i + 1;
+  const h = l.match(/^### (P0\d|C\d_\d{2}|E0\d) (.+)$/);
+  if (h) { scene = { id: h[1].toLowerCase(), mission: h[1], title: h[2].trim() }; scenes.push(scene); choice = null; return; }
+  if (/^#{1,3} /.test(l)) { if (!/^### /.test(l)) scene = scene && /^## /.test(l) ? null : scene; choice = null; return; }
+  if (!scene) return;
+  const ch = l.match(/^> \*\*Choice: (.+?)\*\*\s*$/);
+  if (ch) { choice = { scene: scene.id, prompt: ch[1], options: [] }; choices.push(choice); return; }
+  const opt = l.match(/^> - \*\*(.+?)\*\*\s*(.*)$/);
+  if (opt && choice) {
+    const label = opt[1].replace(/\.$/, '');
+    choice.options.push(label);
+    if (SPEECH.test(opt[2])) { SPEECH.lastIndex = 0; emitSegments(opt[2], { kind: 'choice', choicePrompt: choice.prompt, option: label }, lineNo); }
+    SPEECH.lastIndex = 0;
+    return;
+  }
+  const v = l.match(/^> \*\*Variant, (.+?):\*\*\s*(.*)$/);
+  if (v) { variants++; emitSegments(v[2], { kind: 'variant', condition: v[1] }, lineNo); choice = null; return; }
+  if (/^> /.test(l)) return; // notes
+  if (/^\*\*[A-Z][A-Z .'-]*?:\*\*/.test(l)) { choice = null; emitSegments(l, { kind: 'line' }, lineNo); }
+});
+
+for (const c of choices) if (c.options.length < 2 || c.options.length > 3) problems.push(`${c.scene}: choice "${c.prompt}" has ${c.options.length} options (2 or 3 allowed)`);
+const noTimer = new Set(['c2_05', 'c6_01', 'c6_05']);
+for (const c of choices) if (noTimer.has(c.scene) && /timer|timed/i.test(c.prompt)) problems.push(`${c.scene}: choices here never have a timer`);
+const ids = new Set();
+for (const r of lines) { if (ids.has(r.id)) problems.push(`duplicate id ${r.id}`); ids.add(r.id); }
+
+if (problems.length) { console.error(`import-screenplay: ${problems.length} problem(s); nothing written.\n  ` + problems.join('\n  ')); process.exit(1); }
+const out = { source: 'docs/DIALOGUE_DRAFT.md', notice: 'The Names We Keep: unofficial fan concept. Generated by node tools/import-screenplay.js; do not edit.', scenes, choices, lines };
+const target = path.join(root, 'Saved/Dialogue/lines.json');
+fs.mkdirSync(path.dirname(target), { recursive: true });
+fs.writeFileSync(target, JSON.stringify(out, null, 1) + '\n');
+const speakers = [...new Set(lines.map(r => r.speaker))];
+const unlisted = speakers.filter(s => !known.has(s));
+console.log(`import-screenplay: ${lines.length} lines in ${scenes.length} scenes, ${choices.length} choices, ${variants} variants, ${lines.filter(r => r.fixed).length} fixed, ${speakers.length} speakers (${unlisted.length} not in world.json: ${unlisted.join(', ')}). Wrote ${path.relative(root, target)}.`);

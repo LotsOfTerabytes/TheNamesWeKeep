@@ -1,0 +1,27 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/calendarFile",
+  "startDate": "1903-04-18",
+  "seasons": { "winter": [12, 1, 2], "spring": [3, 4, 5], "summer": [6, 7, 8], "autumn": [9, 10, 11] },
+  "chapters": [
+    { "id": "P", "title": "Getting a letter home", "window": { "earliest": "1903-04-14", "latest": "1903-04-30" }, "weather": ["clear", "overcast"] },
+    { "id": "C1", "title": "Buying a Tomorrow", "window": { "earliest": "1903-05-01", "latest": "1903-06-10" }, "weather": ["clear", "dust", "overcast"] },
+    { "id": "C2", "title": "The People on the Paper", "window": { "earliest": "1903-06-11", "latest": "1903-07-10" }, "weather": ["humid", "clear", "overcast"] },
+    { "id": "C3", "title": "A Family Can Leave", "window": { "earliest": "1903-07-11", "latest": "1903-08-15" }, "weather": ["heat_haze", "clear"] },
+    { "id": "C4", "title": "The Last Payroll", "window": { "earliest": "1903-08-16", "latest": "1903-09-30" }, "weather": ["overcast", "storm", "rain"] },
+    { "id": "C5", "title": "Open the Door", "window": { "earliest": "1903-10-01", "latest": "1903-11-30" }, "weather": ["clear_cold", "snow", "overcast"] },
+    { "id": "C6", "title": "What He Says Under Oath", "window": { "earliest": "1904-01-15", "latest": "1904-07-20" }, "weather": ["winter_clear", "thaw", "summer_still"] },
+    { "id": "E", "title": "The Names We Keep", "window": { "earliest": "1910-08-01", "latest": "1910-10-31" }, "weather": ["clear", "dry_wind"] }
+  ],
+  "promises": [
+    {
+      "id": "promise.press_day",
+      "description": "In P01 Amos agrees to a specific day to help install Nell's press.",
+      "madeIn": "P01",
+      "dueDate": "1903-05-20",
+      "evaluatedAt": "C1_04",
+      "flag": "c1_04.press_promise",
+      "onTime": "kept",
+      "late": "late"
+    }
+  ]
+}

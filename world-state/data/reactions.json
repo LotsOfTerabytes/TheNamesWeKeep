@@ -1,0 +1,11 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/reactionsFile",
+  "description": "Authored acknowledgements for conduct. Every conduct item at or above the acknowledgement threshold is consumed at the next trigger it meets. Each trigger has a fallback that consumes everything left, so nothing serious goes unremarked.",
+  "reactions": [
+    { "id": "ack.nell.names_it", "trigger": "zone:mercy", "match": { "minSeverity": 2, "witnessedBy": "nell" }, "consumes": "one", "priority": 4, "scene": "Nell names what she saw, at the press or across the table. No lecture; she says it once." },
+    { "id": "ack.supper.refusal", "trigger": "zone:mercy", "match": { "minSeverity": 3 }, "consumes": "one", "priority": 3, "scene": "A resident takes a plate and eats standing apart from Amos." },
+    { "id": "ack.bea.tally", "trigger": "zone:mercy", "match": { "minSeverity": 2, "when": { "not": { "fact": "bea.died" } } }, "consumes": "one", "priority": 2, "scene": "Bea writes it in her tally book in front of him: date, place, what was done." },
+    { "id": "ack.mercy.talk", "trigger": "zone:mercy", "match": { "minSeverity": 2 }, "consumes": "all", "priority": 1, "fallback": true, "scene": "Residents talk about it within Amos's hearing and stop when he comes near." },
+    { "id": "ack.companion.remark", "trigger": "missionStart", "match": { "minSeverity": 2 }, "consumes": "all", "priority": 1, "fallback": true, "scene": "The companion riding with Amos raises it on the way out." }
+  ]
+}

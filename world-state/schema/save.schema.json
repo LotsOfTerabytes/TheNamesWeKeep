@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "save.schema.json",
+  "title": "The Names We Keep save file, format version 1",
+  "description": "A save is the story journal (every story event, in order) plus a snapshot of physical state. Facts, bands, variants and the summary are never trusted from the file: they are recomputed from the journal and the current content on load.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "contentVersion", "build", "savedAt", "summary", "journal", "physical", "checksum"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "tnwk.save" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "description": "Version of this file layout. Older versions are migrated step by step on load; newer versions are refused with a clear message." },
+    "contentVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "Version of the content data the save was made with. Used to apply id aliases when content is renamed." },
+    "build": { "type": "string" },
+    "savedAt": { "type": "string", "description": "Real-world time, ISO 8601 UTC. Informational only." },
+    "summary": {
+      "type": "object",
+      "description": "Derived. For the load menu only; rebuilt on every save, ignored on load.",
+      "required": ["storyDate", "chapter", "protagonist", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "storyDate": { "$ref": "common.schema.json#/$defs/date" },
+        "chapter": { "$ref": "common.schema.json#/$defs/chapterId" },
+        "protagonist": { "enum": ["amos", "nell"] },
+        "label": { "type": "string" },
+        "playSeconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "journal": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "physical": {
+      "type": "object",
+      "description": "Snapshot of physical state at save time: horses, carried objects, positions. Never read by story conditions.",
+      "required": ["player", "entities"],
+      "additionalProperties": false,
+      "properties": {
+        "player": {
+          "type": "object", "required": ["zone"], "additionalProperties": true,
+          "properties": { "zone": { "$ref": "common.schema.json#/$defs/zoneId" }, "position": { "type": "array", "items": { "type": "number" } } }
+        },
+        "entities": {
+          "type": "object",
+          "patternProperties": { "^[a-z0-9_.]+$": { "type": "object" } },
+          "additionalProperties": false
+        }
+      }
+    },
+    "ext": { "type": "object", "description": "Fields this build does not understand, kept so a later build can read them." },
+    "checksum": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "SHA-256 of the canonical JSON of every other field. Detects corruption; it is not anti-cheat." }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["seq", "type", "v", "date", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": "integer", "minimum": 1 },
+        "type": { "enum": ["GameStarted", "MissionStarted", "StageReached", "ChoiceMade", "FlagFrozen", "LedgerEntry", "FundEntry", "MissionCompleted", "ConductRecorded", "Acknowledged", "DateSet", "ZoneEntered", "ArcExpired"] },
+        "v": { "type": "integer", "minimum": 1, "description": "Version of this event type's data. Old versions are upcast on load." },
+        "date": { "$ref": "common.schema.json#/$defs/date", "description": "Story date when the event happened." },
+        "data": { "type": "object" }
+      }
+    }
+  }
+}

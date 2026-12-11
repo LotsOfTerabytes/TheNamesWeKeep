@@ -1,0 +1,449 @@
+{
+  "format": "tnwk.save",
+  "schemaVersion": 1,
+  "contentVersion": "0.1.0",
+  "build": "reference-0.1.0",
+  "savedAt": "2026-12-09T12:00:00.000Z",
+  "summary": {
+    "storyDate": "1903-05-01",
+    "chapter": "C1",
+    "protagonist": "amos",
+    "label": "Free roam, C1",
+    "playSeconds": 3120
+  },
+  "journal": [
+    {
+      "seq": 1,
+      "type": "GameStarted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "contentVersion": "0.1.0",
+        "startDate": "1903-04-18"
+      }
+    },
+    {
+      "seq": 2,
+      "type": "MissionStarted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "missionStart",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 4,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "zone": "mercy"
+      }
+    },
+    {
+      "seq": 5,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "carry",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 6,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "doorway",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 7,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "level",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 8,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "supper",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 9,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "promise",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 10,
+      "type": "MissionCompleted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01"
+      }
+    },
+    {
+      "seq": 11,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "zone": "mercy"
+      }
+    },
+    {
+      "seq": 12,
+      "type": "DateSet",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "date": "1903-04-20",
+        "cause": "missionStart"
+      }
+    },
+    {
+      "seq": 13,
+      "type": "MissionStarted",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "missionStart",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 15,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "zone": "mail_stop"
+      }
+    },
+    {
+      "seq": 16,
+      "type": "ChoiceMade",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "flag": "p02.approach",
+        "value": "intimidate"
+      }
+    },
+    {
+      "seq": 17,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "ride",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 18,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "roadside",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 19,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "mail",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 20,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "notice",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 21,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "memory",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 22,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02",
+        "stage": "hide_reply",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 23,
+      "type": "MissionCompleted",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "mission": "P02"
+      }
+    },
+    {
+      "seq": 24,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-04-20",
+      "data": {
+        "zone": "mercy"
+      }
+    },
+    {
+      "seq": 25,
+      "type": "DateSet",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "date": "1903-05-01",
+        "cause": "missionStart"
+      }
+    },
+    {
+      "seq": 26,
+      "type": "MissionStarted",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01"
+      }
+    },
+    {
+      "seq": 27,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "missionStart",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 28,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "zone": "valley"
+      }
+    },
+    {
+      "seq": 29,
+      "type": "ChoiceMade",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "flag": "c1_01.approach",
+        "value": "switchback"
+      }
+    },
+    {
+      "seq": 30,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "plan",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 31,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "ride",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 32,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "stop_coach",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 33,
+      "type": "ConductRecorded",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "id": "cd33",
+        "act": "rob",
+        "victim": {
+          "class": "security"
+        },
+        "zone": "valley",
+        "witnesses": [
+          "coach_guard",
+          "coach_driver"
+        ],
+        "identified": "description",
+        "mission": "C1_01"
+      }
+    },
+    {
+      "seq": 34,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "allocate",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 35,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01",
+        "stage": "supper",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 36,
+      "type": "ChoiceMade",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "flag": "c1_01.wage_packets",
+        "value": "kept"
+      }
+    },
+    {
+      "seq": 37,
+      "type": "FundEntry",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "kind": "wages_kept",
+        "amount": 41,
+        "legitimate": false,
+        "source": "C1_01"
+      }
+    },
+    {
+      "seq": 38,
+      "type": "MissionCompleted",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "mission": "C1_01"
+      }
+    },
+    {
+      "seq": 39,
+      "type": "ZoneEntered",
+      "v": 1,
+      "date": "1903-05-01",
+      "data": {
+        "zone": "mercy"
+      }
+    }
+  ],
+  "physical": {
+    "player": {
+      "zone": "mercy",
+      "position": [
+        412.5,
+        88,
+        1203.25
+      ]
+    },
+    "entities": {
+      "horse.amos": {
+        "coat": "bay",
+        "markings": "left hind sock",
+        "tack": "work saddle, rope halter",
+        "bond": 2,
+        "health": 1
+      },
+      "prop.table": {
+        "state": "shimmed",
+        "zone": "mercy"
+      }
+    }
+  },
+  "checksum": "sha256:9432610462aee9eea68ffcd58809a7abe56bada63c8eefd05e228b2a2158f230"
+}

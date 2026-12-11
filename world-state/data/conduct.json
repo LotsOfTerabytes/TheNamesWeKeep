@@ -1,0 +1,25 @@
+{
+  "$schema": "../schema/content.schema.json#/$defs/conductFile",
+  "description": "One rulebook for every act of violence or crime, in a mission or in free roam. Mission context is recorded but never changes the assessment.",
+  "acts": ["threaten", "assault", "rob", "theft", "property_damage", "horse_theft", "kill"],
+  "victimClasses": ["hostile", "security", "lawman", "civilian", "worker", "surrendered"],
+  "protectedClasses": ["player", "principal", "resident"],
+  "severity": {
+    "threaten":        { "hostile": 0, "security": 0, "lawman": 1, "civilian": 1, "worker": 1, "surrendered": 1 },
+    "assault":         { "hostile": 0, "security": 1, "lawman": 2, "civilian": 2, "worker": 2, "surrendered": 2 },
+    "rob":             { "hostile": 1, "security": 2, "lawman": 2, "civilian": 2, "worker": 2, "surrendered": 2 },
+    "theft":           { "hostile": 0, "security": 1, "lawman": 1, "civilian": 1, "worker": 1, "surrendered": 1 },
+    "property_damage": { "hostile": 0, "security": 1, "lawman": 1, "civilian": 1, "worker": 1, "surrendered": 1 },
+    "horse_theft":     { "hostile": 1, "security": 2, "lawman": 2, "civilian": 2, "worker": 2, "surrendered": 2 },
+    "kill":            { "hostile": 1, "security": 3, "lawman": 4, "civilian": 4, "worker": 4, "surrendered": 4 }
+  },
+  "harm": {
+    "classes": ["civilian", "worker", "surrendered"],
+    "value": { "rob": 3, "theft": 1, "horse_theft": 2, "property_damage": 1 }
+  },
+  "ackThreshold": 2,
+  "warrant": { "minSeverity": 1, "identified": ["description", "named"], "requiresWitness": true, "jurisdictions": ["county"], "excludeClasses": ["hostile"] },
+  "witnessTrust": { "fromSeverity": 2, "offset": 1, "exempt": { "silas": ["security", "hostile"] } },
+  "gossip": { "minSeverity": 3, "identified": ["description", "named"], "amount": -1 },
+  "restart": { "inMission": "checkpoint", "freeRoam": "lastSafe" }
+}
