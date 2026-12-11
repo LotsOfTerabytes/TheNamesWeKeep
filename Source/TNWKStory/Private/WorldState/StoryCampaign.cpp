@@ -1,9 +1,9 @@
 // The Names We Keep: unofficial fan concept. World-state core (US-NAR-02).
 // Port of world-state/test/helpers.js. Keep in step with it: the parity fixture is generated from helpers.js.
 
-#include "WorldState/Tests/StoryCampaign.h"
+#include "WorldState/StoryCampaign.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if !UE_BUILD_SHIPPING
 
 #include "Algo/Sort.h"
 #include "WorldState/StoryContent.h"
@@ -149,6 +149,14 @@ FStoryCampaignProfile FStoryCampaign::Careless()
 	return P;
 }
 
+bool FStoryCampaign::ProfileByName(const FString& Name, FStoryCampaignProfile& Out)
+{
+	if (Name == TEXT("generous")) { Out = Generous(); return true; }
+	if (Name == TEXT("middling")) { Out = Middling(); return true; }
+	if (Name == TEXT("careless")) { Out = Careless(); return true; }
+	return false;
+}
+
 bool FStoryCampaign::PlayOne(FStoryWorld& W, FName MissionId, const FStoryCampaignProfile& Profile, FString& OutError)
 {
 	using namespace StoryCampaignPrivate;
@@ -220,6 +228,10 @@ bool FStoryCampaign::Run(FStoryWorld& W, const FStoryCampaignProfile& Profile, T
 				return false;
 			}
 		}
+		if (Id == Profile.StopBefore)
+		{
+			break;
+		}
 		if (!PlayOne(W, Id, Profile, OutError))
 		{
 			return false;
@@ -253,4 +265,4 @@ bool FStoryCampaign::Run(FStoryWorld& W, const FStoryCampaignProfile& Profile, T
 	return true;
 }
 
-#endif // WITH_DEV_AUTOMATION_TESTS
+#endif // !UE_BUILD_SHIPPING

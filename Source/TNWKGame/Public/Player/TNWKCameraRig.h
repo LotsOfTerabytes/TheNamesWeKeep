@@ -50,6 +50,11 @@ struct TNWKGAME_API FTNWKCameraRigSettings
     float ProbeRadius = 18.0f;
     /** Gap kept between the probe and a surface (cm). */
     float SurfaceMargin = 1.0f;
+    /**
+     * Gap kept when the shoulder point is pushed off a wall (cm). Larger than SurfaceMargin so a boom nearly
+     * parallel to a jamb does not swing its hit distance by more than the 0.5 m frame limit.
+     */
+    float ShoulderMargin = 10.0f;
 
     /** Predictive whiskers: pairs either side of the boom, by yaw (degrees) and pull-in weight. */
     static constexpr int32 MaxWhiskerPairs = 3;

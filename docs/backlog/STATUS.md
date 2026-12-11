@@ -17,22 +17,31 @@ The technical-director and qa-performance approved the Definition of Ready for *
 - The reviewed bootstrap permits the documented second-wave implementation handoff once each receiving story has its own technical and QA readiness approval. US-ENG-01 remains in review until its pending evidence is collected; this handoff does not waive acceptance or start other stories automatically.
 - CI server, build agents, remote and artifact storage, the High reference PC, distribution/input path and plugin choices remain open for their dependent stories. Git with LFS and the current reference laptop are settled; these later choices do not block US-ENG-01's approved bootstrap work.
 
+## M0 implementation checkpoint 11 December 2026
+
+US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story worktrees retain their recorded bases and uncommitted bootstrap handoff. No acceptance criterion is signed off, and no performance budget has been measured. The [technical and QA checkpoint in the handoff](../HANDOFF.md) records the conditions below.
+
+- **US-TLS-02 is in progress** on `us-tls-02-pipeline`: the CI pipeline, nightly target policy, P01 slots and lint configuration are saved. CI targets and Unreal integration still need verification.
+- **US-ENG-02 is in progress** on `us-eng-02-presets`: the GPU-timing picker, preset data asset, CVar validation and picker/guard automation source are saved. Unreal compilation, integration and packaged-laptop evidence remain pending.
+- **US-NAR-01 is ready for its reviewed foundations**, with no implementation started, on `us-nar-01-story-state`. Technical and QA reviews require a named export-only fixture and Node regression: careless through C4_03, a test-only $25 supplies expense through the existing fund API, then start C4_04 and enter Mercy. Compare with P01 After; preserve the 216 canonical snapshots and game content. Export all 30 current objects and demonstrate capacity for at least 60. Packaged parity, event ordering, Shipping exclusion, stale-export checks and performance evidence remain required.
+- **US-WLD-01 is ready for its reviewed foundations**, with no implementation started, on `us-wld-01-streaming`. High's 1.0× streaming range is tested through a Development-only profile while Iris Xe retains Laptop rendering. HLOD lands at 0.21 GB against the 0.25 GB criterion ceiling. Efficiency-core placement remains gated on the engine-platform contract and a WPR trace of actual loading/decompression execution; no affinity claim or 90% criterion is accepted yet.
+
 ## Stories
 
 | ID | Title | Department | Milestone | State | Branch | Evidence |
 |---|---|---|---|---|---|---|
 | US-ENG-01 | Project bootstrap and module architecture | engine-platform | M0 | in review | us-eng-01-bootstrap | |
-| US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | not started | | |
+| US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | in progress | us-eng-02-presets | |
 | US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | not started | | |
 | US-ENG-04 | The M0 engine gate | engine-platform | M0 | not started | | |
 | US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |
-| US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | not started | | |
+| US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | in progress | us-nar-01-story-state | |
 | US-NAR-02 | World-state core in C++ with golden parity | narrative-systems | M1 | not started | | |
 | US-NAR-03 | Save system format 1 | narrative-systems | M1 | not started | | |
 | US-NAR-04 | Mission runtime | narrative-systems | M2 | not started | | |
 | US-NAR-05 | Conduct, witnesses and owed acknowledgements | narrative-systems | M2 | not started | | |
-| US-WLD-01 | World Partition, HLOD and predictive streaming | world-streaming | M0 | not started | | |
+| US-WLD-01 | World Partition, HLOD and predictive streaming | world-streaming | M0 | in progress | us-wld-01-streaming | |
 | US-WLD-02 | World State Director and span layers | world-streaming | M1 | not started | | |
 | US-WLD-03 | Change policy and the never-in-view guarantee | world-streaming | M1 | not started | | |
 | US-WLD-04 | State variants and mission sets | world-streaming | M1 | not started | | |
@@ -91,7 +100,7 @@ The technical-director and qa-performance approved the Definition of Ready for *
 | US-UI-04 | Cover screens: chapter cards, fades and the continuous-sequence warning | ui-ux | M1 | not started | | |
 | US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | not started | | |
 | US-TLS-01 | World-state import and editor validation | tools-pipeline | M1 | not started | | |
-| US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | not started | | |
+| US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | in progress | us-tls-02-pipeline | |
 | US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | not started | | |
 | US-QA-02 | Beat × outcome sweep | qa-performance | M1 | not started | | |
 | US-QA-03 | Photosensitivity and accessibility certification | qa-performance | M3 | not started | | |

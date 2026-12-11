@@ -5,6 +5,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/TNWKCameraComfortSettings.h"
@@ -45,7 +46,7 @@ UTNWKGameplayCameraComponent::UTNWKGameplayCameraComponent(const FObjectInitiali
 void UTNWKGameplayCameraComponent::BeginPlay()
 {
     Super::BeginPlay();
-    if (!bRigInitialised)
+    if (!bProfilesAssigned)
     {
         RefreshProfileCache(PlayableCharacter, DefaultProfileSet);
     }
@@ -111,6 +112,7 @@ void UTNWKGameplayCameraComponent::RefreshProfileCache(ETNWKPlayableCharacter Ch
 void UTNWKGameplayCameraComponent::SetPlayableCharacter(ETNWKPlayableCharacter Character, const UTNWKCameraProfileSet* ProfileSet)
 {
     PlayableCharacter = Character;
+    bProfilesAssigned = true;
     RefreshProfileCache(Character, ProfileSet);
     // Swaps happen under cover (D-WS-04), so the new profile applies at once.
     if (bRigInitialised)

@@ -574,7 +574,7 @@ void UTNWKCoverSubsystem::TakeInputForNotice()
     {
         if (!bInputTaken)
         {
-            bSavedShowMouseCursor = Controller->bShowMouseCursor;
+            bSavedShowMouseCursor = Controller->bShowMouseCursor != 0;
         }
         FInputModeUIOnly Mode;
         Mode.SetWidgetToFocus(NoticeWidget);

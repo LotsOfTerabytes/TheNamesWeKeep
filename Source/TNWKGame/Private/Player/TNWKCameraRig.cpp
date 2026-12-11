@@ -229,7 +229,7 @@ const FTNWKCameraView& FTNWKCameraRig::Update(float DeltaSeconds, const FTNWKCam
         if (Length > KINDA_SMALL_NUMBER && Sweep(DesiredPivot, ShoulderTarget, Radius, Fraction))
         {
             const FVector Dir = (ShoulderTarget - DesiredPivot) / Length;
-            Shoulder = DesiredPivot + Dir * SafeLength(Fraction, Length, Margin);
+            Shoulder = DesiredPivot + Dir * SafeLength(Fraction, Length, FMath::Max(Margin, Settings.ShoulderMargin));
             Debug.bShoulderHit = true;
         }
     }

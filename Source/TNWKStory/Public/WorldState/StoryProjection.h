@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/Optional.h"
 #include "WorldState/StoryCoreTypes.h"
 #include "WorldState/StoryJournal.h"
 

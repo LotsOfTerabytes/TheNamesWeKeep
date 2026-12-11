@@ -5,7 +5,7 @@
 // (that would make them depend on TNWKMissions); instead, once their types land, small adapters in
 // TNWKMissions forward to them:
 //   ITNWKMissionRuntime      -> narrative-systems' IMissionRuntime on UTNWKMissionRuntimeSubsystem (US-NAR-04)
-//   ITNWKMissionStoryReader  -> narrative-systems' IStoryState (US-NAR-01) and the record table (US-TLS-01)
+//   ITNWKMissionStoryReader  -> implemented now by FTNWKStoryStateReader over IStoryState and FStoryContent
 //   ITNWKCoverService        -> ui-ux's Cover API (US-UI-04)
 //   ITNWKMissionWorldBridge  -> world-streaming's resolver (US-WLD-04), ai-behaviour's encounter spawner
 //                               (US-AI-02), the player pawn (US-GPL-07) and the clock (US-WLD)
@@ -46,8 +46,6 @@ public:
 	virtual ~ITNWKMissionStoryReader() = default;
 
 	virtual bool GetMissionRecord(FName MissionId, FTNWKMissionRecordView& OutRecord) const = 0;
-	/** NAME_None when no mission runs. */
-	virtual FName GetActiveMission() const = 0;
 	virtual bool GetChoiceValue(FName Flag, FTNWKChoiceValue& OutValue) const = 0;
 	/** world.js whyNotStart: empty when the mission may start. */
 	virtual TArray<FString> WhyNotStart(FName MissionId) const = 0;

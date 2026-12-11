@@ -16,8 +16,8 @@ enum class ETNWKPlayableCharacter : uint8
 };
 
 /**
- * Gameplay camera modes (US-GPL-07). The resolved mode is the highest-priority active request;
- * priority runs from the bottom of this list upwards except where ResolveCameraMode says otherwise.
+ * Gameplay camera modes (US-GPL-07). The resolved mode is the highest-priority active request, in the order
+ * given by UTNWKGameplayCameraComponent::ResolveMode (Memory1891, Close, Aim, Talk, Carry, Mounted, Interior, OnFoot).
  */
 UENUM(BlueprintType)
 enum class ETNWKCameraMode : uint8

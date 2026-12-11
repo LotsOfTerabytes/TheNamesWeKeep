@@ -1,5 +1,7 @@
 #include "Cover/TNWKCoverTypes.h"
 
+#include "Misc/DateTime.h"
+
 bool FTNWKStoryDate::IsValid() const
 {
     if (Year < 1 || Month < 1 || Month > 12 || Day < 1)

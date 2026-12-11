@@ -12,6 +12,7 @@ class ATNWKLocationVolume;
 class FOutputDevice;
 class ITNWKStoryDateSource;
 class ITNWKWeatherSource;
+class UCurveFloat;
 class UMaterialParameterCollection;
 class UMaterialParameterCollectionInstance;
 class UTNWKAtmosphereStack;
@@ -153,7 +154,7 @@ private:
 	void LoadSeasonProfiles();
 	void BindWorldParameterCollection(UWorld& InWorld);
 	void BindRig(UWorld& InWorld);
-	void ReportForeignSceneComponents(UWorld& InWorld) const;
+	void ReportForeignSceneComponents(UWorld& InWorld);
 	void RouteForPreset();
 
 	void RefreshSources();
@@ -182,6 +183,14 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTNWKSeasonProfile> ExplicitProfile;
+
+	/** Keeps the active lock's clock curve loaded (the clock holds it weakly). */
+	UPROPERTY(Transient)
+	TObjectPtr<UCurveFloat> ActiveClockCurve;
+
+	int32 ForeignSceneComponents = 0;
+	FQuat PushedSunQuat = FQuat::Identity;
+	FQuat PushedMoonQuat = FQuat::Identity;
 
 	FTNWKAtmosphereClock Clock;
 	FTNWKAtmosphereState State;
@@ -227,6 +236,7 @@ private:
 	bool bCollectionHasParameter[TNWKWorldParameterCount] = {};
 	int32 ComponentForeignWrites = 0;
 	bool bVolumetricCloudsRouted = false;
+	bool bCloudMaterialBound = false;
 	bool bIsSoleWriter = false;
 	FDelegateHandle PresetChangedHandle;
 };

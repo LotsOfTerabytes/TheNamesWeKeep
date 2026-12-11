@@ -153,6 +153,7 @@ private:
     FTNWKCameraRigSettings RigSettings;
     FCollisionQueryParams QueryParams;
     bool bRigInitialised = false;
+    bool bProfilesAssigned = false;
 
     FTNWKCameraProfileData ProfileCache[TNWKCameraModeCount];
     ETNWKPlayableCharacter PlayableCharacter = ETNWKPlayableCharacter::Amos;

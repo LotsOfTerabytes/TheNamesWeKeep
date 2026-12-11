@@ -1,12 +1,12 @@
 // The Names We Keep: unofficial fan concept. World-state core (US-NAR-02).
 // C++ port of world-state/test/helpers.js: the play order and the three campaign profiles (generous,
-// middling, careless). Test-only; compiled out of builds without automation tests.
+// middling, careless). Development only (parity test and debug beat picker); compiled out of Shipping.
 
 #pragma once
 
 #include "CoreMinimal.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if !UE_BUILD_SHIPPING
 
 #include "WorldState/StoryCoreTypes.h"
 
@@ -26,6 +26,8 @@ struct FStoryCampaignProfile
 	TMap<FName, int32> AdvanceDaysBefore;
 	/** Stop after this required mission (helpers.js opts.stopAfter); None plays to the end. */
 	FName StopAfter;
+	/** Stop before this required mission, after its `before` hook (debug beat picker, phase Running). */
+	FName StopBefore;
 };
 
 struct FStoryCampaign
@@ -38,6 +40,9 @@ struct FStoryCampaign
 	static FStoryCampaignProfile Middling();
 	static FStoryCampaignProfile Careless();
 
+	/** A profile by name ("generous", "middling", "careless"); false for any other name. */
+	static bool ProfileByName(const FString& Name, FStoryCampaignProfile& Out);
+
 	/** helpers.js:playOne. Returns false with the first failing call's error. */
 	static bool PlayOne(FStoryWorld& World, FName MissionId, const FStoryCampaignProfile& Profile, FString& OutError);
 
@@ -48,4 +53,4 @@ struct FStoryCampaign
 	static bool Run(FStoryWorld& World, const FStoryCampaignProfile& Profile, TFunctionRef<void(FName)> BeforeMission, FString& OutError);
 };
 
-#endif // WITH_DEV_AUTOMATION_TESTS
+#endif // !UE_BUILD_SHIPPING

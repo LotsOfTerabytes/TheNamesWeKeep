@@ -55,8 +55,8 @@ FName FStoryContent::ValueFName(EStoryValueName Value)
 		}
 		return Out;
 	}();
-	const int32 Index = static_cast<int32>(Value);
-	return Names.IsValidIndex(Index) ? Names[Index] : NAME_None;
+	const int32 Slot = static_cast<int32>(Value);
+	return Names.IsValidIndex(Slot) ? Names[Slot] : NAME_None;
 }
 
 bool FStoryContent::ParseValueName(FName Name, EStoryValueName& Out)

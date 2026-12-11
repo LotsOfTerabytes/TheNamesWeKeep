@@ -21,7 +21,7 @@
 #include "WorldState/StoryJson.h"
 #include "WorldState/StoryRules.h"
 #include "WorldState/StoryWorld.h"
-#include "WorldState/Tests/StoryCampaign.h"
+#include "WorldState/StoryCampaign.h"
 
 namespace StoryParityPrivate
 {
