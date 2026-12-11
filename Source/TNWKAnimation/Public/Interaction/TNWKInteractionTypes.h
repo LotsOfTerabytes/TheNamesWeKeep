@@ -422,6 +422,10 @@ struct TNWKANIMATION_API FTNWKStateTransition
     /** Verb that drives it; None for script transitions. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Transition")
     FName VerbId;
+
+    /** Fires only once these constraints are released (the door leaves on_hinges after both pins). */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Transition")
+    TArray<FName> RequiresReleasedConstraints;
 };
 
 /** Fit rule for an opening (INT-05); evaluated by US-ANI-05's swept fit test. */

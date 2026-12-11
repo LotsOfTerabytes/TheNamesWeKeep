@@ -2,6 +2,7 @@
 
 #include "Script/TNWKMissionTriggers.h"
 #include "Script/TNWKMissionServices.h"
+#include "UObject/Class.h"
 
 bool UTNWKTrigger_Named::MatchesSignal(const FTNWKMissionSignal& Signal) const
 {

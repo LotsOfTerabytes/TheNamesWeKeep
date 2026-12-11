@@ -41,7 +41,7 @@ Owned by the `world-streaming` agent. The department builds the one persistent v
 - E-core placement reads core efficiency classes with `GetSystemCpuSetInformation` and assigns threads with `SetThreadSelectedCpuSets`, through `UTNWKPlatformSubsystem`; any engine hook goes in the US-ENG-01 patch register.
 
 **Budgets and headroom.**
-- Budget: world, actors and layers at most 1.275 GB of 1.5 GB; streaming work on the game thread at most 1.5 ms average and 3 ms peak of the 20 ms line; I/O buffers at most 0.425 GB of the 0.5 GB line; p99 cell load targeted at 1.275 s against the 1.5 s rule.
+- Budget: world, actors and layers at most 1.275 GB of 1.5 GB; streaming work on the game thread at most 1.5 ms average and 3 ms peak of the 20 ms line; I/O buffers at most 0.425 GB of the 0.5 GB line; p99 cell load targeted at 1.275 s against the 1.5 s rule. This department also owns the environment share of the base pass (terrain, rocks, HLOD and buildings, 3.0 ms of the 7.0 ms, landing at or under 2.55 ms) and 1,500 of the 2,500 draw calls, landing at or under 1,275 (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director).
 - Capacity headroom: the proxy carries twice the expected actor density, and the world bounds and grid cover the HLOD ring, so M2's full valley adds content, not cells.
 - Extension headroom: a new preset adds one `LoadingRangeScale` row; fast travel behind a covered load (architecture open question 6) reuses the player source; a co-op second player adds a second source; only public World Partition interfaces are used, which eases a UE6 port.
 - Schedule headroom: the high estimate of 9 covers two HLOD rebuild passes after laptop review and an engine patch if thread placement can't be done from game code.
@@ -244,7 +244,7 @@ Owned by the `world-streaming` agent. The department builds the one persistent v
 - Variants for M4 content, such as the wage packets, the stove and Archie's drawing.
 
 **Risks and open questions.**
-- Resolved 10 December 2026: `enterZone` is in the mission runtime API, and this department's zone volumes are its only caller; this department also lints that every `nextEntry` object sits at least 60 m inside its zone's edge.
+- Resolved 10 December 2026: `enterZone` is in the mission runtime API, and the contracts table gives the call to this department's zone volumes; this department also lints that every `nextEntry` object sits at least 60 m inside its zone's edge.
 - Answered: `objects.json` decides which variant shows (CLAUDE.md), so the fund jar is three meshes. This department, as owner of WORLD_STREAMING_ARCHITECTURE.md, corrects its "material parameter" wording and rebuilds the page.
 
 ## US-WLD-05: Season Controller and baked seasonal foliage
@@ -299,7 +299,7 @@ Owned by the `world-streaming` agent. The department builds the one persistent v
 - CI runs the baker determinism check and the lint rules; QA profiles the gallop path nightly through US-QA-01.
 
 **Out of scope.**
-- Season profile values, grading and `MPC_World` writes (US-REN-01); snow accumulation (US-WLD-06); the dated card itself (US-UI-04).
+- Season profile values, grading and `MPC_World` writes (US-REN-01); snow accumulation (the M2 snow story split from US-WLD-06); the dated card itself (US-UI-04).
 
 **Risks and open questions.**
 - Open question for the writers and narrative-systems: `calendar.json`'s month table calls November autumn, but the valley is winter from C5_02; the schedule follows the architecture.
@@ -311,14 +311,14 @@ Owned by the `world-streaming` agent. The department builds the one persistent v
 - **Epic:** EP-03 Living world: layers, seasons and weather
 - **Milestone:** M1
 - **Priority:** Must
-- **Estimate:** 5 / 8 / 12 engineer-weeks (low / likely / high)
+- **Estimate:** 4 / 6 / 9 engineer-weeks (low / likely / high)
 - **Depends on:** US-REN-01, US-NAR-03
 - **Traces to:** D-WS-06, D-CH-17, HRS-07; WORLD_STREAMING_ARCHITECTURE.md §4; WORLD_STREAMING_ARCHITECTURE.md §5; WORLD_STREAMING_ARCHITECTURE.md §7; WORLD_STREAMING_ARCHITECTURE.md, First deliverable
 - **Missions:** all
 
 **Story.** As a player, I want weather that builds, breaks and leaves the ground wet or snowed on, and that holds when I save and load, so that C4_04's rain and C5_02's first snow feel like the valley's own weather, not a filter.
 
-**Context.** Section 5 of the architecture defines ten states (Clear, Hazy/Dust, Fair cumulus, Overcast, Mist, Drizzle, Rain, Thunderstorm, Light snow, Heavy snow), climate tables per season and region (valley floor, high pass, creek bottom), transitions of 20 to 40 game minutes with storms building over at least 30 and clouds leading wind leading precipitation, and saved `Wetness` and `SnowAmount`. Missions lock weather through the Atmosphere Director's inputs: C4_03 a thunderstorm, C4_04 rain under full overcast, C5_02 first snow, C5_04 light snow and calm. `calendar.json` lists each chapter's allowed weather with its own tags. The first deliverable's criteria 5 and 7 need rain, wetness, puddles and eave drips in Mercy's yard, saved and restored. Rain and wetness are the M1 exit; snow, deformation and the full climate tables finish in M2 inside this story.
+**Context.** Section 5 of the architecture defines ten states (Clear, Hazy/Dust, Fair cumulus, Overcast, Mist, Drizzle, Rain, Thunderstorm, Light snow, Heavy snow), climate tables per season and region (valley floor, high pass, creek bottom), transitions of 20 to 40 game minutes with storms building over at least 30 and clouds leading wind leading precipitation, and saved `Wetness` and `SnowAmount`. Missions lock weather through the Atmosphere Director's inputs: C4_03 a thunderstorm, C4_04 rain under full overcast, C5_02 first snow, C5_04 light snow and calm. `calendar.json` lists each chapter's allowed weather with its own tags. The first deliverable's criteria 5 and 7 need rain, wetness, puddles and eave drips in Mercy's yard, saved and restored. Rain, wetness, the ten states and the full climate tables are this story and close in M1. Snow accumulation on surfaces, melt and deformation move to a new M2 world-streaming story (ID from the producer) that builds on this controller; this story holds, saves and publishes `SnowAmount` at zero accumulation so that story changes neither the save nor the Atmosphere inputs.
 
 **Scope.**
 - `UWeatherController`, a world subsystem with authority, holding the current state, the target, transition progress and a seeded random stream.
@@ -329,40 +329,41 @@ Owned by the `world-streaming` agent. The department builds the one persistent v
 - Save data as two entities in the save's physical snapshot, `world.weather` and `world.surface`, agreed with US-NAR-03.
 - `MF_TNWK_Puddles` driven by `Wetness`, and `AEaveDripSpline` Niagara drips.
 - A precipitation occlusion capture: 256 × 256 top-down depth on the laptop, refreshed after 8 m of movement or a layer change.
-- GPU Niagara rain, snow and splashes around the camera at 35%, 60% and 100% of particles on Lowest, Laptop and High.
-- In M2: slope- and normal-aware snow blending, a terrain snow runtime virtual texture, and the deformation target (512 × 512 on the laptop, 1024 × 1024 on High) fed by `UDeformationStampComponent` on feet, hooves and wheels.
+- GPU Niagara rain, falling snow and splashes around the camera at 35%, 60% and 100% of particles on Lowest, Laptop and High.
+- A weather cap for Fire System locks: while a lock marks an active Fire System zone, weather GPU work drops to its 0.5 ms share.
 
 **Acceptance criteria.**
 1. Given Mercy's yard under the C4_04 lock in a packaged build on the reference laptop, when rain runs for 30 game minutes, then `Wetness` reaches at least 0.8 and puddles and eave drips appear; when the sun returns, then it falls to 0.1 within 2 game hours (±15 minutes), and drips stop below 0.3.
 2. Given a save during an Overcast to Rain transition with `Wetness` at 0.6, when it is loaded, then state, progress, `Wetness` and `SnowAmount` match within 0.01, and the next 2 game hours of weather match the unsaved run.
 3. Given 1,000 simulated game days per chapter with no locks, when the log is checked, then only mapped calendar states occur, every duration lies within its table's limits, storms build over at least 30 game minutes, and every transition orders clouds, then wind, then precipitation.
 4. Given rain over the reading-room porch, when the player stands under it, then no rain particles render below the roof, the porch floor stays dry, and the occlusion capture refreshes only after 8 m of movement.
-5. Given the worst rain view in Mercy on the Laptop preset, when it is profiled after 15 minutes plugged in, then precipitation, splashes, drips, occlusion and deformation take at most 1.0 ms of GPU together, and p99 frame time stays within 33.3 ms.
-6. In M2: given the C5_02 snow lock, when snow falls for 60 game minutes, then `SnowAmount` is at least 0.5 on flat ground and zero on faces steeper than 50°, and a loaded four-horse wagon leaves ruts that art can read from 40 m behind it.
-7. In M2: given `SnowAmount` above zero and the temperature above 0 °C, when 4 game hours pass, then snow melts, and under the C5_04 lock the wind stays calm.
+5. Given the worst rain view in Mercy on the Laptop preset, when it is profiled after 15 minutes plugged in, then precipitation, splashes, drips and occlusion take at most 1.0 ms of GPU together, and p99 frame time stays within 33.3 ms.
+6. Given a test lock flagged as a Fire System lock with Light snow and calm wind, as C5_04 will use, when it is profiled on the Laptop preset after 15 minutes plugged in, then weather GPU work stays at or under 0.42 ms, the wind stays calm for 60 game minutes, and removing the flag restores the normal share at the next transition.
 
 **Technical approach.**
 - Transitions run in three overlapping phases (clouds 0 to 40%, wind 30 to 70%, precipitation 60 to 100% of the transition), so the order holds for every pair of states.
 - The player's region picks the table for the next transition; the current state always finishes, so crossing a ridge never flips the sky.
 - Drying takes about 2 game hours in sun and a proposed 4 under full overcast, scaled by temperature.
-- The deformation target scrolls with the player; tracks fill at the snowfall rate and never fade on a timer, so the C5_02 wagons leave readable ruts.
-- `UDeformationStampComponent` is offered to character-animation and horses-wagons as a new resolver-contract call, which the technical director should review.
+- `SnowAmount` is a held, saved and published value from M1, fixed at zero accumulation here, so the M2 snow story adds accumulation, melt and the deformation target behind the same output.
+- The Fire System lock cap reads a flag on the mission lock from the Atmosphere inputs; weather never reads fire state directly.
 
 **Budgets and headroom.**
 - Budget: weather GPU work (particles, splashes, drips and occlusion) allocated 1.2 ms of the 3.0 ms translucency line, landing at or under 1.0 ms; under any lock with an active Fire System zone (C5_04) weather is capped at 0.5 ms, landing at or under 0.42 ms, so fire keeps 2.5 ms (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); the controller at most 0.1 ms of game thread inside world-streaming's 2.0 ms share; particle buffers allocated 24 MB of the 0.1 GB effects line, landing at or under 20.4 MB; terrain snow texture at most 64 MB of the texture pool, agreed with rendering, reserved for the M2 snow story.
 - Capacity headroom: tables, states and regions are data, tested at 20 states and 6 regions, twice today's.
 - Extension headroom: new weather, ash fall for C5_05 on the snow system, new regions, and lightning hooks for the Flash Governor (US-REN-06) need no controller changes.
-- Schedule headroom: the high estimate of 12 covers snow blending and deformation tuning on Iris Xe in M2; the seam for a split is rain and wetness (M1) against snow and deformation (M2).
+- Schedule headroom: the high estimate of 9 covers tuning the 1,000-day climate run against the calendar tags and a second pass on puddle and drip readability on Iris Xe; snow blending and deformation tuning now sit in the M2 snow story.
 
 **Test plan.**
 - Automation `TNWK.World.Weather.Climate` runs the 1,000-day simulation headless per chapter; `TNWK.World.Weather.SaveLoad` round-trips through save format 1.
 - A packaged functional test in Mercy's yard on the reference laptop covers criteria 1, 4 and 5 nightly through US-QA-01.
-- The C5_02 test map, with a scripted wagon, covers criteria 6 and 7 in M2.
+- A test map with a flagged test lock covers criterion 6 nightly; the real C5_04 lock is profiled with US-GPL-04 in M3.
 
 **Out of scope.**
 - Sky, clouds, fog, exposure, grading and `MPC_World` writes (US-REN-01); lightning flash limits (US-REN-06); the save container (US-NAR-03).
 - Fire smoke and the C5_04 fire (US-GPL-04).
+- Snow accumulation on surfaces, slope- and normal-aware snow blending, the terrain snow runtime virtual texture, melt, and the deformation target (512 × 512 on the laptop, 1024 × 1024 on High) fed by `UDeformationStampComponent` on feet, hooves and wheels, with the C5_02 ruts test: a new M2 world-streaming story split from this one (ID from the producer), depending on this story and US-WLD-05; US-HOR-03 depends on it.
 
 **Risks and open questions.**
+- Note for the producer: the split above needs a new M2 story in the map (proposed 2 / 3 / 5 engineer-weeks); until it exists, snow accumulation and deformation have no owner and US-HOR-03's snow criteria cannot be signed.
 - Open question for the owner: architecture open question 3, whether free-roam rain may fall on a mission whose colour-script tile is clear; the default is that listed missions lock weather.
 - Open question for narrative-systems: the save's physical snapshot accepts these entities; confirm the names.

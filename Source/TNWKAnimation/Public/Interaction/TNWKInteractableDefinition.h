@@ -87,7 +87,15 @@ public:
     const FTNWKCloseViewFraming* FindCloseView(FName VerbId) const;
 
     /** Transition from FromState driven by VerbId with Trigger; a specific From wins over None (any). */
-    const FTNWKStateTransition* FindVerbTransition(FName FromState, FName VerbId, ETNWKTransitionTrigger Trigger) const;
+    const FTNWKStateTransition* FindVerbTransition(FName FromState, FName VerbId, ETNWKTransitionTrigger Trigger,
+        const TArray<FName>* ReleasedConstraints = nullptr) const;
+
+    /**
+     * Rank of a transition from FromState given the released constraints (null ignores
+     * constraint guards); INDEX_NONE when it does not apply. Specific From states and more
+     * guards rank higher.
+     */
+    static int32 RankTransition(const FTNWKStateTransition& Transition, FName FromState, const TArray<FName>* ReleasedConstraints);
 
     /** Script transition from FromState to ToState. */
     const FTNWKStateTransition* FindScriptTransition(FName FromState, FName ToState) const;

@@ -6,7 +6,7 @@
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
 
-using namespace TNWKCoverLayout;
+
 
 namespace TNWKCoverCardPrivate
 {
@@ -55,6 +55,7 @@ void STNWKCoverCard::Construct(const FArguments& InArgs)
 
 TSharedRef<SWidget> STNWKCoverCard::BuildRule()
 {
+    using namespace TNWKCoverLayout;
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
     return SNew(SBox)
         .WidthOverride_Lambda([V]() { return FOptionalSize(V.IsValid() ? V->RuleWidth : 128.0f); })
@@ -69,6 +70,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildRule()
 
 TSharedRef<SWidget> STNWKCoverCard::BuildChapter(const FTNWKCoverCard& Card)
 {
+    using namespace TNWKCoverLayout;
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
     return SNew(SVerticalBox)
         + SVerticalBox::Slot()
@@ -118,6 +120,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildChapter(const FTNWKCoverCard& Card)
 
 TSharedRef<SWidget> STNWKCoverCard::BuildSmall(const FTNWKCoverCard& Card)
 {
+    using namespace TNWKCoverLayout;
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
     const bool bHasTitle = !Card.Title.IsEmpty();
 
@@ -157,6 +160,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildSmall(const FTNWKCoverCard& Card)
 
 TSharedRef<SWidget> STNWKCoverCard::BuildRestart(const FTNWKCoverCard& Card)
 {
+    using namespace TNWKCoverLayout;
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
     return SNew(STextBlock)
         .Text(Card.Line)

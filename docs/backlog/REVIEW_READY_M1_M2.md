@@ -1,11 +1,60 @@
 # Definition of Ready review: M1 and M2 stories
 
 **Reviewer:** `technical-director` (contracts and budgets; Definition of Ready items 1 to 6 checked as far as a desk review allows; `qa-performance` still signs the acceptance-criteria half of item 5).
-**Date:** 10 December 2026. **Status:** complete; every proposal is awaiting its owner.
-**Scope:** the 28 M1 and 20 M2 stories in the story map of `docs/backlog/README.md`.
+**Date:** 10 December 2026. **Status:** review complete; story-text fixes and the budget tables applied the same day (see "Applied" below). Every decision is still a proposal awaiting its owner.
+**Scope:** the 28 M1 and 20 M2 stories in the story map of `docs/backlog/README.md` (US-GPL-18, added after this review, was not reviewed).
 **Sources:** `docs/backlog/README.md`, `docs/backlog/stories/*.md`, `AGENTS.md`, `CLAUDE.md`, `docs/WORLD_STREAMING_ARCHITECTURE.md` (Performance targets), `docs/CHARACTER_PIPELINE_REQUIREMENTS.md`.
 
-This file is a review only. No story, the README or STATUS.md was changed; each department applies its own fixes, the producer applies story-map fixes.
+The review below is kept as written on 10 December 2026. The "Applied" section records what was changed afterwards, with the producer's agreement for story-file text; README.md, STATUS.md and the story map were not touched by this agent.
+
+---
+
+## Applied, 10 December 2026
+
+**Already done by the orchestrator before this pass (not redone here):** US-GPL-18 "First slice missions: P01, P02 and C1_01" (decision 1) in the map and `GPL.md`; in the contracts table, `IStoryState` gained `Value(name)`, `PendingAcks` and `Knows(knower, fact)` (8b), the mission runtime API gained `abandonMission` (8f) and lists ai-behaviour for `recordConduct` only (8a, as a consumer row in place of a separate `IConductSink` contract) and world-streaming for `enterZone` from zone volumes (8h, but with world-streaming, not gameplay-missions, owning the volumes), the Atmosphere inputs list ai-behaviour and audio-dialogue (8c), and a new AI behaviour API row exists (8e).
+
+**1. Budget rebalance (decisions 3, 4 and 6), in the stories:**
+- Translucency: US-WLD-06 weather 1.2 ms (landing 1.0) everywhere, capped at 0.5 ms (landing 0.42) under a Fire System lock; US-GPL-04 fire 2.5 ms (landing 2.1) under the C5_04 lock only. The line now fits: 3.0 ms in both cases.
+- Shadows: US-GPL-04's separate 2.0 ms shadow claim is withdrawn; fire's shadowed keys take slots from US-REN-02's pool of four inside its 1.4 ms (US-REN-02 budget, US-GPL-04 budget and AC 7). Shadows stay at 4.25 ms.
+- Effects memory: weather 24 MB (landing 20.4), fire 60 MB (landing 51; US-GPL-04 AC 7 now checks it), ambient 16 MB. The line fits at 100 MB.
+- Animation memory: US-ANI-01 24 MB (plus 16 MB in physics), US-ANI-03 110, US-ANI-06 32, US-ANI-08 40, US-CIN-01 120 (two 51 MB sets landing at 102; US-CIN-03's caches inside), US-GPL-02 40, US-HOR-01 64, US-AI-04 24. 454 MB allocated, 46 MB unallocated, every story landing at 85%.
+- AI game thread: residents (US-AI-01) or combat (US-AI-02) 2.0 ms each, landing 1.7, never both at full; companions (US-AI-03) 0.5, landing 0.4; wildlife (US-AI-04) 0.35, landing 0.29, and 0.15 in a fight with animals within 150 m of combat at their far tier; reserve 0.15. A valley fight lands at 2.25 ms and the supper at 2.39 ms, both under 2.55. US-AI-01 AC 3 and US-AI-02 AC 7 now state both the share and the department figure.
+- US-AI-04: game thread landing 0.29 ms, GPU 0.38 ms in the base pass (AC 1 updated), memory split 24 MB animation, 30 MB geometry, 6 MB gameplay tables.
+- Also: US-HOR-01 (named lines, 64 MB), US-HOR-03 (game thread 0.8 and workers 1.2 split, GPU in the base pass, 40 MB of geometry), US-ANI-07 (human skinning only; 1.2 ms supper, 0.45 ms gallop), US-REN-04 (0.35 ms allocated, landing 0.3), US-UI-01 (1.0 ms HUD and subtitles, landing 0.8; 150 MB interface share), US-UI-03 (100 MB paper share), US-WLD-02 and US-WLD-04 (the 700 MB resident-layer cap), US-WLD-03 (cover swaps targeted at 1.24 s), US-WLD-01 (environment base-pass and draw-call shares), and US-ENG-05, US-REN-01, US-AUD-01, US-HOR-02, US-CIN-01, US-CIN-03 and US-GPL-01 now cite the CPU table.
+
+**2. WORLD_STREAMING_ARCHITECTURE.md, Performance targets** (budget tables only; rebuilt with `node tools/render-world.js`):
+- New "CPU allocation on the reference laptop": game thread by department, the worker-thread line (10 ms), off-frame threads, render and RHI thread lines with engine-platform as owner, draw calls by owner, and the base pass by scenario (gallop, supper, C5_02 convoy) with world-streaming owning the 3.0 ms environment share. The proposed AI 3.0, audio 1.0 and horses 1.0 (in a 1.3 ms horses line) are confirmed as proposals; cinematics is 1.8 ms (US-CIN-01's 1.5 plus US-CIN-02's 0.3), gameplay 2.0, engine and unowned work 4.0. All twelve shares at once total 19.35 ms, so every golden path lands under 17 ms.
+- New "Shared-line splits on the reference laptop": translucency, shadows, post, effects memory, animation memory, geometry, the resident-layer cap, physics and navigation, and the gameplay, script and interface line (decision 5, with interactable data's 10 MB and AI's 14 MB added).
+- Load times: a proposed "Checkpoint restart behind a fade: 3 s" row and the measuring points of decision 10.
+- All marked "Proposed by technical-director, 10 December 2026; awaiting the owner."
+
+**3. "Ready with fixes" text changes applied** to US-ENG-05, US-NAR-02 (question answered), US-NAR-03, US-NAR-04, US-NAR-05, US-WLD-02 (AC 4 replaced; the dedicated-server check is a non-gating nightly test), US-WLD-03, US-WLD-04, US-REN-02 (`LP_SpeakerFill` added), US-REN-04, US-ANI-01, US-ANI-03, US-ANI-05, US-ANI-07, US-ANI-08, US-GPL-01, US-GPL-02, US-GPL-07, US-GPL-08 (AC 7 at 12.75 s; `abandonMission`; zone arrivals through world-streaming's volumes, matching the contract), US-AUD-01 to US-AUD-05, US-CIN-01, US-UI-01, US-UI-03, US-UI-04, US-UI-05 (AC 1; the camera-settings request from US-GPL-07 as a review note), US-TLS-01, US-HOR-01, US-HOR-03, US-AI-01, US-AI-03 and US-AI-04. Stale risk notes that the 10 December map and contract updates resolved are marked "Resolved".
+
+**4. Criteria moved to their own milestone:**
+- US-WLD-06: AC 6 and AC 7 (snow accumulation, melt, ruts) moved to "Out of scope" for a new M2 snow story; a new AC 6 tests the Fire System lock cap in M1; re-estimated 4 / 6 / 9.
+- US-QA-04: AC 6 (slice test) replaced with the T9 report criterion; the slice round is US-GPL-18's.
+- US-REN-05: AC 1, 3, 4 and 7 now cover every built cam (P01 and C4_04 in M1); the other 34 pass in the stories that build their maps.
+- US-QA-02: AC 8 runs on the current catalogue plus US-TLS-01's 10× synthetic set; the clean full sweep is M4's exit, run with its tools.
+- US-GPL-03: AC 5 and AC 6 run on the grey-box `TM_C5_02_Convoy`; US-GPL-13 integrates C5_02 in M5.
+
+**5. Render:** `node tools/render-backlog.js` reports "76 stories in 13 departments; 474 engineer-weeks likely (328 to 694); words per story 925 to 1740" and wrote `docs/BACKLOG.html` and `docs/BACKLOG.csv`. `docs/MISSION_BUILD_SHEETS.md` was not regenerated (outside this pass's scope); run `node tools/build-mission-sheets.js`.
+
+## What remains
+
+**For the producer (story map, README.md):**
+- Add the new M2 world-streaming snow story split from US-WLD-06 (snow accumulation, melt, deformation, the C5_02 ruts test; proposed 2 / 3 / 5), depending on US-WLD-06 and US-WLD-05; make US-HOR-03 depend on it and on US-ENG-05 (decision 14). Until then snow accumulation has no owner and US-HOR-03's AC 2 and AC 7 cannot be signed.
+- Start dependencies requested: US-NAR-03 (add US-UI-04), US-NAR-05 (add US-NAR-03), US-UI-04 (add US-NAR-01), US-AUD-01 and US-AUD-02 (add US-NAR-01), US-AUD-03 (add US-ANI-02), US-AUD-04 (add US-ANI-05, US-ANI-07), US-HOR-01 (add US-ENG-05, US-NAR-03), US-UI-05 (add US-NAR-02), US-QA-04 (add US-UI-02).
+- Decide decision 7 (integration dependencies: US-AUD-01 on US-REN-01 and US-ANI-02, US-AUD-03 on US-ANI-03 and US-ANI-05, US-AI-03 on US-AI-02); the story text already describes them that way.
+- Name the owner of `LO_Memory1891`'s final values in M3 (US-REN-04's open question); decisions 12, 13 and 15 (P01 gaps in M1, single-player authority, milestone capacity).
+- Contract items still open: `OnAckRaised(ackId)` on `IStoryState` (8d), engine-platform as a consumer of interactable data for rumble (8g), `LP_SpeakerFill` through the Scene API (8i), and `FundEntries()` once narrative-systems adds it to Node. The `enterZone` row now gives zone volumes to world-streaming, unlike proposal 8h; the stories follow the table, and gameplay-missions should confirm it no longer calls `enterZone` itself.
+
+**For the owner:** decisions 2 to 6, 9, 10 and 11 (the CPU table, shared-line splits and load-time definitions are proposals in the architecture doc); who may playtest and under which data-protection law (blocks US-QA-04's consent form and the M1 exit); real horse capture or hand-keyed (CAP-05, before US-HOR-01 starts); `failure.restartFrom` or the latest checkpoint (blocks US-GPL-01 AC 1 and AC 3 and US-GPL-18); fast travel (before US-GPL-08 starts); the store (US-ENG-05 AC 2); the C5_02 convoy length (US-HOR-03).
+
+**For the writers:** the Haddons at C2_03 and who refuses the meal (US-AI-01); whether Bea answers a killing in C1_01 (US-GPL-02, needed for the M2 slice); the slice thresholds (US-QA-04, US-GPL-18); horse names, coats and tack and Rosa's wagons (US-HOR-01, US-HOR-03); the wildlife species list (US-AI-04); the fund-book handover (US-UI-03); Markdown or Fountain (US-AUD-02); the C2_03 singer (US-AUD-05).
+
+**For departments:** world-streaming corrects the fund jar's "material parameter" wording in WORLD_STREAMING_ARCHITECTURE.md §2 (US-WLD-04); narrative-systems adds `FundEntries()` to Node (US-UI-03) and confirms the weather entity names (US-WLD-06); ui-ux accepts or declines the camera settings requested by US-GPL-07; gameplay-missions confirms US-GPL-18's 3 s restart and 6 MB script share against the new tables (not reviewed here).
+
+**Not yet re-reviewed:** US-GPL-18 against the Definition of Ready, and US-HOR-03 and US-AI-02, which were "Not ready"; US-AI-02's contract gap is closed, US-HOR-03 waits on the snow story.
 
 ---
 
@@ -472,4 +521,4 @@ All are proposals. Each names who decides, and none is decided by this review. B
 
 ---
 
-**Status:** review complete, 10 December 2026. No story, README, STATUS.md or rendered page was changed. Nothing was published.
+**Status:** review complete, 10 December 2026; fixes applied the same day as recorded under "Applied" at the top. README.md, STATUS.md, AGENTS.md and the story map were not changed by this agent. `docs/WORLD_STREAMING_ARCHITECTURE.html`, `docs/BACKLOG.html` and `docs/BACKLOG.csv` were rebuilt by their scripts. Nothing was published; the published world-architecture artifact is now behind its local page.

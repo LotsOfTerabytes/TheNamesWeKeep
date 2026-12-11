@@ -93,26 +93,47 @@ const FTNWKCloseViewFraming* UTNWKInteractableDefinition::FindCloseView(FName Ve
     return FindIn(CloseViews, [](const FTNWKCloseViewFraming& Framing) { return Framing.VerbId.IsNone(); });
 }
 
-const FTNWKStateTransition* UTNWKInteractableDefinition::FindVerbTransition(
-    FName FromState, FName VerbId, ETNWKTransitionTrigger Trigger) const
+int32 UTNWKInteractableDefinition::RankTransition(const FTNWKStateTransition& Transition, FName FromState,
+    const TArray<FName>* ReleasedConstraints)
 {
-    const FTNWKStateTransition* AnyFrom = nullptr;
+    const bool bSpecific = !Transition.FromState.IsNone();
+    if (bSpecific && Transition.FromState != FromState)
+    {
+        return INDEX_NONE;
+    }
+    if (ReleasedConstraints)
+    {
+        for (const FName ConstraintId : Transition.RequiresReleasedConstraints)
+        {
+            if (!ReleasedConstraints->Contains(ConstraintId))
+            {
+                return INDEX_NONE;
+            }
+        }
+    }
+    // A specific From state outranks "any"; within each, more guards outrank fewer.
+    return (bSpecific ? 1000 : 0) + Transition.RequiresReleasedConstraints.Num();
+}
+
+const FTNWKStateTransition* UTNWKInteractableDefinition::FindVerbTransition(
+    FName FromState, FName VerbId, ETNWKTransitionTrigger Trigger, const TArray<FName>* ReleasedConstraints) const
+{
+    const FTNWKStateTransition* Best = nullptr;
+    int32 BestRank = INDEX_NONE;
     for (const FTNWKStateTransition& Transition : Transitions)
     {
         if (Transition.Trigger != Trigger || Transition.VerbId != VerbId)
         {
             continue;
         }
-        if (!FromState.IsNone() && Transition.FromState == FromState)
+        const int32 Rank = RankTransition(Transition, FromState, ReleasedConstraints);
+        if (Rank > BestRank)
         {
-            return &Transition;
-        }
-        if (Transition.FromState.IsNone() && !AnyFrom)
-        {
-            AnyFrom = &Transition;
+            Best = &Transition;
+            BestRank = Rank;
         }
     }
-    return AnyFrom;
+    return Best;
 }
 
 const FTNWKStateTransition* UTNWKInteractableDefinition::FindScriptTransition(FName FromState, FName ToState) const

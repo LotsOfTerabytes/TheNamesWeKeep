@@ -27,7 +27,7 @@ Owned by the `tools-pipeline` agent. The department turns every rule that can be
 - `world-state/tools/make-synthetic.js`, Node built-ins only, writing a 10× content set for the capacity test.
 
 **Acceptance criteria.**
-1. Given content 0.1.0, when an engineer runs the import on the reference laptop, then it creates one asset per mission and world object and one table per remaining file, the manifest's counts match the validator's summary line, and it takes at most 8.5 s.
+1. Given the current content version (the `contentVersion` in `world-state/data/world.json`, 0.1.2 on 10 December 2026), when an engineer runs the import on the reference laptop, then it creates one asset per mission and world object and one table per remaining file, the manifest's counts match the validator's summary line, and it takes at most 8.5 s.
 2. Given a fresh import, when the exporter writes all eleven files back, then each is byte-identical to its source; given one changed mission window date, the diff touches only that line.
 3. Given a data change that fails `validate.js`, such as a second mission establishing `amos.executed`, when the import runs in the editor or CI, then no asset changes and each validator line appears with the file, owning department (narrative-systems) and fix.
 4. Given content hashes that differ from the main branch's manifest, when CI imports, then it fails with "bump `contentVersion` in `world-state/data/world.json`" if the version is unchanged or lower than main's.

@@ -4,6 +4,10 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EdGraph/EdGraph.h"
 #include "Engine/Blueprint.h"
+#include "Engine/Level.h"
+#include "Engine/LevelScriptBlueprint.h"
+#include "Engine/World.h"
+#include "K2Node_ForEachElementInEnum.h"
 #include "K2Node_MacroInstance.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
@@ -39,15 +43,31 @@ namespace
 
 		for (const UEdGraph* Graph : Graphs)
 		{
-			if (Graph && Blueprint.FunctionGraphs.Contains(Graph) && Graph->Nodes.Num() > MaxFunctionNodes)
-			{
-				Violations.Add(FString::Printf(
-					TEXT("Function %s has %d nodes (limit %d). Move game logic to C++ and keep the function for wiring."),
-					*Graph->GetName(), Graph->Nodes.Num(), MaxFunctionNodes));
-			}
 			if (!Graph)
 			{
 				continue;
+			}
+			if (Blueprint.FunctionGraphs.Contains(Graph))
+			{
+				TArray<UEdGraph*> Children;
+				Graph->GetAllChildrenGraphs(Children);
+				TSet<const UEdGraph*> Counted;
+				Counted.Add(Graph);
+				int32 NodeCount = Graph->Nodes.Num();
+				for (const UEdGraph* Child : Children)
+				{
+					if (Child && !Counted.Contains(Child))
+					{
+						NodeCount += Child->Nodes.Num();
+						Counted.Add(Child);
+					}
+				}
+				if (NodeCount > MaxFunctionNodes)
+				{
+					Violations.Add(FString::Printf(
+						TEXT("Function %s has %d nodes (limit %d). Move game logic to C++ and keep the function for wiring."),
+						*Graph->GetName(), NodeCount, MaxFunctionNodes));
+				}
 			}
 			for (const UEdGraphNode* Node : Graph->Nodes)
 			{
@@ -57,6 +77,11 @@ namespace
 				{
 					Violations.Add(FString::Printf(TEXT("Graph %s uses %s. Move the loop to C++ and call it from Blueprint."),
 						*Graph->GetName(), *MacroGraph->GetName()));
+				}
+				else if (Node && Node->IsA<UK2Node_ForEachElementInEnum>())
+				{
+					Violations.Add(FString::Printf(TEXT("Graph %s iterates an enum. Move the loop to C++ and call it from Blueprint."),
+						*Graph->GetName()));
 				}
 			}
 		}
@@ -88,6 +113,7 @@ int32 UTNWKBlueprintGlueCommandlet::Main(const FString& Params)
 	FARFilter Filter;
 	Filter.PackagePaths.Add(FName(*Root));
 	Filter.ClassPaths.Add(UBlueprint::StaticClass()->GetClassPathName());
+	Filter.ClassPaths.Add(UWorld::StaticClass()->GetClassPathName());
 	Filter.bRecursivePaths = true;
 	Filter.bRecursiveClasses = true;
 
@@ -103,26 +129,36 @@ int32 UTNWKBlueprintGlueCommandlet::Main(const FString& Params)
 	});
 
 	int32 Failed = 0;
+	int32 Inspected = 0;
 	for (const FAssetData& Asset : Assets)
 	{
-		const UBlueprint* Blueprint = Cast<UBlueprint>(Asset.GetAsset());
-		if (!Blueprint)
+		UObject* Loaded = Asset.GetAsset();
+		if (!Loaded)
 		{
 			UE_LOG(LogTemp, Error, TEXT("BlueprintGlue [engine-platform] %s: asset could not be loaded. Check its dependencies."),
 				*Asset.GetObjectPathString());
 			++Failed;
 			continue;
 		}
-		for (const FString& Violation : FindGlueViolations(*Blueprint))
+		const UBlueprint* Blueprint = Cast<UBlueprint>(Loaded);
+		if (UWorld* World = Cast<UWorld>(Loaded))
 		{
-			UE_LOG(LogTemp, Error, TEXT("BlueprintGlue [engine-platform] %s: %s"),
-				*Asset.GetObjectPathString(), *Violation);
-			++Failed;
+			Blueprint = World->PersistentLevel ? World->PersistentLevel->GetLevelScriptBlueprint(true) : nullptr;
+		}
+		if (Blueprint)
+		{
+			++Inspected;
+			for (const FString& Violation : FindGlueViolations(*Blueprint))
+			{
+				UE_LOG(LogTemp, Error, TEXT("BlueprintGlue [engine-platform] %s: %s"),
+					*Asset.GetObjectPathString(), *Violation);
+				++Failed;
+			}
 		}
 	}
 
 	UE_LOG(LogTemp, Display, TEXT("BlueprintGlue [engine-platform]: inspected %d Blueprints, %d violations."),
-		Assets.Num(), Failed);
+		Inspected, Failed);
 	return Failed ? 1 : 0;
 }
 
@@ -143,6 +179,11 @@ bool FTNWKBlueprintGlueTest::RunTest(const FString& Parameters)
 	FunctionGraph->Nodes.Add(NewObject<UEdGraphNode>(FunctionGraph));
 	TestEqual(TEXT("Forty-one nodes fail"), FindGlueViolations(*Blueprint).Num(), 1);
 	FunctionGraph->Nodes.Pop();
+	UEdGraph* CollapsedGraph = NewObject<UEdGraph>(FunctionGraph, TEXT("Collapsed"));
+	FunctionGraph->SubGraphs.Add(CollapsedGraph);
+	CollapsedGraph->Nodes.Add(NewObject<UEdGraphNode>(CollapsedGraph));
+	TestEqual(TEXT("Nested function nodes count towards the limit"), FindGlueViolations(*Blueprint).Num(), 1);
+	FunctionGraph->SubGraphs.Reset();
 
 	UBlueprint* StandardMacros = LoadObject<UBlueprint>(nullptr,
 		TEXT("/Engine/EditorBlueprintResources/StandardMacros.StandardMacros"));
@@ -163,6 +204,8 @@ bool FTNWKBlueprintGlueTest::RunTest(const FString& Parameters)
 	Loop->SetMacroGraph(LoopGraph->Get());
 	FunctionGraph->Nodes[0] = Loop;
 	TestEqual(TEXT("A standard loop fails independently of node count"), FindGlueViolations(*Blueprint).Num(), 1);
+	FunctionGraph->Nodes[0] = NewObject<UK2Node_ForEachElementInEnum>(FunctionGraph);
+	TestEqual(TEXT("Enum iteration fails independently of node count"), FindGlueViolations(*Blueprint).Num(), 1);
 	return true;
 }
 #endif

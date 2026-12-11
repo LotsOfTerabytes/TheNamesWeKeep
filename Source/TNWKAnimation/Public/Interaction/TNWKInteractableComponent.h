@@ -277,17 +277,21 @@ private:
     bool CheckVerbPreconditions(const FTNWKVerbSpec& Spec, UObject* Interactor, bool bFromScene) const;
     float ResolveHoldSeconds(const FTNWKVerbSpec& Spec, const FTNWKInteractorContext& Interactor) const;
     bool ResolveToggle(const FTNWKVerbSpec& Spec, const FTNWKInteractorContext& Interactor) const;
-    void CommitActive(int32 Index);
+    bool CanCommit(const FTNWKActiveInteractionRecord& Record) const;
+    /** Commits Active[Index]; returns true when it also completed (the record is then gone). */
+    bool CommitActive(int32 Index);
     void CompleteActive(int32 Index);
-    void RemoveActive(int32 Index, bool bReleaseSlotClaimedHere);
+    void TryCommitWaiting();
     int32 FindActiveIndex(const UObject* Interactor) const;
     int32 FindResumeIndex(const UObject* Interactor) const;
+    FName GetResumeVerb(const FTNWKInterruptSnapshot& Snapshot) const;
     bool SetStateInternal(FName NewState, UObject* Interactor, ETNWKInteractorKind Kind);
     bool ReleaseFirstEngaged(const FTNWKVerbSpec& Spec, UObject* Interactor, ETNWKInteractorKind Kind);
-    bool ClaimSlotInternal(UObject* Interactor, ETNWKInteractorKind Kind, FName SlotId);
+    void ClaimSlotInternal(UObject* Interactor, ETNWKInteractorKind Kind, FName SlotId);
+    bool ReleaseSlotInternal(int32 ClaimIndex);
     void ReleaseClaimsOf(const UObject* Interactor);
     int32 CountClaims() const;
-    void PruneStaleClaims();
+    void PruneStale();
     void UpdateTickEnabled();
     const UTNWKVerbTable* ResolveVerbTable() const;
     UTNWKInteractableSubsystem* GetInteractableSubsystem() const;

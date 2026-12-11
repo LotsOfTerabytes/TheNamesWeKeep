@@ -186,7 +186,7 @@ private:
 	// Flow
 	ETNWKStartRequestResult Refuse(FName MissionId, const TArray<FString>& Reasons);
 	ETNWKStartRequestResult BeginStart(FName MissionId);
-	void DoStart(FName MissionId);
+	bool DoStart(FName MissionId);
 	void BeginStage(int32 StageIndex);
 	void EnterStage(int32 StageIndex);
 	void TryCompleteStage();
@@ -205,7 +205,8 @@ private:
 	// Physical lifecycle
 	void SpawnStageContent(int32 StageIndex);
 	void ActivateSet(FName SetId, int32 StageIndex);
-	void ReleaseContentAfter(int32 StageIndex);
+	/** Releases sets from stages after StageIndex and encounters after it (or every encounter). */
+	void ReleaseContentAfter(int32 StageIndex, bool bAllEncounters);
 	void TearDownPhysical();
 	void ClearActive();
 	void RunCovered(FName Reason, TFunction<void()> Work);

@@ -30,7 +30,7 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 
 **Acceptance criteria.**
 1. Given all 52 records imported by US-TLS-01, when `TNWK.Missions.Coverage` runs in CI, then every stage, approach, choice, failure condition and `restartFrom` is bound in its script asset, and an unbound one fails the change with the mission and stage ID.
-2. Given grey-box scripts for the 36 required missions, when a bot plays each with the reference build's test-playthrough choices, then the journal is event-for-event identical to the reference build's, and the write guard reports zero story writes from outside the runtime.
+2. Given grey-box scripts generated from the 36 required mission records (stage graphs only, no encounters, scenes or dressing), when a bot plays each with the reference build's test-playthrough choices, then the journal is event-for-event identical to the reference build's, and the write guard reports zero story writes from outside the runtime.
 3. Given the C2_04 escort, when the clerk is lost, then `witness_lost` fires, the runtime restarts from `find_clerk`, and within 3 s behind a fade on the reference laptop the player stands at the last valid restart anchor, no more than 40 m from the loss, with interactables and encounters restored.
 4. Given a save before C5_04 with a companion arc unfinished, when the player reaches C5_04's start, then US-UI-04's warning names each expiring arc by title, nothing starts until the player confirms, and declining leaves free roam, the journal and the clock unchanged.
 5. Given a mission with a mission set, when it starts and ends, then the set is activated and released through the resolver, and the never-in-view log records zero violations over the M2 golden paths.
@@ -46,7 +46,7 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 - Timers are a node type on a lint allow list that never includes C2_05, C5_04, C6_01 or C6_05 (INT-13, DLG-11). Archie's exclusion is checked here and enforced at runtime by US-AI-03 (D-CH-15).
 
 **Budgets and headroom.**
-- Budget: 0.6 ms of the 20 ms game thread allocated, landing at or under 0.5 ms (83%); 60 MB of the gameplay, script and interface memory line allocated, landing at or under 50 MB for the active and one prefetched script; restarts within 3 s, the layer swap inside the 1.5 s cover hold.
+- Budget: 0.6 ms of gameplay's 2.0 ms game-thread share allocated, landing at or under 0.5 ms (83%), with every mission script inside it (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); 60 MB of the gameplay, script and interface memory line allocated, landing at or under 50 MB for the active and one prefetched script; restarts within the proposed 3 s checkpoint-restart line, landing at or under 2.55 s, the layer swap inside the 1.5 s cover hold.
 - Capacity headroom: sized for 104 records, 270 stages, 64 simultaneous triggers and 32 encounter actors, twice today's content and the largest planned encounter.
 - Extension headroom: new triggers and nodes are subclasses; new failure conditions are data plus one detector; new missions need no code; interfaces take a player index for co-op authority; C++ and data assets port to UE6.
 - Schedule headroom: the high estimate of 10 covers a second pass on snapshot restore when carried objects and wagons join it, and rework if the runtime's checkpoint shape changes during US-NAR-04.
@@ -62,7 +62,8 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 **Risks and open questions.**
 - Risk: an anchor could leave the player past a story write after a restart. Mitigation: anchors expire at the next runtime write, by lint and runtime assert.
 - Risk: snapshots grow with carried objects. Mitigation: only actors tagged by the script, at most 256 per checkpoint.
-- Open question for the producer: the gate needs US-UI-04, not in this story's dependencies on the map.
+- Resolved 10 December 2026: US-UI-04 is in the map's dependencies.
+- Blocking before criteria 1 and 3 are built: the owner and writers decide whether a restart uses the record's `failure.restartFrom` or the latest checkpoint reached (they differ in P01, P02 and C4_03; see US-NAR-04). The toolkit follows the Node reference build until then.
 - Open question for the owner: may the continuous-sequence warning be skipped on a later playthrough?
 
 ## US-GPL-02: Restraint-first combat kit
@@ -120,8 +121,8 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 **Risks and open questions.**
 - Risk: non-lethal moves feel weaker, so players default to guns. Mitigation: they resolve faster than raising and aiming, and the panel gates the story.
 - Risk: grapples look stiff. Mitigation: per-region strength limits with a pure-animation fallback.
-- Open question for the producer: conduct recording needs US-NAR-05, not in this story's dependencies on the map.
-- Open question for the writers: does Bea answer a killing in C1_01? D-WS-05 owes an acknowledgement; the line is theirs.
+- Resolved 10 December 2026: US-NAR-05 is in the map's dependencies.
+- Open question for the writers, needed for the M2 slice (US-GPL-18), not for the start: does Bea answer a killing in C1_01? D-WS-05 owes an acknowledgement; the line is theirs.
 
 ## US-GPL-03: Physical allocation: envelopes, the fund and cargo
 
@@ -142,7 +143,7 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 - C1_01 `allocate` stage: company cash as one unnamed bundle and each named envelope as its own interactable, read in a close camera. Two destinations, proposed to writers and art: the coach's pay satchel for the camp clerk, or Bea's saddlebag. Placing the tied bundle commits the choice.
 - `UAllocationSurface`: turns a completed physical act into exactly one runtime write (`choose`, `addFund` or `addLedger`), configured per mission as data.
 - Fund handling in Mercy: money from the strongbox for supplies, subscription money into the jar, each an `addFund` entry with a kind from `tracks.json`; gameplay ledger entries such as `food_retained` within the chapter cap.
-- C5_02 seating and cargo, built in M2 on a grey-box yard with US-HOR-03's seats and integrated with C5_02's content in M4: residents seated first, then tools, household goods and provisions loaded as physical piles by paired carry with Tom or Rosa.
+- C5_02 seating and cargo, built and proven in M2 on the grey-box test map `TM_C5_02_Convoy` with US-HOR-03's seats; US-GPL-13 integrates it with C5_02's content in M5. Residents seated first, then tools, household goods and provisions loaded as physical piles by paired carry with Tom or Rosa.
 - A neutral presentation rule set and its lint.
 
 **Acceptance criteria.**
@@ -150,8 +151,8 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 2. Given the tied bundle placed in the satchel or the saddlebag, when the hold completes, then exactly one `choose` call writes `c1_01.wage_packets` as `returned` or `kept`, and no other path writes that flag.
 3. Given either choice, when Amos next enters Mercy, then the strongbox and fund jar show the variants `objects.json` resolves, revealed on entry and never in view.
 4. Given every allocation surface, when an interface review and an automated material and prompt scan run, then no prompt, outline, highlight, sound or rumble differs between options and no number or bar shows restitution, readiness or trust.
-5. Given C5_02 at each readiness band, then every resident has a seat on every band, the `cargo` stage cannot begin until all are seated, and the wagon beds accept at most `c5_02.cargo_slots` piles.
-6. Given the convoy leaves, then one `choose` call for `c5_02.cargo` lists the loaded piles, and no child is ever a pile, a withheld seat or the subject of a cargo prompt.
+5. Given the grey-box test map `TM_C5_02_Convoy` with US-HOR-03's convoy at each readiness band, then every resident has a seat on every band, the `cargo` stage cannot begin until all are seated, and the wagon beds accept at most `c5_02.cargo_slots` piles.
+6. Given the test convoy leaves, then one `choose` call for `c5_02.cargo` lists the loaded piles, and no child is ever a pile, a withheld seat or the subject of a cargo prompt.
 7. Given a supplies purchase and a subscription deposit in free roam, when each hand action completes, then exactly one `addFund` entry with a valid kind is written and the jar changes only on the next entry.
 
 **Technical approach.**
@@ -164,19 +165,20 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 - Budget: 0.12 ms of the 20 ms game thread allocated, landing at or under 0.1 ms (83%); 18 MB of the gameplay, script and interface line allocated, landing at or under 15 MB for props and close-camera data.
 - Capacity headroom: 64 items and 8 destinations per surface, twice the largest planned case (C5_02's piles across three wagons), and any number of surfaces per mission.
 - Extension headroom: C2_02's stove and tools, C3_03's returned contribution, the C4_04 inventory and companion missions reuse the surface as data; new destinations and fund kinds need no code.
-- Schedule headroom: the high estimate of 7 covers the M4 integration with C5_02's snow, wagons and residents and a second envelope-readability pass.
+- Schedule headroom: the high estimate of 7 covers wiring the test convoy to US-HOR-03's seats and a second envelope-readability pass; the C5_02 content integration is US-GPL-13's.
 
 **Test plan.**
 - `TNWK.Allocation.SingleWrite` (one write per commit, every surface) and `TNWK.Allocation.Neutrality` (materials, prompts, rumble per option) in CI.
-- Functional maps for C1_01's `allocate` stage and a C5_02 grey-box yard with readiness forced low, mid and high.
+- Functional maps for C1_01's `allocate` stage and `TM_C5_02_Convoy` with readiness forced low, mid and high.
 - QA reads envelope text on the reference laptop at 60 cm and records frame cost.
 
 **Out of scope.**
 - The fund book (US-UI-03); wagon seats and driving (US-HOR-03); variant display (US-WLD-04); the supper scene (US-CIN-01).
+- C5_02 itself, with its snow, roster and residents boarding in the real yard (US-GPL-13, M5); C1_01's full mission around the `allocate` stage (US-GPL-18, M2).
 
 **Risks and open questions.**
 - Risk: players miss that the envelopes can be read. Mitigation: Amos reads the first aloud as the stage opens, as in the dialogue draft.
-- Open question for the producer: this story uses US-HOR-03's seats and US-WLD-04's variants, neither in its map dependencies; the C5_02 integration lands in M4 while the row says M2, so a split may be cleaner.
+- Resolved 10 December 2026: US-HOR-03 and US-WLD-04 are in the map's dependencies; the C5_02 proof runs on the test map in M2, so this story closes in its own milestone, and US-GPL-13 integrates it.
 - Open question for the writers: should returning some envelopes and keeping others be possible? It would need a new outcome in `missions.json`.
 
 ## US-GPL-04: Fire System and fire light for C5_04
@@ -413,8 +415,8 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 **Risks and open questions.**
 - Risk: the camera jams between table, Nell and frame. Mitigation: the carry profile, whiskers and fades, gated by P01 tests T2 and T3.
 - Risk: motion discomfort at 30 fps. Mitigation: no roll; defaults set in US-QA-04's P01 sessions.
-- Open question for the producer: mounted sign-off on a real horse waits for US-HOR-01 in M2; US-UI-05 should add FOV, distance, invert X and auto-recentre.
-- Open question for technical-director: a player pawn and camera contract (`OnFocusChanged`, `GetLiveView`, `ResetToView`, camera facing) for ui-ux, cinematics, audio-dialogue and ai-behaviour.
+- Note for the producer: mounted sign-off on a real horse waits for US-HOR-01 in M2. The request that US-UI-05 add FOV, distance, invert X and auto-recentre is with ui-ux as a review note on US-UI-05; this story stays as written.
+- Resolved 10 December 2026: the player pawn and camera contract (`OnFocusChanged`, `GetLiveView`, `ResetToView`, camera facing) is in the contracts table, with ui-ux, cinematics, audio-dialogue and ai-behaviour as consumers.
 
 ## US-GPL-08: Free roam: mission starts, wayfinding, failure and retry
 
@@ -448,11 +450,11 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 4. Given 20 first-time players in US-QA-04 sent from Mercy to Riggs Station, Lark Siding and Hollow Pass with only the sheet, directions and landmarks, then at least 16 reach each within 1.5 times its canter target.
 5. Given an offer outside Mercy, then its direction line names at least two landmarks on the route, and a riding companion repeats the next turn within 60 m of each junction, at most once per junction.
 6. Given saves after P01, C4_03, C5_05, C6_03 and E01, then `mercy` keeps the player in the settlement with a spoken turn-back and no wall; `closed` gives no free-roam control and starts the next required mission behind a cover; after E01 Nell rides the whole valley, and after E04 the date is unbounded.
-7. Given each mission failure condition, then the restart text passes the wording lint and control returns within 3 s on the reference laptop; given free-roam incapacitation or an attack on a protected person, then play resumes within 15 s from a last-safe save at most 5 minutes old.
+7. Given each mission failure condition, then the restart text passes the wording lint and control returns within 3 s on the reference laptop; given free-roam incapacitation or an attack on a protected person, then play resumes within 12.75 s (85% of the 15 s load line) from a last-safe save at most 5 minutes old.
 8. Given the golden-path gallop plugged in after 15 minutes, then director and assist cost at or under 0.1 ms average game thread, route search at or under 2 ms, and data at or under 12 MB.
 
 **Technical approach.**
-- The director reads `IStoryState`'s `FreeRoam`, `AvailableMissions` and `WhyNotStart`, and writes only `StartMission` through US-GPL-01, `AdvanceDays` and `EnterZone`, so free roam cannot set a fact (D-WS-02).
+- The director reads `IStoryState`'s `FreeRoam`, `AvailableMissions` and `WhyNotStart`, and writes only `StartMission` through US-GPL-01 and `AdvanceDays`; zone arrivals reach the runtime through world-streaming's zone volumes, which own `enterZone` in the contracts table, so free roam cannot set a fact (D-WS-02).
 - A start that moves the date uses US-UI-04's dated card; offers and anchors change out of sight or under cover (D-WS-04).
 - At the ceiling the offering person comes looking for the protagonist through US-AI-03, with no timer, colour or urgency mark (D-CH-10).
 - Closed scope chains missions behind covers with the whistle and free-roam spawns off: C4_03 into C4_04, C5_05 into C6_01.
@@ -467,7 +469,7 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 
 **Test plan.**
 - `TNWK.FreeRoam.OffersMatchAvailable`, `TNWK.FreeRoam.Ceiling` and the `TNWK.FreeRoam.NoHudMarkers` widget audit run in CI.
-- A save matrix across every `freeRoamAfter` transition; a wording lint seeded with punitive strings; US-QA-04 runs the wayfinding panel and US-QA-01 profiles the gallop.
+- A save matrix across every `freeRoamAfter` transition; a wording lint seeded with punitive strings; the wayfinding panel for criterion 4 runs on US-QA-04's protocol in the same round as the M2 slice playtest (US-GPL-18), with first-time players, and US-QA-01 profiles the gallop.
 
 **Out of scope.**
 - The sheet and journal (US-UI-03), covers (US-UI-04), checkpoint restore (US-GPL-01), the last-safe save (US-NAR-03), horses and companion follow (US-HOR-01, US-AI-03), free-roam activities (US-GPL-17); fast travel.
@@ -475,7 +477,7 @@ Owned by the `gameplay-missions` agent. The department turns the bible's mission
 **Risks and open questions.**
 - Risk: players get lost without markers. Mitigation: criterion 4 gates the story; companions repeat directions when asked.
 - New detail for the writers to approve: who offers each mission and where, the turn-back lines and every direction line.
-- Open question for narrative-systems: no runtime call abandons a companion mission, so a failed one can only be retried.
+- Resolved 10 December 2026: `abandonMission` (companion missions only) is in the mission runtime API, so a failed companion mission can be abandoned as well as retried; the offer flow gains a decline that calls it.
 - Open question for the owner: fast travel, and whether the sheet marks where the player stands.
 
 ## US-GPL-09: Chapter 1 missions: C1_02 to C1_05

@@ -44,7 +44,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 - Music states `Explore`, `Ride`, `Work`, `Supper`, `Tension`, `Danger`, `Memory1891`, `Hold`, `Silence`; the score is original; authored deaths (D-CH-13) send the marker.
 
 **Budgets and headroom.**
-- Budget: audio's 0.5 GB line, landing at or under 0.425 GB (banks 150 MB, streams 64 MB, voice buffers 48 MB, middleware pools 80 MB, line data and lip-sync curves 40 MB, 43 MB spare). Proposed for `technical-director` review: 1.0 ms of the 20 ms game thread for all audio and dialogue, split 0.45 ms to this story (including 0.1 ms for the music director, US-AUD-05), 0.25 ms to US-AUD-03 and 0.30 ms to US-AUD-04; this story lands at or under 0.38 ms; the audio thread at most 35% of each 21.3 ms buffer.
+- Budget: audio's 0.5 GB line, landing at or under 0.425 GB (banks 150 MB, streams 64 MB, voice buffers 48 MB, middleware pools 80 MB, line data and lip-sync curves 40 MB, 43 MB spare). Audio and dialogue get 1.0 ms of the 20 ms game thread (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director), split 0.45 ms to this story (including 0.1 ms for the music director, US-AUD-05), 0.25 ms to US-AUD-03 and 0.30 ms to US-AUD-04; this story lands at or under 0.38 ms; the audio thread at most 35% of each 21.3 ms buffer.
 - Capacity headroom: 72 mission banks and 14 location sets (twice today's 36 and 7); 12 concurrent streams against today's worst case of 6.
 - Extension headroom: new weather, seasons (the 1910 profile), places, signature sounds and music states are data; another middleware or a UE6 port replaces the backend only.
 - Schedule headroom: the high estimate of 10 covers a Wwise plugin lagging the 5.8.x patch policy, forcing FMOD, and a second pass on rain against roof materials.
@@ -60,7 +60,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 
 **Risks and open questions.**
 - Risk: the Wwise plugin lags 5.8.x. Mitigation: backend interface and FMOD fallback, decided in week one.
-- Risk: the soundscape reads `IStoryState`, the Atmosphere inputs and interactable events, but the map lists only US-ENG-01; it starts on a test provider, and the producer is asked about US-NAR-01, US-REN-01 and US-ANI-02.
+- Risk: the soundscape reads `IStoryState`, the Atmosphere inputs and interactable events, but the map lists only US-ENG-01; it starts on a test provider. US-NAR-01 (M0) is requested as a start dependency; US-REN-01 and US-ANI-02 are integration dependencies, proposed to the producer, so criteria 4 and 5 are signed after both land while the start does not wait (adding them as start dependencies would push the M1 critical path from about 36 to about 48 likely weeks). Audio-dialogue is now a consumer of the Atmosphere inputs in the contracts table.
 - New detail for the writers: the badly closing door is proposed as the reading-room door once rehung after P01.
 - Question for the owner: confirm Wwise (D-CH-06) and its licence terms.
 
@@ -125,7 +125,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 - Playback (US-AUD-03, US-AUD-04); drawing subtitles (US-UI-02); the import framework and CI (US-TLS-01, US-TLS-02); writing and recording.
 
 **Risks and open questions.**
-- Risk: conditions read `IStoryState` but no US-NAR story is a dependency; the producer is asked about adding US-NAR-01.
+- Risk: conditions read `IStoryState` but no US-NAR story is a dependency; US-NAR-01 (M0) is requested in the map, and the critical path does not change.
 - Question for the writers: keep the draft's Markdown or move to Fountain?
 - Question for the owner: which subtitle and voice languages ship?
 
@@ -156,7 +156,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 - `conv_p01_doorway_bicker` from the P01 draft: three beats, `TEMP_` voice, at least three bridge lines each for Amos and Nell.
 
 **Acceptance criteria.**
-1. Given P01 test T5 in a packaged build on the reference laptop, when the bicker is interrupted by the doorway contact, by setting the table down and by walking 15 m away, then across 100 automated runs no completed beat replays, no unplayed beat is skipped, and every resume opens with that speaker's own bridge line.
+1. Given P01 test T5 in a packaged build on the reference laptop, driven by US-ANI-02 interactable events until US-ANI-05's carry lands, with final sign-off on the P01 prototype, when the bicker is interrupted by the doorway contact, by setting the table down and by walking 15 m away, then across 100 automated runs no completed beat replays, no unplayed beat is skipped, and every resume opens with that speaker's own bridge line.
 2. Given 200 automated interruptions at random positions on recorded and `TEMP_` lines, when stops are compared with word boundaries, then each stop is at the next phrase mark, or at a word boundary within 0.3 s when no mark is that close, and none is mid-word.
 3. Given an interruption that ends, when the director resumes, then the bridge line starts within 1.5 s, no bridge repeats within one conversation, and lint confirms each bridge line has exactly one speaker.
 4. Given one functional test per source (threat, higher-priority conversation, attention-needing interaction, range, scene trigger), when each fires during the P01 conversation, then it interrupts and resumes as in criteria 2 and 3.
@@ -189,7 +189,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 
 **Risks and open questions.**
 - Risk: bridge lines sound mechanical. Mitigation: pools per character, conversation type and source, budgeted by the writers.
-- Risk: T5 needs the carry and interaction events (US-ANI-02, US-ANI-05) and gaze needs a look-at layer (US-ANI-03); none is a map dependency, and the producer is asked to add them.
+- Risk: T5 needs the carry and interaction events (US-ANI-02, US-ANI-05) and gaze needs a look-at layer (US-ANI-03); US-ANI-02 is requested as a start dependency (it finishes before US-AUD-02, so the path does not change), and US-ANI-03 and US-ANI-05 are integration dependencies, proposed to the producer, that gate final sign-off of criterion 1, not the start.
 
 ## US-AUD-04: Concurrent, riding and working conversations, and barks
 
@@ -248,7 +248,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 - Formation and gait (US-HOR-02); the rig and face scaling (US-ANI-07); Mercy routines (US-AI-01); captured scene faces (US-CIN-01); subtitle display (US-UI-02).
 
 **Risks and open questions.**
-- Risk: lip sync needs US-ANI-07 and working talk needs US-ANI-05, neither a map dependency; the producer is asked to add them.
+- Risk: lip sync needs US-ANI-07 and working talk needs US-ANI-05, neither a map dependency; both are requested in the map (US-ANI-07 runs in parallel with US-HOR-01 and US-HOR-02, so the path does not change).
 - Questions for the owner: should riding talk pause at a gallop, as proposed? If the laptop cannot mix four voiced conversations, is three plus a murmur bed acceptable?
 
 ## US-AUD-05: Score and music director
@@ -309,7 +309,7 @@ Owned by the `audio-dialogue` agent. The department integrates the audio middlew
 - Composing and recording (production); soundscape (US-AUD-01); subtitles (US-UI-02); scenes (US-CIN-01).
 
 **Risks and open questions.**
-- Risk: gait (US-HOR-01), covers (US-UI-04) and handoffs (US-CIN-02) are not map dependencies; the producer is asked to add them.
+- Resolved 10 December 2026: gait (US-HOR-01), covers (US-UI-04) and handoffs (US-CIN-02) are in the map's dependencies.
 - New detail for the writers to approve: who sings at the C2_03 supper, and whether anyone plays an instrument.
 - Proposed for the owner: no score under chapter cards, C4_04's meeting or C6_05's transition.
 - Question for the owner: may public-domain period songs be used after legal review? Default no: all music original, nothing from Rockstar's scores, no licensed or copied music even as temp.

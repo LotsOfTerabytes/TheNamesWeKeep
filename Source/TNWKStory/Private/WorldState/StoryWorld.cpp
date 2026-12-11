@@ -777,4 +777,6 @@ void FStoryWorld::TruncateTo(int32 Length)
 	// The one sanctioned truncation: checkpoint restart and abandoning a companion mission.
 	Events.SetNum(FMath::Clamp(Length, 0, Events.Num()));
 	FStoryProjector::Project(*ContentRef, Events, Current);
-	ZoneViews.R
+	ZoneViews.Reset();
+	++RevisionCounter;
+}

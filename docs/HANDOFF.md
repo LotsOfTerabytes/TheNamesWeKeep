@@ -2,6 +2,7 @@
 
 **Project:** *The Names We Keep* (working title; an unofficial fan concept, not affiliated with or endorsed by Rockstar Games)
 **Date:** 10 December 2026
+**Latest implementation checkpoint:** 11 December 2026
 **From:** the design and planning sessions that produced every document in this folder
 **To:** the team, human or AI, that builds the game's core code, starting at milestone M0
 **Read this first, then:** `AGENTS.md`, `CLAUDE.md`, `docs/backlog/README.md`
@@ -40,7 +41,64 @@ Most of the game is people doing things with their hands: carrying a table throu
 | World-state reference build | `world-state/`: schemas, records for all 36 required and 16 companion missions, a plain-Node implementation, tests, three full test playthroughs and golden saves. Run `node --test "world-state/test/*.test.js"` and `node world-state/tools/validate.js` |
 | Agent team | `.claude/agents/`: `producer`, `technical-director` and 13 department agents |
 | Code backlog | `docs/backlog/`: contracts, milestones M0 to M5, the story template, and 76 user stories. `docs/MISSION_BUILD_SHEETS.md` shows what each mission needs. Render and validate with `node tools/render-backlog.js` |
-| Game code, Unreal project, CI | **None yet.** That is your job, starting with US-ENG-01 |
+| Game code and Unreal project | `TheNamesWeKeep.uproject`, Win64 targets, default configuration, 18 C++ modules and initial US-ENG-01 checks exist. The shared checkout also contains work from other departments. Use the status board for each story's review state. |
+| CI and laptop acceptance | US-ENG-01 is in review after local build and packaged smoke verification. CI integration and the warmed-up laptop evidence for QA acceptance are pending. |
+
+**Current bootstrap handoff (10 December 2026).** A clean UE 5.8.4 editor build ran 102 compile and link actions in an isolated copy. It included the full Core, Platform, Editor and Tests bootstrap modules and the 14 other module entry points. The module checker passes six tests. The engine patch check accepted the installed build identity and rejected an unregistered change in a synthetic source checkout. The original `Content/Maps/L_Bootstrap.umap` was generated with zero warnings and errors. Blueprint lint, `TNWK.Editor.BlueprintGlue` and `TNWK.Platform.SubsystemDefaults` passed locally with NullRHI.
+
+The isolated Development Win64 package built in 294.46 seconds. The packaged smoke test selected DX12 and `PCD3D_SM5` by default on the Iris Xe driver 32.0.101.7077, loaded `L_Bootstrap` and passed `TNWK.Platform.SubsystemDefaults`. The shared default is now DX12 with SM5 for bootstrap. Earlier device logs show why SM6 alone fails on this driver: the selected adapter lacks the 64-bit atomic support Unreal requires. The High preset's shader path remains separate work.
+
+The shared checkout contains other departments' work. Package evidence covers the isolated bootstrap inputs only. See `Saved/M0/bootstrap-isolated-source.json` for inputs, `Saved/M0/US-ENG-01-isolated-package.log` for packaging and `Saved/M0/US-ENG-01-packaged-dx12-verified.log` for startup. The smoke ran offscreen on battery. The latest power check on 11 December showed mains power at 100% charge. PresentMon 2.6.1 needs an elevated capture on this laptop. The 15-minute warm-up and qualifying M0 measurements have yet to run. See [story status](backlog/STATUS.md).
+
+**M0 implementation handoff.** US-ENG-01 is in review. Technical and QA readiness checks cleared US-TLS-02 and US-ENG-02 for implementation against the reviewed bootstrap. The tools and engine agents hit their usage limit before saving story implementation. The technical director's US-NAR-01 and US-WLD-01 readiness review stopped at the same limit. Resume that review and get the QA readiness check before starting either story. No acceptance criteria have QA sign-off.
+
+| Worktree branch | Resume here |
+|---|---|
+| `us-tls-02-pipeline` | Implement provider-neutral BuildGraph packaging, content lint and nightly entry points. The CI provider and runner access remain open. |
+| `us-eng-02-presets` | Implement first-launch preset selection, look invariance, settings and the battery offer. The weaker laptop floor and High test machine are still open. |
+| `us-nar-01-story-state` | Finish technical and QA readiness reviews. Build the Node beat export and its tests before the Unreal reader and debug picker. |
+| `us-wld-01-streaming` | Finish technical and QA readiness reviews. Build the partitioned proxy valley, HLOD and predictive sources through the preset contract. |
+
+All four attached worktrees are under `C:\Users\jesse.russell\.codex\worktrees\<branch>\RedDeadGame`. Each carries the same seven uncommitted bootstrap updates on top of `1cbfc26`, including `L_Bootstrap.umap`. There were no story-specific file changes in those worktrees at this checkpoint. Keep each story in its own checkout and leave the concurrent work in the shared checkout intact. Review these four stories before moving on to pacing and upscaling, the GI comparison and performance automation. US-ENG-04 closes M0 with a packaged engine-gate report after the laptop's 15-minute warm-up on mains power.
+
+### Status on 11 December 2026, 8 am (design and build session)
+
+**Done and checked.**
+- Backlog: 76 stories in milestones M0 to M5 (`docs/backlog/`), validated by `node tools/render-backlog.js` (about 476 engineer-weeks likely). M5 covers every remaining mission and a release build. US-GPL-18 builds the M2 slice (P01, P02, C1_01), US-GPL-17 free-roam activities and US-AI-04 wildlife. Contracts now cover the free-roam reads, `abandonMission`, `Value`, `PendingAcks` and `Knows`, the player pawn and camera, and the AI behaviour API. The audio frame budget is rebalanced to 1.0 ms.
+- Architecture: span bounds use beat positions `M` (running) and `M+` (complete), and the catalogue matches `objects.json` (`docs/WORLD_STREAMING_ARCHITECTURE.md` §2).
+- World-state content 0.1.2: companion missions can be abandoned; the C4_05 and C5_04 freezes; the rationing slate, the track plan and the left-behind piles; and the table and cup at Lark Siding when Mercy is lost. 63 tests pass. C5_03 moved to the Riggs Station freight shed.
+- Reference tools: `tools/layer-golden.js` (golden layer table; exclusivity and parity pass), `world-state/tools/make-synthetic.js` (10x content, validated), `tools/import-screenplay.js` (433 lines, 36 scenes, 11 choices, 22 variants), `tools/build-mission-sheets.js` (`docs/MISSION_BUILD_SHEETS.md`, no gaps).
+- Reviews and procedures: `docs/backlog/REVIEW_READY_M1_M2.md` (9 ready, 35 ready with fixes, 4 not ready, 15 proposed decisions; its fixes were mostly applied before a usage limit stopped the agent) and `docs/qa/P01_TEST_PROCEDURES.md` (capture protocol, T1 to T10, M1 sign-off).
+- Toolchain pinned (section 6 item 3). GitHub remote: https://github.com/LotsOfTerabytes/TheNamesWeKeep, with one snapshot commit (`1cbfc26`) on `main`.
+
+**Written but not compiled or run (M1 code from department agents).** Each lives in its own folder. Nothing below has been built with UnrealBuildTool. A usage limit, and then the stopped 3 am session, interrupted most of them, so expect unfinished files and compile errors:
+
+| Story | Folder under `Source/` | Size | Notes |
+|---|---|---|---|
+| US-NAR-02 world-state core | `TNWKStory/*/WorldState/` | 21 files, about 5,800 lines | Parity test against `world-state/fixtures` in progress |
+| US-WLD-02 span-layer resolver and director | `TNWKWorld/*/WorldState/` | 17 files, about 2,400 lines | Reported complete; golden test reads `world-state/fixtures/layers-golden.json`; `TNWKWorld.Build.cs` changed |
+| US-AUD-03 conversation director | `TNWKAudio/*/Conversation/` | 18 files, about 4,300 lines | Tests were being written |
+| US-UI-04 Cover API and cover screens | `TNWKUI/*/Cover/` | 24 files, about 3,900 lines | Subsystem was being written; no tests yet |
+| US-ANI-02 interactable data model | `TNWKAnimation/*/Interaction/` | 17 files, about 3,800 lines | Component implementation in progress |
+| US-GPL-01 mission scripting toolkit | `TNWKMissions/*/Script/` | 12 files, about 3,300 lines | Lint implementation in progress |
+| US-REN-01 Atmosphere Director | `TNWKRender/*/Atmosphere/` | 24 files, about 3,100 lines | Director implementation in progress; needs an `MPC_World` asset |
+| US-GPL-07 player character and camera | `TNWKGame/*/Player/` | 23 files, about 3,000 lines | Camera component in progress |
+| US-HOR-01 horse identity and gaits | `TNWKHorses/*/Horse/` | 14 files, about 1,700 lines | Implementations in progress |
+| US-AUD-02 line database | `TNWKAudio/*/Lines/` | 11 files, about 900 lines | Loads `Saved/Dialogue/lines.json` |
+| US-CIN-01 scene runtime | `TNWKCinematics/*/Scene/` | 9 files, about 850 lines | Pure rules in progress |
+| US-AI-01 Mercy daily life | `TNWKAI/*/DailyLife/` | 5 files, about 700 lines | Early |
+
+**What needs doing next, in order.**
+1. Commit and push the uncompiled M1 code above (the 3 am session stopped before it could), then let the owner decide when to run a compile pass.
+2. Finish each folder above against its story's acceptance criteria. Each department agent re-reads its own folder and completes it, still without compiling while the M0 swarm builds.
+3. Compile pass, once the owner agrees and when the M0 swarm is not building: build the editor target, fix errors folder by folder, and run the automation tests (`TNWK.World.Resolver.*`, `TNWK.Story.Core.Parity` and the others named in each story).
+4. Wire the systems together: `IStoryState` (US-NAR-01, M0 swarm) over the US-NAR-02 core; the world director, cover subsystem, conversation director and mission director bound through their narrow interfaces.
+5. Early proof of concept in Unreal, which the owner asked for: a grey-box map with the beat picker switching Mercy's layers under a cover screen, and the player camera on a stand-in Amos.
+6. The rest of M1 and M2 from the story map, starting with the stories the readiness review marks Ready.
+
+**Owner decisions still open** (details in `AGENTS.md`, "From the backlog drafting"): Steam or not; the High reference PC; HDR on the Laptop preset; who may playtest and under which data-protection law; slice-test pass marks; fast travel; real horse capture or hand-keyed animation; the code-signing certificate holder; the crash-report service; public-domain period songs; the release defect bar; whether PresentMon may run elevated; and whether restarts use `failure.restartFrom` or the latest checkpoint.
+
+**For the 3 am kind of run:** a scheduled task stops at the first permission prompt unless its mode is set to Auto in the app's Scheduled section. The 11 December run stopped after 49 minutes without committing.
 
 ## 4. How the work is organised
 
@@ -84,7 +142,7 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
      - the Unreal IDE and debugger components.
 
      Visual Studio 2026 (MSVC 14.50.35723 or later) is the only other toolset 5.8.4 prefers. It is not used here, so every machine and CI agent builds with the same compiler.
-   - **Reference laptop, checked 10 December 2026: meets the pin.** It has Visual Studio 2022 17.14.19, `cl.exe` product version 14.44.35219 in folder `14.44.35207`, and SDK 10.0.26100.0. M0 needs no Visual Studio update.
+   - **Reference laptop, checked 10 December 2026: meets the pin.** It has Visual Studio 2022 17.14.46, `cl.exe` product version 14.44.35230 in folder `14.44.35207`, and SDK 10.0.26100.0.
    - **Intel graphics driver, pinned 10 December 2026:**
      - **Measurement driver: 32.0.101.7077.** This is what the reference laptop runs now. Every budget, look cam and nightly run is measured on it. Changing it is a deliberate re-baseline: qa-performance runs the nightly set before and after, and records both.
      - **Minimum for players: 32.0.101.5989.** UE 5.8.4 denies older drivers on D3D12 for Iris Xe and other Gen 11 and newer graphics, and the driver check (US-ENG) warns below it.

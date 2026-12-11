@@ -405,9 +405,24 @@ bool UTNWKInteractableDefinition::Validate(const UTNWKVerbTable* VerbTable, TArr
                     TEXT("Remove the failure transition: mandatory interactions cannot fail (INT-13, D-CH-08)."));
             }
         }
-        const FString Key = FString::Printf(TEXT("%s|%s|%d|%s"),
+        for (const FName ConstraintId : Transition.RequiresReleasedConstraints)
+        {
+            if (!ConstraintIds.Contains(ConstraintId))
+            {
+                Sink.Error(ConstraintReference, FString::Printf(TEXT("Transition #%d requires unknown constraint %s."), Index, *Name(ConstraintId)),
+                    TEXT("Fix the constraint id or add the constraint."));
+            }
+        }
+        TArray<FString> Guards;
+        for (const FName ConstraintId : Transition.RequiresReleasedConstraints)
+        {
+            Guards.Add(Name(ConstraintId));
+        }
+        Guards.Sort();
+        const FString Key = FString::Printf(TEXT("%s|%s|%d|%s|%s"),
             *Name(Transition.FromState), *Name(Transition.VerbId), static_cast<int32>(Transition.Trigger),
-            Transition.Trigger == ETNWKTransitionTrigger::Script ? *Name(Transition.ToState) : TEXT(""));
+            Transition.Trigger == ETNWKTransitionTrigger::Script ? *Name(Transition.ToState) : TEXT(""),
+            *FString::Join(Guards, TEXT(",")));
         bool bKeyDuplicate = false;
         TransitionKeys.Add(Key, &bKeyDuplicate);
         if (bKeyDuplicate)

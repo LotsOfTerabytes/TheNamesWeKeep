@@ -45,7 +45,7 @@ Owned by the `rendering-lighting` agent. The department makes one lighting syste
 - Saves hold the clock, weather and surface accumulation (D-WS-06), never the director's state; on load it recomputes from its inputs.
 
 **Budgets and headroom.**
-- Budget: sky, atmosphere, clouds and fog at or under 2.1 ms, 85% of the 2.5 ms line; the director at or under 0.2 ms of the 20 ms game thread, a share for `technical-director` to confirm; atmosphere data assets under 1 MB.
+- Budget: sky, atmosphere, clouds and fog at or under 2.1 ms, 85% of the 2.5 ms line; the director at or under 0.2 ms of the 20 ms game thread, inside rendering's 0.3 ms share (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director); atmosphere data assets under 1 MB.
 - Capacity headroom: the stack handles 12 layers; `MPC_World` reserves 20 parameter slots; lock data is sized for 72 missions, 10 season profiles, 20 weather states and 8 location types, twice today's content.
 - Extension headroom: new weather states, location types, season profiles and mission locks are data; nothing depends on the preset, so more presets cost nothing; state derives from replicated inputs (clock, weather), so co-op clients would compute the same light; a UE6 port touches only C++.
 - Schedule headroom: the high estimate of 10 covers integrating US-WLD-06 mid-story, Level Sequence coverage in the lint, and one rework of the `MPC_World` update path if Iris Xe makes per-frame updates costly.

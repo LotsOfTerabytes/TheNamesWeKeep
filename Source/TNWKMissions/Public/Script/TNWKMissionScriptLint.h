@@ -32,6 +32,8 @@ namespace TNWKMissionLintRules
 	TNWKMISSIONS_API extern const FName TimedFailInRescue;
 	TNWKMISSIONS_API extern const FName TimedChoice;
 	TNWKMISSIONS_API extern const FName AnchorOutsideCheckpointStage;
+	/** Lint warns where a stage holds both anchors and a bound choice; the director refuses at runtime. */
+	TNWKMISSIONS_API extern const FName AnchorAfterWrite;
 	TNWKMISSIONS_API extern const FName ContinuesIntoInvalid;
 }
 

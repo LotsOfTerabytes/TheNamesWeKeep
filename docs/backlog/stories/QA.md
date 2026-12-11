@@ -90,7 +90,7 @@ Owned by the `qa-performance` agent. The department measures every budget on the
 5. Given any case saved and reloaded, when compared, then layers and variants are recomputed identically and the save holds no layer or variant state.
 6. Given US-REN-05's look cams on the Laptop preset on the reference laptop, when the sweep captures, then P01 and C4_04 land within OKLab 0.10 per band of their targets with no override active, and each outcome-dependent look cam is captured once per visible outcome state.
 7. Given seeded faults (an overlapping span in one group, a variant condition changed only in Node, an actor in two layers, a swap forced in view), when the sweep runs, then each fault is caught and named.
-8. Given the full M4 content, when the generator runs, then it covers every beat and every reachable value of every referenced outcome key, and the logic pass finishes within 2 hours on CI agents.
+8. Given the full catalogue and `objects.json` at the current content version, plus US-TLS-01's 10× synthetic set, when the generator runs, then it covers every beat and every reachable value of every referenced outcome key, and the logic pass finishes within 2 hours on CI agents.
 
 **Technical approach.**
 - Reachable values come from the Node reference: the three playthroughs plus deviations flipping one choice at a time. Unreachable values are listed, not swept, so writers see dead branches.
@@ -107,13 +107,14 @@ Owned by the `qa-performance` agent. The department measures every budget on the
 **Test plan.**
 - The seeded-fault suite runs on every change to the runner, the generator or the catalogue.
 - The golden save and the three playthrough end states run as fixed cases every night.
-- QA signs off M1 criteria 1, 2 and 4 with the first-deliverable report and M4's exit with a clean full sweep.
+- QA signs off criteria 1, 2 and 4 with the first-deliverable report, and criterion 8 on the data that exists in M1; the clean full sweep over the M4 content is M4's exit, run with this story's tools.
 
 **Out of scope.**
+- The clean full sweep over every built span layer and variant, which is M4's exit criterion and is signed at M4 with this story's generator and runner, not as a criterion of this M1 story.
 - The resolver and span layers (US-WLD-02), variants and mission sets (US-WLD-04), the change policy and its violation log (US-WLD-03), C++ golden parity of the core (US-NAR-02), and look-cam capture and the report page (US-REN-05).
 
 **Risks and open questions.**
-- Note for the producer: the never-in-view log comes from US-WLD-03 and engine-side resolution from US-NAR-02, both M1; neither is in this story's map dependencies.
+- Resolved 10 December 2026: US-WLD-03 and US-NAR-02, which supply the never-in-view log and engine-side resolution, are in the map's dependencies.
 - Overlap with US-REN-05 on the 36-tile report: this story adds outcome-state tiles only.
 - Node and engine content can drift: each case records both content versions and refuses to compare different ones.
 
@@ -187,13 +188,13 @@ Owned by the `qa-performance` agent. The department measures every budget on the
 
 **Story.** As a producer, I want a repeatable playtest programme with informed consent and minimal data, so that P01 test T9 and the bible's slice test tell us whether first-time players understand Nell and Amos and want to come back to Mercy, before the later tragedy is built on that attachment.
 
-**Context.** P01 test T9 passes when at least 18 of 20 first-time players finish without instruction in under 6 minutes and can say something specific about how Amos and Nell get on; it is part of M1's exit. INP-02 asks that playtesters find each P01 verb without a prompt after first use. The bible's First playable slice section asks whether players can explain who Nell is, what Amos did, why Mercy matters and what their decision cost someone, and whether they want to return; that test is part of M2's exit. Nothing exists yet.
+**Context.** P01 test T9 passes when at least 18 of 20 first-time players finish without instruction in under 6 minutes and can say something specific about how Amos and Nell get on; it is part of M1's exit. INP-02 asks that playtesters find each P01 verb without a prompt after first use. The bible's First playable slice section asks whether players can explain who Nell is, what Amos did, why Mercy matters and what their decision cost someone, and whether they want to return; that test is part of M2's exit and runs in US-GPL-18 on this story's protocol. Nothing exists yet.
 
 **Scope.**
 - Protocol documents: screener, informed-consent form carrying the "unofficial fan concept" line, moderator script with no hints, intervention log, debrief questions, a scoring rubric whose model answers the writers approve.
 - `UTNWKPlaytestSubsystem`, compiled only into a Playtest configuration: logs session start at first control, the start of the supper handoff (P01 test T7) as "finished", prompts shown per verb, and pauses, to a local file with no network.
 - A results store with a field allow-list, and an audit script that fails on any field outside it.
-- Rounds: T9 with 20 players on the M1 P01 prototype; the slice test with 20 new players on the M2 build of P01, P02 and C1_01, at least 5 on keyboard and mouse.
+- Rounds: T9 with 20 players on the M1 P01 prototype, at least 5 on keyboard and mouse. The same protocol, consent form and results store serve the M2 slice round, which US-GPL-18 runs.
 
 **Acceptance criteria.**
 1. Given the P01 prototype in a packaged build on the reference laptop, warmed for 20 minutes, when 20 first-time players play under the protocol, then at least 18 both finish in under 6 minutes and say something specific about how Amos and Nell get on, scored by two raters with a third resolving disagreements.
@@ -201,7 +202,7 @@ Owned by the `qa-performance` agent. The department measures every budget on the
 3. Given the session logs, when analysed, then the report shows, per P01 verb, how many players used it without a prompt after first use (INP-02).
 4. Given any participant, before play, then they have signed a consent form stating what is recorded, why, who sees it, how long it is kept and that they may stop or withdraw without reason; screen, voice and face recording are each separate opt-ins; a participant who declines recording still plays and counts.
 5. Given the results store, when audited, then it holds only a participant code, the screener answers the test needs, timings, event logs, scores and anonymised answers; contact details sit with the recruiter and are deleted within 30 days; recordings are deleted after 90 days, or within 7 days of withdrawal.
-6. Given the M2 slice build and 20 new players, when they finish the return supper, then at least 16 answer each of the four explanation questions acceptably against the rubric and at least 14 say they want to return, reported by wage choice.
+6. Given the T9 round, when the report is published, then it lists each P01 verb's discovery rate and every moderator intervention, within 5 working days of the last session.
 
 **Technical approach.**
 - Participants are adults who have not seen the build, the dialogue draft or the bible; codes like `PT-014` link records.
@@ -220,11 +221,13 @@ Owned by the `qa-performance` agent. The department measures every budget on the
 
 **Out of scope.**
 - Building the P01 prototype and slice content (other departments); fixes that playtests reveal (owning departments).
+- The M2 slice playtest of P01, P02 and C1_01 with its pass marks (US-GPL-18, M2, on this story's protocol).
 
 **Risks and open questions.**
 - Question for the owner: who may play an unofficial fan concept built in Rockstar's world, invited friends only or the public, and in which jurisdiction, which sets the data-protection law for the consent form?
 - Question for the owner and writers: approve the proposed slice thresholds (16 and 14 of 20); the bible sets none.
-- Note for the producer: T9 needs the M1 P01 prototype (US-ANI-05, US-CIN-02, US-AUD-03, US-UI-02) and the slice test needs M2 content; the map lists no dependencies.
+- Note for the producer: US-ANI-05 and US-CIN-02 are in the map (US-AUD-03 comes in through US-CIN-02); T8 and T9 also need subtitles, so US-UI-02 (M1) is requested. The slice test moved to US-GPL-18.
+- Blocking for the M1 exit: the owner's answer on who may play and under which law is needed before the consent form (criteria 4 and 5) can be written, and T9 is part of the M1 exit.
 
 ## US-QA-05: Full-campaign regression and release sign-off
 

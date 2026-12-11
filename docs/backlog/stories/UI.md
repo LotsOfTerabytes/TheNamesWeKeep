@@ -45,7 +45,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - The outline post-process runs at internal resolution before upscaling, reads stencil only, and skips the pass entirely when the mode is off.
 
 **Budgets and headroom.**
-- Budget: 0.30 ms of the 0.5 ms interface GPU line for prompts, objective line and outline, leaving 0.10 ms for US-UI-02 so all in-play interface lands at 0.40 ms (80%); HUD game thread at most 0.5 ms; at most 24 MB for fonts, the symbol atlas and prompt widgets, inside a proposed 150 MB interface share of the 0.6 GB "Gameplay, script and interface" line (the split goes to `technical-director`).
+- Budget: 0.30 ms of the 0.5 ms interface GPU line for prompts, objective line and outline, leaving 0.10 ms for US-UI-02 so all in-play interface lands at 0.40 ms (80%); HUD and subtitles together allocated 1.0 ms of game thread (interface's share in WORLD_STREAMING_ARCHITECTURE.md, CPU allocation), landing at or under 0.8 ms, with the HUD at most 0.5 ms of it; at most 24 MB for fonts, the symbol atlas and prompt widgets, inside the 150 MB interface share of the 0.6 GB gameplay, script and interface line (Shared-line splits); paper screens have a separate 100 MB share.
 - Capacity headroom: the symbol atlas has 64 cells for 24 symbols today; the prompt system handles 512 distinct verbs (about 60 in the catalogue) and layouts verbs up to 40 characters for German, with verb strings localised through the 10× text pipeline.
 - Extension headroom: DualSense and Xbox symbol sets (an open question in AGENTS.md) add a glyph set and a device value, with no widget change; new verbs are data; world-anchored prompts can be added as a second anchor policy; new HUD modes are enum entries.
 - Schedule headroom: the high estimate of 8 covers distance-field text failing the legibility review at 17 px on Iris Xe, which would force bitmap atlases per breakpoint, and keyboard-layout label edge cases.
@@ -170,7 +170,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - Hands are commissioned fonts with Newsreader Italic as the fallback (DESIGN.md §3); crossings-out are authored spans, not images.
 
 **Budgets and headroom.**
-- Budget: in play, the slate costs no per-frame time (one render-target draw of at most 2 ms when hidden); paper screens use at most 4 ms GPU of a proposed 5 ms menu allocation (80%) and at most 85 MB of a proposed 100 MB paper share.
+- Budget: in play, the slate costs no per-frame time (one render-target draw of at most 2 ms when hidden); paper screens use at most 4 ms GPU of the 5 ms menu allocation (80%) and at most 85 MB of the 100 MB paper share in the 0.6 GB gameplay, script and interface line, resident only while a paper screen is open (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits, proposed by technical-director).
 - Capacity headroom: journal entries, documents and fund descriptions sized for 10× today's estimated 600 text assets; fund books handle 10,000 entries per save; the map handles twice today's places and eight more Mercy drawings.
 - Extension headroom: new paper styles, a third journal hand, companion-mission documents, new slate counts and new map annotations are data; localisation reflows live text.
 - Schedule headroom: the high estimate of 11 covers Windows precision-touchpad pinch and horizontal swipe arriving inconsistently; if the likely figure grows past 8, the survey map is the seam to split, which the producer decides.
@@ -186,7 +186,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - Subtitles during read-aloud (US-UI-02).
 
 **Risks and open questions.**
-- Risk: `IStoryState` exposes no fund-entry query. Mitigation: request a read-only `FundEntries()` from narrative-systems through `technical-director`.
+- Risk: `IStoryState` exposes no fund-entry query, and `FundEntries()` is not yet in `world-state/src/world.js`. Mitigation: narrative-systems adds it to the Node reference build first (D-WS-03), then to `IStoryState` with a note to every consumer; until then the fund book reads a test provider.
 - New detail: Tom keeps the fund book from C4_04 and Nell from E01; writers confirm the handover points.
 - Open question for the owner: should the map mark where the player stands? The proposal is a small pencil cross, no icons.
 
@@ -216,7 +216,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 
 **Acceptance criteria.**
 1. Given world-streaming registers a seeded 1.2 s swap during a mission-end fade, when the fade runs, then `IsCovered` stays false until the first fully opaque presented frame, the reveal starts only after every `CompleteWork`, and the screen stays covered at least 1.2 s.
-2. Given the M1 Mercy yard switching between P01 and C4_04 in a packaged build on the reference laptop, plugged in after 15 minutes, when it switches in each direction 20 times, then each cover lasts at most 1.5 s beyond its fade and the never-in-view log is empty.
+2. Given the M1 Mercy yard switching between P01 and C4_04 in a packaged build on the reference laptop, plugged in after 15 minutes, when it switches in each direction 20 times, then each cover lasts at most 1.5 s from its first fully opaque presented frame to its first reveal frame, reveal latency included (WORLD_STREAMING_ARCHITECTURE.md, Load times), and the never-in-view log is empty.
 3. Given a chapter card with a season change and the dated card before C5_02, when the Season Controller reports late, then the card holds for up to 8 s; past any limit the card stays up, logs `CoverOverrun` with the pending work names, and the world is never revealed early.
 4. Given the Chapter Five card on a 1080p capture, when it shows, then the title measures 96 px, the number line and dateline 24 px, the rule 4 px in #B3192B 24 px below the title, the dateline matches `StoryDate`, and at 1366 by 768 the dateline measures at least 20 px.
 5. Given a golden save before C5_04 with Rosa's tariff book and the Price house open and Tom's bad recipe complete, when C5_04 is requested, then the notice lists exactly the open arcs by title and says free roaming as Amos ends; "Not yet" (Circle or Esc) returns control within 1 s with the story journal byte-identical; "Continue" (Cross or the confirm key) returns the answer once to the caller.
@@ -246,7 +246,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - The notice toggles in settings (US-UI-05).
 
 **Risks and open questions.**
-- Risk: the map lists this story's dependencies as US-ENG-01 only, but dated cards need `IStoryState` (US-NAR-01, M0) and the live warning needs US-NAR-04 (M2). Mitigation: M1 ships against a stubbed provider; the producer is asked to add US-NAR-01.
+- Risk: the map lists this story's dependencies as US-ENG-01 only, but dated cards need `IStoryState` (US-NAR-01, M0) and the live warning needs US-NAR-04 (M2). Mitigation: M1 ships against a stubbed provider; US-NAR-01 is requested in the map (it is M0, so the order holds), and the live warning is signed off when US-NAR-04 lands.
 - Open question for the writers: the dateline's place name and the warning's wording.
 
 ## US-UI-05: Front end, settings, accessibility and remapping
@@ -275,7 +275,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - `UTNWKTextStyleLibrary`: every text style from DESIGN.md tokens, the only way a widget sets type.
 
 **Acceptance criteria.**
-1. Given latest saves at C2_03 and after E04, when the title screen loads, then the table matches the variants resolved by the C++ core for each save, Amos's cup holds pencils only after E04, and the menu is interactive within 15 s of launch after shader preparation, at 30 fps on the reference laptop.
+1. Given latest saves at C2_03 and after E04, when the title screen loads, then every title-table object with an entry in `objects.json` (Amos's cup among them) shows the variant the C++ core resolves for each save, Amos's cup holds pencils only after E04, and the menu is interactive within 15 s of launch after shader preparation, at 30 fps on the reference laptop.
 2. Given every screen at the six DESIGN.md §8 breakpoints and three text sizes, when the automated sweep walks every widget, then no text measures below 20 px at 1080p or 17 px anywhere, every pointer target is at least 40 px at 1080p and 34 px anywhere with 8 px gaps, and every text and background pair measures at least 4.5:1.
 3. Given the preset picker, when the player chooses Lowest, Laptop or High, then US-ENG-02 applies it, the benchmark's recommendation is marked, and no setting exposes sun, sky or grade controls.
 4. Given the remapping screen on the DualShock 4 and on keyboard and mouse, when the tester rebinds every action, then each binds, conflicts offer swap or cancel, Confirm, Back and Pause cannot be left unbound, the P01 prompt shows the new binding, and bindings survive a restart.
@@ -306,5 +306,7 @@ Owned by the `ui-ux` agent. The department builds everything the player reads, p
 - Consumers' behaviour for each option; accessibility certification (US-QA-03).
 
 **Risks and open questions.**
-- Risk: replaying the latest save needs US-NAR-02, which the map does not list. Mitigation: the producer is asked to add it; it is M1, so the order holds.
+- Risk: replaying the latest save needs US-NAR-02, which the map does not list. Mitigation: requested in the map; it is M1, so the order holds.
+- Request from gameplay-missions (US-GPL-07), for this department to accept or decline: add camera FOV (70 to 100°), camera distance, invert X and auto-recentre to the Controls or Accessibility section; US-GPL-07 already exposes them in `UTNWKCameraComfortSettings`.
+- Note: P01 test T8 belongs to the M1 exit, before this screen exists; it is signed in M1 through US-ENG-05's hold and toggle settings in a Development options panel inside US-UI-01 (proposed to the producer by technical-director).
 - Open question for narrative-systems and the writers: no object yet sets a place for each person; who is "present" at the title table needs place-setting objects in `objects.json` and the writers' rules.
