@@ -8,6 +8,7 @@
 #include "Script/TNWKMissionTypes.h"
 
 class UTNWKMissionScriptAsset;
+class ITNWKMissionStoryReader;
 
 /** Stable rule names. Never rename; retire by leaving unused. */
 namespace TNWKMissionLintRules
@@ -35,6 +36,8 @@ namespace TNWKMissionLintRules
 	/** Lint warns where a stage holds both anchors and a bound choice; the director refuses at runtime. */
 	TNWKMISSIONS_API extern const FName AnchorAfterWrite;
 	TNWKMISSIONS_API extern const FName ContinuesIntoInvalid;
+	/** A story-condition trigger that is empty or does not compile against the content (IStoryState::CompileCondition). */
+	TNWKMISSIONS_API extern const FName ConditionCompileError;
 }
 
 enum class ETNWKLintSeverity : uint8
@@ -58,9 +61,11 @@ struct TNWKMISSIONS_API FTNWKMissionScriptLint
 {
 	/**
 	 * Checks coverage (every stage, approach, choice, failure condition and restartFrom bound) and the
-	 * accessibility and safety rules (Archie, timers, timed choices, anchors). Returns true when no error.
+	 * accessibility and safety rules (Archie, timers, timed choices, anchors). With a reader, every story
+	 * condition is also compiled and its errors reported. Returns true when no error.
 	 */
-	static bool Run(const UTNWKMissionScriptAsset& Script, const FTNWKMissionRecordView& Record, TArray<FTNWKScriptIssue>& OutIssues);
+	static bool Run(const UTNWKMissionScriptAsset& Script, const FTNWKMissionRecordView& Record, TArray<FTNWKScriptIssue>& OutIssues,
+		const ITNWKMissionStoryReader* Reader = nullptr);
 
 	/** True when the issue list holds this rule. */
 	static bool HasRule(const TArray<FTNWKScriptIssue>& Issues, FName Rule);

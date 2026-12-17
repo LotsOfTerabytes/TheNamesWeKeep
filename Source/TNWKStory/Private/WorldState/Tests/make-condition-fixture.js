@@ -1,0 +1,114 @@
+'use strict';
+// Writes condition-golden.json next to this script: the Node reference build's answers (world-state/src)
+// for a sample of world-state conditions and for mission-status views, checked by the C++ automation test
+// TNWK.Story.Core.Conditions. Node built-ins only; run from any folder:
+//   node Source/TNWKStory/Private/WorldState/Tests/make-condition-fixture.js
+// Regenerate after any rule or content change.
+//
+// Conditions: every `when` in objects.json and reactions.json, conditions built from missions.json
+// (status tests and prerequisite sets), and hand-written cases that cover every condition kind and test.
+// Sample points: before each required mission of the three helpers.js profiles, at the end of each, and
+// inside C1_01 at its checkpoint stage (a running mission with a stage).
+
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
+const { loadContent } = require(path.join(ROOT, 'world-state', 'src', 'content'));
+const R = require(path.join(ROOT, 'world-state', 'src', 'rules'));
+const { runCampaign, playOrder, PROFILES } = require(path.join(ROOT, 'world-state', 'test', 'helpers'));
+
+const { content: c, errors } = loadContent();
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+
+const conditions = [];
+const add = (source, cond) => conditions.push({ source, cond });
+for (const o of c.objects.values()) for (const v of o.variants) if (v.when) add(`objects.json ${o.id} ${v.id}`, v.when);
+for (const r of c.reactions) if (r.match.when) add(`reactions.json ${r.id}`, r.match.when);
+for (const m of c.missionList) {
+  add(`missions.json ${m.id} started`, { mission: m.id, in: ['active', 'complete'] });
+  add(`missions.json ${m.id} available`, { mission: m.id, is: 'available' });
+  if (m.prerequisites.length) add(`missions.json ${m.id} prerequisites`, { all: m.prerequisites.map(p => ({ mission: p })) });
+}
+const manual = [
+  { knows: 'player', fact: 'bc1891.amos_barred_exit' },
+  { knows: 'nell', fact: 'bc1891.amos_knew_ada_inside' },
+  { knows: 'rosa', fact: 'bc1891.amos_barred_exit' },
+  { knows: 'crew', fact: 'bc1891.amos_rescued_nell' },
+  { fact: 'nell.surname', eq: 'Duarte' },
+  { fact: 'nell.surname', eq: 'Rook' },
+  { fact: 'amos.executed' },
+  { flag: 'c1_01.wage_packets', eq: 'kept' },
+  { flag: 'c1_02.wagon_lent', eq: true },
+  { flag: 'c1_02.wagon_lent', eq: false },
+  { flag: 'c5_02.cargo', eq: 'tools' },
+  { flag: 'c5_02.cargo', eq: 'provisions' },
+  { flag: 'c5_02.cargo', in: ['tools'] },
+  { flag: 'c5_02.cargo_slots', eq: 3 },
+  { flag: 'c5_02.cargo_slots', in: [1, 2] },
+  { flag: 'c4_03.injuries', in: ['few', 'some'] },
+  { flag: 'c6_02.mercy_status' },
+  { band: 'trust', person: 'nell', atLeast: 'mid' },
+  { band: 'trust', person: 'silas', is: 'low' },
+  { band: 'restitution', is: 'high' },
+  { band: 'fund', atLeast: 'mid' },
+  { band: 'evidence' },
+  { value: 'fund.balance', gte: 100 },
+  { value: 'warrants.count', lt: 1 },
+  { value: 'readiness.routes', gte: 1, lt: 3 },
+  { value: 'harm.outstanding', gte: 1 },
+  { protagonist: 'nell' },
+  { protagonist: 'amos' },
+  { date: { from: '1903-09-01' } },
+  { date: { before: '1904-01-01' } },
+  { date: { from: '1903-06-01', before: '1903-08-01' } },
+  { not: { any: [{ fact: 'bea.died' }, { mission: 'C2_05', is: 'active' }] } },
+  { mission: 'A_ROSA_2', is: 'expired' },
+  { mission: 'C1_04', in: ['available', 'locked'] },
+  { all: [{ mission: 'C1_01', is: 'active' }, { flag: 'c1_01.approach', eq: 'switchback' }] }
+];
+manual.forEach((k, i) => add(`manual ${i + 1}`, k));
+
+const evalAll = w => conditions.map(x => (R.evalCond(c, w.state(), x.cond) ? '1' : '0')).join('');
+
+function missionViews(w) {
+  const s = w.state();
+  const out = {};
+  for (const m of c.missionList) {
+    const outcomes = {};
+    for (const [id, def] of c.flags) if (def.source === m.id && s.flags.has(id)) outcomes[id] = s.flags.get(id);
+    out[m.id] = { status: w.status(m.id), stage: s.active === m.id ? s.stage : null, outcomes };
+  }
+  return out;
+}
+
+const profiles = {};
+for (const [name, profile] of Object.entries(PROFILES)) {
+  const steps = [];
+  const before = {};
+  for (const id of playOrder(c)) {
+    before[id] = w => {
+      steps.push({ before: id, results: evalAll(w) });
+      if (profile.before && profile.before[id]) profile.before[id](w);
+    };
+  }
+  const w = runCampaign(c, { ...profile, before });
+  profiles[name] = { steps, final: evalAll(w), missions: missionViews(w) };
+}
+
+// Inside a mission: after P02, start C1_01, arrive, choose the approach and reach its checkpoint stage.
+const inside = runCampaign(c, { stopAfter: 'P02' });
+inside.startMission('C1_01');
+inside.enterZone('valley');
+inside.chooseApproach('switchback');
+for (const st of c.missions.get('C1_01').stages) { inside.reachStage(st.id); if (st.checkpoint) break; }
+
+const fixture = {
+  description: 'Generated by Source/TNWKStory/Private/WorldState/Tests/make-condition-fixture.js from world-state/src. Never edit by hand.',
+  contentVersion: c.version,
+  conditions,
+  profiles,
+  insideC1_01: { results: evalAll(inside), missions: missionViews(inside) }
+};
+const out = path.join(__dirname, 'condition-golden.json');
+fs.writeFileSync(out, `${JSON.stringify(fixture, null, 1)}\n`);
+console.log(`wrote ${path.relative(process.cwd(), out)}: content ${c.version}, ${conditions.length} conditions, ${Object.keys(profiles).length} profiles, ${Math.round(fs.statSync(out).size / 1024)} KB`);

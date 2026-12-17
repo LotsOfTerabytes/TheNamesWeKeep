@@ -39,7 +39,7 @@ public:
     TSoftObjectPtr<ULevelSequence> Sequence;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scene|Cast")
-    TArray<FTNWKSceneCastSlot> Cast;
+    TArray<FTNWKSceneCastSlot> CastSlots;
 
     /** Outcome and flag keys the scene reads (snapshot); for example `c1_02.wagon_lent`, `c6_05.visit_tone`. */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scene|Story")

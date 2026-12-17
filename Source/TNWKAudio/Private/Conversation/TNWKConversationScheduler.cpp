@@ -8,7 +8,7 @@
 DEFINE_LOG_CATEGORY(LogTNWKDialogue);
 
 // US-AUD-03 budget: 0.25 ms of game thread, landing at 0.2 ms with four conversations and 16 participants.
-DECLARE_CYCLE_STAT(TEXT("Conversation director"), STAT_TNWKConversationDirector, STATGROUP_TNWKDialogue);
+DECLARE_CYCLE_STAT(TEXT("Conversation director"), STAT_TNWKConversationDirector, STATGROUP_TNWK);
 
 namespace TNWKConversationScheduler
 {
@@ -235,6 +235,79 @@ bool FTNWKConversationScheduler::IsLive(FTNWKConversationHandle Handle) const
     return ResolveSlot(Handle) != INDEX_NONE;
 }
 
+bool FTNWKConversationScheduler::SeekToLine(FTNWKConversationHandle Handle, FName LineId)
+{
+    const int32 SlotIndex = ResolveSlot(Handle);
+    if (SlotIndex == INDEX_NONE || LineId.IsNone())
+    {
+        return false;
+    }
+    FSlot& Slot = Slots[SlotIndex];
+    const FTNWKConversationDefinition& Definition = *Slot.Definition;
+    if (Slot.State == ETNWKConversationState::Ending || Slot.State == ETNWKConversationState::AwaitingChoice || Slot.bChoicePending)
+    {
+        return false;
+    }
+
+    // Walk the beat path forward from the current beat; a choice on the way refuses the seek.
+    int32 TargetBeat = INDEX_NONE;
+    int32 TargetLine = INDEX_NONE;
+    int32 LastPassedBeat = INDEX_NONE;
+    int32 Beat = Slot.CurrentBeat;
+    for (int32 Steps = 0; Steps <= Definition.Beats.Num() && Definition.Beats.IsValidIndex(Beat); ++Steps)
+    {
+        const FTNWKConversationBeat& Candidate = Definition.Beats[Beat];
+        // A current beat whose lines have all played is complete in all but name and is never replayed.
+        const bool bCurrentFinished = Beat == Slot.CurrentBeat && Steps == 0 && Slot.LineInBeat >= Candidate.Lines.Num();
+        const int32 LineIndex = bCurrentFinished ? INDEX_NONE : Candidate.Lines.IndexOfByKey(LineId);
+        if (LineIndex != INDEX_NONE)
+        {
+            TargetBeat = Beat;
+            TargetLine = LineIndex;
+            break;
+        }
+        if (Candidate.Choice.Options.Num() > 0 || Candidate.bEndsConversation)
+        {
+            return false;
+        }
+        LastPassedBeat = Beat;
+        Beat = Candidate.NextBeat != INDEX_NONE ? Candidate.NextBeat : Beat + 1;
+    }
+    if (TargetBeat == INDEX_NONE)
+    {
+        UE_LOG(LogTNWKDialogue, Warning, TEXT("%s: cannot seek to %s (not ahead on the beat path, or past a choice)."),
+            *Definition.ConversationId.ToString(), *LineId.ToString());
+        return false;
+    }
+
+    CutVoice(SlotIndex);
+    if (LastPassedBeat != INDEX_NONE)
+    {
+        Slot.LastCompletedBeat = LastPassedBeat;
+    }
+    Slot.PendingOptionLine = NAME_None;
+    GoToBeat(Slot, TargetBeat);
+    Slot.LineInBeat = TargetLine;
+    Slot.BeatEntryLine = TargetLine;
+    // The listener skipped what came before, so no bridge is owed for it.
+    Slot.bAnyLineStarted = false;
+    Slot.BridgeSpeaker = NAME_None;
+    if (Slot.ActiveSources != 0)
+    {
+        Slot.State = ETNWKConversationState::Interrupted;
+    }
+    else
+    {
+        Slot.State = ETNWKConversationState::Playing;
+        Slot.NextActionTime = Now;
+    }
+
+    UE_LOG(LogTNWKDialogue, Log, TEXT("Seek %s to %s (beat %d, line %d)"), *Definition.ConversationId.ToString(),
+        *LineId.ToString(), TargetBeat, TargetLine);
+    FlushIfIdle();
+    return true;
+}
+
 void FTNWKConversationScheduler::BeginThreat(FName ThreatId, TConstArrayView<FName> Participants)
 {
     FActiveThreat* Threat = Threats.FindByPredicate([ThreatId](const FActiveThreat& Item) { return Item.ThreatId == ThreatId; });
@@ -245,15 +318,32 @@ void FTNWKConversationScheduler::BeginThreat(FName ThreatId, TConstArrayView<FNa
     }
     Threat->Participants = TArray<FName>(Participants.GetData(), Participants.Num());
 
+    // Calling again with a new participant list updates the threat: newly covered conversations pause, and any
+    // no longer covered by any threat start their clear hold.
+    const int32 ThreatBit = TNWKInterruptBit(ETNWKInterruptSource::Threat);
     for (int32 SlotIndex = 0; SlotIndex < Slots.Num(); ++SlotIndex)
     {
         const FSlot& Slot = Slots[SlotIndex];
-        if (Slot.bInUse && CanThreatInterrupt(Slot) && AnyThreatAffects(Slot))
+        if (!Slot.bInUse)
+        {
+            continue;
+        }
+        const bool bAffected = AnyThreatAffects(Slot);
+        if (bAffected && CanThreatInterrupt(Slot))
         {
             InterruptSlot(SlotIndex, ETNWKInterruptSource::Threat);
         }
+        else if (!bAffected && (Slot.ActiveSources & ThreatBit) != 0)
+        {
+            ResumeSlot(SlotIndex, ETNWKInterruptSource::Threat);
+        }
     }
     FlushIfIdle();
+}
+
+bool FTNWKConversationScheduler::IsThreatActive(FName ThreatId) const
+{
+    return Threats.ContainsByPredicate([ThreatId](const FActiveThreat& Item) { return Item.ThreatId == ThreatId; });
 }
 
 void FTNWKConversationScheduler::EndThreat(FName ThreatId)
@@ -588,6 +678,7 @@ void FTNWKConversationScheduler::GoToBeat(FSlot& Slot, int32 BeatIndex)
     const FTNWKConversationDefinition& Definition = *Slot.Definition;
     Slot.CurrentBeat = Definition.Beats.IsValidIndex(BeatIndex) ? BeatIndex : Definition.Beats.Num();
     Slot.LineInBeat = 0;
+    Slot.BeatEntryLine = 0;
 
     if (Backend.IsValid() && Definition.Beats.IsValidIndex(Slot.CurrentBeat))
     {
@@ -838,9 +929,10 @@ void FTNWKConversationScheduler::EnterInterrupted(FSlot& Slot)
     Slot.State = ETNWKConversationState::Interrupted;
     // An unfinished beat replays from its first line after the bridge; a finished one is never replayed.
     const FTNWKConversationDefinition& Definition = *Slot.Definition;
+    // After a seek, "first line" means the seek line: the lines before it were never heard.
     if (Definition.Beats.IsValidIndex(Slot.CurrentBeat) && Slot.LineInBeat < Definition.Beats[Slot.CurrentBeat].Lines.Num())
     {
-        Slot.LineInBeat = 0;
+        Slot.LineInBeat = FMath::Min(Slot.BeatEntryLine, Slot.LineInBeat);
     }
 }
 
@@ -1201,6 +1293,37 @@ void FTNWKConversationScheduler::EmitLineStarted(int32 SlotIndex, const FTNWKLin
         Gaze.DelaySeconds = Slot.Random.FRandRange(Tuning.ListenerGazeDelayMinSeconds, Tuning.ListenerGazeDelayMaxSeconds);
         QueueEvent(EEventKind::Gaze, Gaze);
     }
+}
+
+void FTNWKConversationScheduler::CutVoice(int32 SlotIndex)
+{
+    FSlot& Slot = Slots[SlotIndex];
+    if (Slot.Voice == TNWKInvalidVoiceId)
+    {
+        return;
+    }
+    if (Backend.IsValid())
+    {
+        Backend->StopNow(Slot.Voice, Tuning.StopFadeSeconds);
+    }
+    if (Slot.bVoiceStarted)
+    {
+        FTNWKLineEvent Event;
+        Event.Handle = MakeHandle(SlotIndex);
+        Event.ConversationId = Slot.Definition->ConversationId;
+        Event.LineId = Slot.VoiceLineId;
+        Event.Speaker = Slot.VoiceSpeaker;
+        Event.Kind = Slot.VoiceKind;
+        Event.BeatIndex = Slot.CurrentBeat;
+        Event.EndReason = ETNWKLineEndReason::Stopped;
+        Event.EndPositionSeconds = static_cast<float>(Now - Slot.VoiceStartTime);
+        QueueEvent(EEventKind::LineEnded, Event);
+    }
+    // Detach: the backend's later finish callback finds no slot for this voice and is ignored.
+    Slot.Voice = TNWKInvalidVoiceId;
+    Slot.VoiceLineId = NAME_None;
+    Slot.VoiceSpeaker = NAME_None;
+    Slot.bVoiceStarted = false;
 }
 
 void FTNWKConversationScheduler::FillProgress(int32 SlotIndex, FTNWKConversationProgress& OutProgress) const

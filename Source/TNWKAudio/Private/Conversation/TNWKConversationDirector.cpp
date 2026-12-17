@@ -43,9 +43,11 @@ void UTNWKConversationDirector::Deinitialize()
         Scheduler->SetBackend(nullptr);
         Scheduler.Reset();
     }
+    DatabaseLines.Reset();
     Backend.Reset();
     DefinitionCache.Reset();
     Participants.Reset();
+    CastRoleAliases.Reset();
     Super::Deinitialize();
 }
 
@@ -152,6 +154,51 @@ void UTNWKConversationDirector::EndThreat(FName ThreatId)
     }
 }
 
+bool UTNWKConversationDirector::SeekToLine(FTNWKConversationHandle Handle, FName LineId)
+{
+    return Scheduler.IsValid() && Scheduler->SeekToLine(Handle, LineId);
+}
+
+bool UTNWKConversationDirector::IsThreatActive(FName ThreatId) const
+{
+    return Scheduler.IsValid() && Scheduler->IsThreatActive(ThreatId);
+}
+
+UTNWKConversationDirector* UTNWKConversationDirector::Get(const UObject* WorldContextObject)
+{
+    UWorld* World = (WorldContextObject != nullptr && GEngine != nullptr)
+        ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull)
+        : nullptr;
+    return World != nullptr ? World->GetSubsystem<UTNWKConversationDirector>() : nullptr;
+}
+
+void UTNWKConversationDirector::SetCastRoleAlias(FName Role, FName Participant)
+{
+    if (Role.IsNone())
+    {
+        return;
+    }
+    if (Participant.IsNone())
+    {
+        CastRoleAliases.Remove(Role);
+    }
+    else
+    {
+        CastRoleAliases.Add(Role, Participant);
+    }
+}
+
+FName UTNWKConversationDirector::ResolveCastRole(FName Role) const
+{
+    const FName* Alias = CastRoleAliases.Find(Role);
+    return Alias != nullptr ? *Alias : Role;
+}
+
+void UTNWKConversationDirector::RegisterCastMember(FName Role, AActor* Actor)
+{
+    RegisterParticipant(ResolveCastRole(Role), Actor);
+}
+
 void UTNWKConversationDirector::SetAuthoredGaze(FName Participant, FName LookAt)
 {
     if (Scheduler.IsValid())
@@ -221,6 +268,18 @@ void UTNWKConversationDirector::SetLineSource(const ITNWKLineSource* InLineSourc
     {
         Scheduler->SetLineSource(InLineSource != nullptr ? InLineSource : &LineTable);
     }
+}
+
+void UTNWKConversationDirector::SetLineDatabase(const UTNWKLineDatabase* Database, const ITNWKLineStoryView* Story)
+{
+    if (Database == nullptr)
+    {
+        SetLineSource(nullptr);
+        DatabaseLines.Reset();
+        return;
+    }
+    DatabaseLines = MakeUnique<FTNWKLineDatabaseLineSource>(Database, Story);
+    SetLineSource(DatabaseLines.Get());
 }
 
 void UTNWKConversationDirector::SetConditionEvaluator(const ITNWKLineConditionEvaluator* InEvaluator)

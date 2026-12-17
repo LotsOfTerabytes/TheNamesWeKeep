@@ -20,7 +20,9 @@ enum class ETNWKCoverFace : uint8
     /** Old Standard TT Italic. */
     PrintItalic,
     /** Newsreader. */
-    Text
+    Text,
+    /** Newsreader Italic: captions (proposed DESIGN.md addition, US-UI-02). */
+    TextItalic
 };
 
 /**

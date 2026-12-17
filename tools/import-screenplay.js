@@ -7,7 +7,8 @@
 //   ### <MISSION> <Title>                     a scene, one per required mission
 //   **SPEAKER:** text                         a spoken line
 //   > **Choice: prompt** / > - **Option.** …  a player choice; spoken options become lines tagged with the option
-//   > **Variant, condition:** **A:** … **B:** …  lines that depend on earlier play
+//   > **Variant, condition:** **A:** … **B:** …  lines that depend on earlier play; the phrase must have an entry in
+//                                             tools/dialogue-conditions.json, written to the line as conditionJson
 //   *(fixed line)*                            quoted from the bible; locked
 //   *(beat)*, *(to Amos)*                     performance directions, kept out of the subtitle
 //   {pm}                                      a forced phrase mark
@@ -23,6 +24,29 @@ const people = JSON.parse(fs.readFileSync(path.join(root, 'world-state/data/worl
 const known = new Set(people.map(p => p.id));
 const problems = [];
 
+// Variant phrases to world-state conditions (tools/dialogue-conditions.json), checked against the content.
+const { loadContent, checkCondition } = require(path.join(root, 'world-state/src/content.js'));
+const BAND_NAMES = ['low', 'mid', 'high'];
+const variantConditions = new Map(Object.entries(
+  JSON.parse(fs.readFileSync(path.join(root, 'tools/dialogue-conditions.json'), 'utf8')).conditions
+).map(([k, v]) => [k.toLowerCase(), v]));
+{
+  const { content, errors } = loadContent();
+  if (!content) { console.error('import-screenplay: world-state content does not load:\n  ' + errors.join('\n  ')); process.exit(1); }
+  const walk = (k, where) => {
+    if (!k || typeof k !== 'object') return;
+    for (const x of k.all || []) walk(x, where);
+    for (const x of k.any || []) walk(x, where);
+    if (k.not) walk(k.not, where);
+    if ('band' in k) for (const b of [k.is, k.atLeast]) if (b !== undefined && !BAND_NAMES.includes(b)) problems.push(`${where}: band '${b}' is not low, mid or high`);
+  };
+  for (const [phrase, cond] of variantConditions) {
+    checkCondition(content, cond, `dialogue-conditions "${phrase}"`, problems);
+    walk(cond, `dialogue-conditions "${phrase}"`);
+  }
+}
+const usedPhrases = new Set();
+
 const SUBTITLE_MAX = 84;          // two lines of 42 characters (US-AUD-02)
 const SPEECH = /\*\*([A-Z][A-Z .'-]*?):\*\*\s*/g;
 const speakerId = name => {
@@ -32,14 +56,24 @@ const speakerId = name => {
 };
 const directions = s => [...s.matchAll(/\*\(([^)]*)\)\*/g)].map(m => m[1]).filter(d => d !== 'fixed line');
 const subtitleOf = s => s.replace(/\*\([^)]*\)\*/g, '').replace(/\{pm\}/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
-const phraseMarks = s => {
+// Phrase marks are character offsets into the finished subtitle. Forced {pm} marks are
+// kept as a sentinel through the same clean-up the subtitle gets, so offsets line up.
+const PM = '\u0001';
+const phraseMarks = raw => {
+  const kept = raw.replace(/\*\([^)]*\)\*/g, '').replace(/\*\*/g, '')
+    .replace(/\s*\{pm\}\s*/g, m => (/\s/.test(m) ? PM + ' ' : PM))
+    .replace(/\s+/g, ' ').trim();
   const marks = [];
-  const re = /[.,;:?!—](?=\s|$)|\{pm\}/g;
-  let m; let removed = 0;
-  while ((m = re.exec(s))) {
-    if (m[0] === '{pm}') { marks.push(m.index - removed); removed += 4; } else marks.push(m.index + 1 - removed);
+  let out = '';
+  for (const ch of kept) {
+    if (ch === PM) { marks.push(out.trimEnd().length); continue; }
+    out += ch;
   }
-  return marks.filter((x, i, a) => a.indexOf(x) === i);
+  out = out.trim();
+  const re = /[.,;:?!—](?=\s|$)/g;
+  let m;
+  while ((m = re.exec(out))) marks.push(m.index + 1);
+  return { text: out, marks: [...new Set(marks)].sort((a, b) => a - b) };
 };
 
 const scenes = [];
@@ -59,9 +93,11 @@ const emitSegments = (text, base, lineNo) => {
     const speaker = speakerId(parts[i]);
     const sub = subtitleOf(raw);
     if (!sub) { problems.push(`line ${lineNo}: ${parts[i]} has no words`); continue; }
+    const pm = phraseMarks(raw);
+    if (pm.text !== sub) problems.push(`line ${lineNo}: phrase-mark text does not match the subtitle`);
     const rec = {
       id: nextId(scene.id, speaker), scene: scene.id, mission: scene.mission, speaker, speakerName: parts[i].trim(),
-      subtitle: sub, directions: directions(raw), fixed: /\*\(fixed line\)\*/.test(raw), phraseMarks: phraseMarks(subtitleOf(raw.replace(/\*\([^)]*\)\*/g, ''))),
+      subtitle: sub, directions: directions(raw), fixed: /\*\(fixed line\)\*/.test(raw), phraseMarks: pm.marks,
       source: lineNo, ...base
     };
     if (!known.has(speaker)) rec.unlistedSpeaker = true;
@@ -87,7 +123,15 @@ draft.split('\n').forEach((l, i) => {
     return;
   }
   const v = l.match(/^> \*\*Variant, (.+?):\*\*\s*(.*)$/);
-  if (v) { variants++; emitSegments(v[2], { kind: 'variant', condition: v[1] }, lineNo); choice = null; return; }
+  if (v) {
+    variants++;
+    const phrase = v[1].trim().toLowerCase();
+    const cond = variantConditions.get(phrase);
+    if (!cond) problems.push(`line ${lineNo}: variant "${v[1]}" has no entry in tools/dialogue-conditions.json`);
+    else usedPhrases.add(phrase);
+    emitSegments(v[2], { kind: 'variant', condition: v[1], ...(cond ? { conditionJson: JSON.stringify(cond) } : {}) }, lineNo);
+    choice = null; return;
+  }
   if (/^> /.test(l)) return; // notes
   if (/^\*\*[A-Z][A-Z .'-]*?:\*\*/.test(l)) { choice = null; emitSegments(l, { kind: 'line' }, lineNo); }
 });
@@ -95,6 +139,7 @@ draft.split('\n').forEach((l, i) => {
 for (const c of choices) if (c.options.length < 2 || c.options.length > 3) problems.push(`${c.scene}: choice "${c.prompt}" has ${c.options.length} options (2 or 3 allowed)`);
 const noTimer = new Set(['c2_05', 'c6_01', 'c6_05']);
 for (const c of choices) if (noTimer.has(c.scene) && /timer|timed/i.test(c.prompt)) problems.push(`${c.scene}: choices here never have a timer`);
+for (const phrase of variantConditions.keys()) if (!usedPhrases.has(phrase)) problems.push(`tools/dialogue-conditions.json: "${phrase}" is not used by any variant in the draft`);
 const ids = new Set();
 for (const r of lines) { if (ids.has(r.id)) problems.push(`duplicate id ${r.id}`); ids.add(r.id); }
 

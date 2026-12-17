@@ -13,5 +13,12 @@ public class TNWKAudio : ModuleRules
             "CoreUObject",
             "Engine"
         });
+        // US-AUD-02: the reference line loader reads Saved/Dialogue/lines.json.
+        // US-AUD-03: TNWKCore for the shared STATGROUP_TNWK (CodingStandard: modules may depend on TNWKCore).
+        PrivateDependencyModuleNames.AddRange(new[]
+        {
+            "Json",
+            "TNWKCore"
+        });
     }
 }

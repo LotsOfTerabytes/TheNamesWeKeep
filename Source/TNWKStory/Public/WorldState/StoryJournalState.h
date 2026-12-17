@@ -60,6 +60,18 @@ public:
 	virtual TArray<FString> WhyNotStart(FName MissionId) const override { return WorldPtr->WhyNotStart(MissionId); }
 	virtual TArray<FName> ExpiringArcs(FName BeforeMission) const override;
 	virtual TArray<FName> PendingAcks() const override { return WorldPtr->PendingAcks(); }
+	virtual void GetPlayedAcknowledgements(TArray<FStoryAcknowledgement>& Out) const override;
+	virtual bool IsAcknowledged(FName ConductId) const override;
+	virtual int32 BeatOrdinal(FName MissionId, EStoryBeatPhase Phase) const override;
+	virtual int32 BeatPositionOrdinal(FName Position) const override;
+	virtual int32 EndOrdinal() const override { return 2 * RequiredOrder.Num(); }
+	virtual bool BeatAtOrdinal(int32 Ordinal, FStoryBeat& Out) const override;
+	virtual FName BeatPositionName(int32 Ordinal) const override;
+	virtual bool GetMission(FName MissionId, FStoryMissionView& Out) const override;
+	virtual FStoryConditionHandle CompileCondition(const FString& ConditionJson, FString* OutError = nullptr) const override;
+	virtual FStoryConditionHandle CompileConditionTree(const FTNWKConditionTree& Tree, FString* OutError = nullptr) const override;
+	virtual bool EvaluateCondition(FStoryConditionHandle Handle) const override;
+	virtual bool EvaluateConditionTree(const FTNWKConditionTree& Tree) const override { return WorldPtr->Check(Tree); }
 	virtual FOnStoryDateChanged& OnDateChanged() override { return DateChanged; }
 	virtual FOnStoryOutcomeSet& OnOutcomeSet() override { return OutcomeSet; }
 	virtual FOnStoryBeatChanged& OnBeatChanged() override { return BeatChanged; }
@@ -80,4 +92,12 @@ private:
 	FOnStoryDateChanged DateChanged;
 	FOnStoryOutcomeSet OutcomeSet;
 	FOnStoryBeatChanged BeatChanged;
+
+	/** Required missions in bible order, and each one's index. */
+	TArray<FName> RequiredOrder;
+	TMap<FName, int32> RequiredIndex;
+
+	/** Compiled conditions. Content never changes under a state object, so handles outlive Replace. */
+	mutable TArray<FTNWKConditionTree> CompiledConditions;
+	mutable TMap<FString, int32> CompiledByText;
 };

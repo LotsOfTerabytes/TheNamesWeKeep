@@ -9,11 +9,11 @@ public class TNWKStory : ModuleRules
         {
             "Core",
             "CoreUObject",
-            "Engine"
+            "Engine",
+            "Json"
         });
         PrivateDependencyModuleNames.AddRange(new[]
         {
-            "Json",
             "Slate",
             "SlateCore"
         });

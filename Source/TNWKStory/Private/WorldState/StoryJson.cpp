@@ -11,13 +11,82 @@ namespace StoryJsonPrivate
 	using FJsonObjectPtr = TSharedPtr<FJsonObject>;
 	using FJsonValuePtr = TSharedPtr<FJsonValue>;
 
+	/** printf %.{P}e. FString::Printf needs a literal format, hence the table. */
+	static FString ScientificText(double D, int32 Precision)
+	{
+		switch (Precision)
+		{
+		case 0: return FString::Printf(TEXT("%.0e"), D);
+		case 1: return FString::Printf(TEXT("%.1e"), D);
+		case 2: return FString::Printf(TEXT("%.2e"), D);
+		case 3: return FString::Printf(TEXT("%.3e"), D);
+		case 4: return FString::Printf(TEXT("%.4e"), D);
+		case 5: return FString::Printf(TEXT("%.5e"), D);
+		case 6: return FString::Printf(TEXT("%.6e"), D);
+		case 7: return FString::Printf(TEXT("%.7e"), D);
+		case 8: return FString::Printf(TEXT("%.8e"), D);
+		case 9: return FString::Printf(TEXT("%.9e"), D);
+		case 10: return FString::Printf(TEXT("%.10e"), D);
+		case 11: return FString::Printf(TEXT("%.11e"), D);
+		case 12: return FString::Printf(TEXT("%.12e"), D);
+		case 13: return FString::Printf(TEXT("%.13e"), D);
+		case 14: return FString::Printf(TEXT("%.14e"), D);
+		case 15: return FString::Printf(TEXT("%.15e"), D);
+		default: return FString::Printf(TEXT("%.16e"), D);
+		}
+	}
+
+	/** Lays out "-d.ddde+XX" as ECMAScript Number::toString does (ECMA-262, Number::toString step 5 onwards). */
+	static FString JsLayout(const FString& Sci)
+	{
+		int32 EPos = INDEX_NONE;
+		if (!Sci.FindChar(TEXT('e'), EPos))
+		{
+			return Sci;
+		}
+		FString Mantissa = Sci.Left(EPos);
+		const int32 Exponent = FCString::Atoi(*Sci.Mid(EPos + 1));
+		const bool bNegative = Mantissa.StartsWith(TEXT("-"));
+		if (bNegative)
+		{
+			Mantissa.RightChopInline(1);
+		}
+		FString Digits = Mantissa.Replace(TEXT("."), TEXT(""));
+		while (Digits.Len() > 1 && Digits.EndsWith(TEXT("0")))
+		{
+			Digits.LeftChopInline(1);
+		}
+		const int32 K = Digits.Len();
+		const int32 N = Exponent + 1;
+		FString Out;
+		if (K <= N && N <= 21)
+		{
+			Out = Digits + FString::ChrN(N - K, TEXT('0'));
+		}
+		else if (0 < N && N <= 21)
+		{
+			Out = Digits.Left(N) + TEXT(".") + Digits.Mid(N);
+		}
+		else if (-6 < N && N <= 0)
+		{
+			Out = TEXT("0.") + FString::ChrN(-N, TEXT('0')) + Digits;
+		}
+		else
+		{
+			const int32 E = N - 1;
+			Out = Digits.Left(1) + (K > 1 ? TEXT(".") + Digits.Mid(1) : FString())
+				+ TEXT("e") + (E >= 0 ? TEXT("+") : TEXT("-")) + FString::FromInt(FMath::Abs(E));
+		}
+		return bNegative ? TEXT("-") + Out : Out;
+	}
+
 	static FString NumberText(double D)
 	{
 		if (!FMath::IsFinite(D))
 		{
 			return TEXT("null"); // JSON.stringify(NaN) is null
 		}
-		if (D == FMath::RoundToDouble(D) && FMath::Abs(D) < 1.0e21)
+		if (D == FMath::RoundToDouble(D) && FMath::Abs(D) < 9007199254740992.0) // exact integers; larger ones use the shortest digits below
 		{
 			if (D == 0.0)
 			{
@@ -25,9 +94,19 @@ namespace StoryJsonPrivate
 			}
 			return FString::Printf(TEXT("%.0f"), D);
 		}
-		// World-state amounts are whole numbers by validation, so fractions never reach a journal. This is
-		// readable but not guaranteed to match JS's shortest round-trip text.
-		return FString::SanitizeFloat(D);
+		// JS Number.prototype.toString: the shortest digits that read back to the same double, then the
+		// ECMAScript layout rules. Save positions, wetness and similar physical values are fractional, and the
+		// save checksum covers their text, so this must match Node exactly.
+		FString Sci;
+		for (int32 Precision = 0; Precision <= 16; ++Precision)
+		{
+			Sci = ScientificText(D, Precision);
+			if (FCString::Atod(*Sci) == D)
+			{
+				break;
+			}
+		}
+		return JsLayout(Sci);
 	}
 
 	static void Write(const FJsonValuePtr& V, FString& Out);
@@ -179,6 +258,67 @@ FString FStoryJson::QuoteString(const FString& In)
 	}
 	Out += TEXT("\"");
 	return Out;
+}
+
+namespace StoryJsonPrivate
+{
+	static void WritePretty(const FJsonValuePtr& V, int32 Indent, FString& Out)
+	{
+		if (V.IsValid() && V->Type == EJson::Object && V->AsObject().IsValid())
+		{
+			const TMap<FString, FJsonValuePtr>& Values = V->AsObject()->Values;
+			if (Values.Num() == 0)
+			{
+				Out += TEXT("{}");
+				return;
+			}
+			Out += TEXT("{\n");
+			int32 I = 0;
+			for (const TPair<FString, FJsonValuePtr>& KV : Values)
+			{
+				Out += FString::ChrN(Indent + 2, TEXT(' '));
+				Out += FStoryJson::QuoteString(KV.Key);
+				Out += TEXT(": ");
+				WritePretty(KV.Value, Indent + 2, Out);
+				Out += (++I < Values.Num()) ? TEXT(",\n") : TEXT("\n");
+			}
+			Out += FString::ChrN(Indent, TEXT(' '));
+			Out += TEXT("}");
+			return;
+		}
+		if (V.IsValid() && V->Type == EJson::Array)
+		{
+			const TArray<FJsonValuePtr>& Items = V->AsArray();
+			if (Items.Num() == 0)
+			{
+				Out += TEXT("[]");
+				return;
+			}
+			Out += TEXT("[\n");
+			for (int32 I = 0; I < Items.Num(); ++I)
+			{
+				Out += FString::ChrN(Indent + 2, TEXT(' '));
+				WritePretty(Items[I], Indent + 2, Out);
+				Out += (I + 1 < Items.Num()) ? TEXT(",\n") : TEXT("\n");
+			}
+			Out += FString::ChrN(Indent, TEXT(' '));
+			Out += TEXT("]");
+			return;
+		}
+		Write(V, Out); // scalars print the same either way
+	}
+}
+
+FString FStoryJson::Pretty(const TSharedPtr<FJsonValue>& Value)
+{
+	FString Out;
+	StoryJsonPrivate::WritePretty(Value, 0, Out);
+	return Out;
+}
+
+FString FStoryJson::JsNumber(double Value)
+{
+	return StoryJsonPrivate::NumberText(Value);
 }
 
 FString FStoryJson::Canonical(const TSharedPtr<FJsonValue>& Value)
@@ -469,8 +609,14 @@ bool FStoryJson::JournalFromSaveText(const FString& SaveText, const TMap<FName, 
 	{
 		OutEvents[I].Seq = I + 1;
 	}
+	ApplyAliases(OutEvents, MissionAliases, FlagAliases, OutWarnings);
+	return true;
+}
+
+void FStoryJson::ApplyAliases(TArray<FStoryEvent>& Events, const TMap<FName, FName>& MissionAliases, const TMap<FName, FName>& FlagAliases, TArray<FString>& OutWarnings)
+{
 	// save.js:applyAliases: data.mission, data.source and data.flag.
-	for (FStoryEvent& E : OutEvents)
+	for (FStoryEvent& E : Events)
 	{
 		FName* MissionField = E.Type == EStoryEventType::ConductRecorded ? &E.Conduct.Mission : &E.Mission;
 		for (FName* Field : { MissionField, &E.Source })
@@ -487,5 +633,4 @@ bool FStoryJson::JournalFromSaveText(const FString& SaveText, const TMap<FName, 
 			E.Flag = *To;
 		}
 	}
-	return true;
 }

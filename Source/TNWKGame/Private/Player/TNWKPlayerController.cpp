@@ -81,6 +81,7 @@ void ATNWKPlayerController::ReleaseControlToScene()
     if (ATNWKPlayerCharacter* Character = GetPlayerCharacter())
     {
         Character->SetAiming(false);
+        Character->ReleaseAllVerbs();
         Character->StopLocomotion();
     }
 }
@@ -136,22 +137,8 @@ void ATNWKPlayerController::PlayerTick(float DeltaTime)
     Camera->AddLookInput(Frame);
     SetControlRotation(Camera->GetCameraFacing());
 
-    if (Frame.bPrimaryPressed)
-    {
-        Character->RequestVerb(ETNWKVerbRole::Primary);
-    }
-    if (Frame.bBackPressed)
-    {
-        Character->RequestVerb(ETNWKVerbRole::Back);
-    }
-    if (Frame.bAdjustPressed)
-    {
-        Character->RequestVerb(ETNWKVerbRole::Adjust);
-    }
-    if (Frame.bMountPressed)
-    {
-        Character->RequestVerb(ETNWKVerbRole::Mount);
-    }
+    // Presses and releases go to the focused interactable's verbs (US-ANI-02), then to mounts and the broadcast.
+    Character->UpdateVerbButtons(Frame);
 
     Character->ApplyInputFrame(Frame, static_cast<float>(Camera->GetCameraFacing().Yaw));
 }

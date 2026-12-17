@@ -91,8 +91,8 @@ struct TNWKCINEMATICS_API FTNWKLineGateTracker
     /** The conversation director reported a line done. Lines may finish before their gate is reached. */
     void MarkLineFinished(FName ConversationId, FName LineId);
 
-    /** Pass every gate up to and including Seconds without waiting (used by skip). */
-    void PassGatesUpTo(double Seconds);
+    /** Pass every gate strictly before Seconds without waiting (skip). A gate at a choice's start still holds. */
+    void PassGatesBefore(double Seconds);
 
     /** The first unpassed gate at or before Seconds whose line is not finished, or nullptr if the timeline may run. */
     const FTNWKSceneLineGate* FindBlockingGate(double Seconds);

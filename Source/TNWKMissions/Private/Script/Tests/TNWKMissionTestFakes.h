@@ -31,7 +31,13 @@ namespace TNWKMissionTests
 		TMap<FName, FTNWKMissionRecordView> Records;
 		/** Arcs that expire when the keyed mission starts. */
 		TMap<FName, TArray<FTNWKExpiringArcView>> ArcsBefore;
-		TSet<FName> TrueConditions;
+		/** Condition JSON that currently holds, and JSON that fails to compile. */
+		TSet<FString> TrueConditions;
+		TSet<FString> BadConditions;
+		/** Every compiled condition, by ID; and how many compile calls were made. */
+		mutable TArray<FString> Compiled;
+		mutable int32 CompileCalls = 0;
+		mutable int32 EvaluateCalls = 0;
 		TArray<FFakeEvent> Journal;
 		TArray<FString> Calls;
 		TArray<FName> FailReasons;
@@ -266,14 +272,41 @@ namespace TNWKMissionTests
 			return true;
 		}
 
-		virtual bool GetChoiceValue(FName Flag, FTNWKChoiceValue& OutValue) const override
+		virtual bool GetMissionState(FName MissionId, FTNWKMissionStateView& OutState) const override
 		{
-			const FFakeEvent* E = FindFlag(Flag);
-			if (E == nullptr)
+			if (!Records.Contains(MissionId))
 			{
 				return false;
 			}
-			OutValue = E->Value;
+			OutState = FTNWKMissionStateView();
+			OutState.Mission = MissionId;
+			const FName Running = Active();
+			if (IsComplete(MissionId))
+			{
+				OutState.Status = ETNWKMissionStatus::Complete;
+			}
+			else if (Running == MissionId)
+			{
+				OutState.Status = ETNWKMissionStatus::Active;
+				for (const FFakeEvent& E : Journal)
+				{
+					if (E.Type == TEXT("StageReached") && E.Mission == MissionId)
+					{
+						OutState.Stage = E.Stage;
+					}
+				}
+			}
+			else
+			{
+				OutState.Status = ETNWKMissionStatus::Available;
+			}
+			for (const FFakeEvent& E : Journal)
+			{
+				if (E.Type == TEXT("ChoiceMade") && E.Mission == MissionId)
+				{
+					OutState.Outcomes.Emplace(E.Flag, E.Value);
+				}
+			}
 			return true;
 		}
 
@@ -322,9 +355,27 @@ namespace TNWKMissionTests
 			return Out;
 		}
 
-		virtual bool EvaluateCondition(FName ConditionKey) const override
+		virtual FTNWKConditionId CompileCondition(const FString& ConditionJson, FString* OutError) const override
 		{
-			return TrueConditions.Contains(ConditionKey);
+			++CompileCalls;
+			FTNWKConditionId Id;
+			if (ConditionJson.IsEmpty() || BadConditions.Contains(ConditionJson))
+			{
+				if (OutError != nullptr)
+				{
+					*OutError = FString::Printf(TEXT("unknown name in %s"), *ConditionJson);
+				}
+				return Id;
+			}
+			// The same text compiles to the same handle, as IStoryState promises.
+			Id.Index = Compiled.AddUnique(ConditionJson);
+			return Id;
+		}
+
+		virtual bool EvaluateCondition(FTNWKConditionId Condition) const override
+		{
+			++EvaluateCalls;
+			return Condition.IsValid() && Compiled.IsValidIndex(Condition.Index) && TrueConditions.Contains(Compiled[Condition.Index]);
 		}
 
 	private:

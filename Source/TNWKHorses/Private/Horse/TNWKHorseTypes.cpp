@@ -1,6 +1,4 @@
 #include "Horse/TNWKHorseTypes.h"
-#include "Horse/TNWKHorseIdentity.h"
-#include "Horse/TNWKHorseGaitSet.h"
 #include "TNWKHorseLog.h"
 
 DEFINE_LOG_CATEGORY(LogTNWKHorses);
@@ -105,40 +103,4 @@ bool TNWKHorseIds::IsValidHorseId(FName HorseId)
         }
     }
     return true;
-}
-
-// --- Identity asset ---
-
-const FPrimaryAssetType UTNWKHorseIdentity::AssetType(TEXT("TNWKHorseIdentity"));
-
-FTNWKHorseRecord UTNWKHorseIdentity::MakeInitialRecord() const
-{
-    FTNWKHorseRecord Record;
-    Record.HorseId = HorseId;
-    Record.OwnerId = OwnerId;
-    Record.NameKey = NameKey;
-    Record.Kind = Kind;
-    Record.Coat = Coat;
-    Record.Markings = Markings;
-    for (const FTNWKTackPiece& Piece : StartingTack)
-    {
-        Record.SetTackPiece(Piece);
-    }
-    Record.Condition.Bond = StartingBond;
-    Record.Condition.Health = 1.0f;
-    Record.Condition.Stamina = 1.0f;
-    Record.Condition.Clamp(GetBondFloor());
-    return Record;
-}
-
-FPrimaryAssetId UTNWKHorseIdentity::GetPrimaryAssetId() const
-{
-    return FPrimaryAssetId(AssetType, HorseId.IsNone() ? GetFName() : HorseId);
-}
-
-// --- Gait set asset ---
-
-FPrimaryAssetId UTNWKHorseGaitSet::GetPrimaryAssetId() const
-{
-    return FPrimaryAssetId(FPrimaryAssetType(TEXT("TNWKHorseGaitSet")), GetFName());
 }

@@ -37,6 +37,7 @@ FSlateFontInfo FTNWKCoverVisuals::Font(ETNWKCoverFace Face, float ReferencePx, T
     case ETNWKCoverFace::Display:     Object = DisplayFontObject; Typeface = DisplayTypeface; break;
     case ETNWKCoverFace::Print:       Object = PrintFontObject; Typeface = PrintTypeface; break;
     case ETNWKCoverFace::PrintItalic: Object = PrintFontObject; Typeface = PrintItalicTypeface; bItalicFallback = true; break;
+    case ETNWKCoverFace::TextItalic:  Object = TextFontObject; Typeface = FName(TEXT("Italic")); bItalicFallback = true; break;
     default:                          Object = TextFontObject; Typeface = TextTypeface; break;
     }
 

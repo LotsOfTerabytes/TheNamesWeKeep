@@ -85,7 +85,7 @@ struct TNWKHORSES_API FTNWKGaitSettings
     FTNWKRiderPostureTarget RiderPosture;
 
     /** The proposed default for a gait (walk 1.7, trot 3.5, canter 6.0, gallop 13 m/s). */
-    static FTNWKGaitSettings MakeDefault(ETNWKHorseGait Gait);
+    static FTNWKGaitSettings MakeDefault(ETNWKHorseGait InGait);
 };
 
 /** The whole gait table plus transition rules. */

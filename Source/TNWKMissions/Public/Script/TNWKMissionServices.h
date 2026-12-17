@@ -46,13 +46,19 @@ public:
 	virtual ~ITNWKMissionStoryReader() = default;
 
 	virtual bool GetMissionRecord(FName MissionId, FTNWKMissionRecordView& OutRecord) const = 0;
-	virtual bool GetChoiceValue(FName Flag, FTNWKChoiceValue& OutValue) const = 0;
+	/** IStoryState::GetMission: status, running stage and recorded outcomes. False for an unknown mission. */
+	virtual bool GetMissionState(FName MissionId, FTNWKMissionStateView& OutState) const = 0;
 	/** world.js whyNotStart: empty when the mission may start. */
 	virtual TArray<FString> WhyNotStart(FName MissionId) const = 0;
 	/** world.js expiringArcs(beforeMission). */
 	virtual TArray<FTNWKExpiringArcView> GetExpiringArcs(FName BeforeMission) const = 0;
-	/** An IStoryState condition (rules.js evalCond), referenced by key in script data. */
-	virtual bool EvaluateCondition(FName ConditionKey) const = 0;
+	/**
+	 * IStoryState::CompileCondition: a world-state condition in its JSON form, checked against the content.
+	 * Invalid on any problem, with the reasons. Compile once (at script registration or first use).
+	 */
+	virtual FTNWKConditionId CompileCondition(const FString& ConditionJson, FString* OutError = nullptr) const = 0;
+	/** rules.js evalCond against the current state. An invalid ID is false. */
+	virtual bool EvaluateCondition(FTNWKConditionId Condition) const = 0;
 };
 
 /**

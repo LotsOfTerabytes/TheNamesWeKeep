@@ -54,7 +54,7 @@ public:
 
     /** Close framing for small hand work (the interactable's CloseView block). */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Focus")
-    FTNWKCloseViewFraming CloseView;
+    FTNWKCameraCloseFraming CloseView;
 
     UFUNCTION(BlueprintCallable, Category = "TNWK|Focus")
     void SetFocusEnabled(bool bEnabled) { bFocusEnabled = bEnabled; }

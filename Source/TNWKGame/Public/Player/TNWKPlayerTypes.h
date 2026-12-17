@@ -87,7 +87,7 @@ struct TNWKGAME_API FTNWKCameraView
  * Until US-ANI-02 and US-ANI-08 land, focus targets carry this struct directly.
  */
 USTRUCT(BlueprintType)
-struct TNWKGAME_API FTNWKCloseViewFraming
+struct TNWKGAME_API FTNWKCameraCloseFraming
 {
     GENERATED_BODY()
 
@@ -198,10 +198,19 @@ struct TNWKGAME_API FTNWKPlayerInputFrame
     bool bBackPressed = false;
 
     UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bBackDown = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bAdjustPressed = false;
 
     UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bAdjustDown = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bMountPressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bMountDown = false;
 
     bool HasLookInput() const
     {

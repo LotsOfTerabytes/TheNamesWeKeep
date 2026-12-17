@@ -26,13 +26,32 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 - **US-NAR-01 is ready for its reviewed foundations**, with no implementation started, on `us-nar-01-story-state`. Technical and QA reviews require a named export-only fixture and Node regression: careless through C4_03, a test-only $25 supplies expense through the existing fund API, then start C4_04 and enter Mercy. Compare with P01 After; preserve the 216 canonical snapshots and game content. Export all 30 current objects and demonstrate capacity for at least 60. Packaged parity, event ordering, Shipping exclusion, stale-export checks and performance evidence remain required.
 - **US-WLD-01 is ready for its reviewed foundations**, with no implementation started, on `us-wld-01-streaming`. High's 1.0× streaming range is tested through a Development-only profile while Iris Xe retains Laptop rendering. HLOD lands at 0.21 GB against the 0.25 GB criterion ceiling. Efficiency-core placement remains gated on the engine-platform contract and a WPR trace of actual loading/decompression execution; no affinity claim or 90% criterion is accepted yet.
 
+## M0 implementation checkpoint 12 December 2026
+
+- **US-ENG-03 remains in progress** on `us-eng-03-pacing`. The packaged D3D12 SM5 bootstrap diagnostic converted 17 bound PSOs against the same cook's stable keys. A subsequent packaged 3 km valley recording parsed 40 bound PSOs. The active-display pacing adapter and preset benchmark integration compile, with a packaged smoke confirming sync interval 2 and the 30 fps cap on the reference panel. Route coverage, shader preparation, presented cadence, thermal qualification and all QA sign-offs remain open.
+- **US-TLS-02 remains in progress** on `us-tls-02-pipeline`. BuildGraph list validation, 45 portable tests and the combined-source `PsoSeedGate` and `PsoSeedPackage` run passed. `psoseed-integration-20261212-d` produced a distinct Mercy Valley recording seed with verified registry and 10,389 SM5 shader keys. The same run correctly blocked `WorldStreamingChecks` without a normal package manifest. Packaged qualification remains open. See the [M0 handoff](../HANDOFF.md).
+- The next checkpoint verified unattended capture of both valley routes and rebuilding 40 unique stable PSOs from the same seed in US-TLS-02. All 54 tools tests passed. In US-ENG-03, the shader preparation coordinator built and passed its lifecycle test. Native cache observation and startup integration remain open. No QA acceptance state changed.
+- The Development shader observer verified the real 40-entry bundled cache lifecycle on the game thread in a diagnostic package. Default bootstrap, disabled-cache and recorder regressions passed. US-TLS-02 also verified the explicit Windows UFS cache path and now checks the normal Package manifest against it. All 55 tools tests passed. Early observation is proven in the diagnostic configuration. Normal startup integration, complete route coverage and laptop qualification remain open.
+- The US-ENG-03 preparation bridge verified a real 40-entry packaged cache and live referenced shaders, reported Ready after the game-thread drain, and rejected the wrong digest. Both packaged lifecycle and observer tests passed in each case. This remains a Development diagnostic and supplies no criterion sign-off. Normal startup integration is still open.
+- US-ENG-03 now has a packaged `FT_PacingStress` fixture. A 30-second Laptop smoke at 1920×1080 exercised all three GPU workloads and saved 900 samples. See `Saved/M0/US-ENG-03-pacing-stress-smoke-default.log` and its CSV. Warmed workload calibration, presented cadence and QA sign-off remain open.
+- US-REN-03 saved `MPC_World` and the unshadowed sun-bounce component on `us-ren-03-laptop-gi`. Four packaged D3D12 SM5 diagnostics passed, including the ten-parameter asset contract and the fill lifecycle. See `Saved/M0/US-REN-03-mpc-and-fill-tests.log`. Benchmark integration and QA acceptance remain open.
+- US-REN-03 packaged `FT_MercyFixedSun` and verified fill on and off from the same fixed sun. The Iris Xe GPU profile shows screen-space AO and distance-field lighting with actual object and global cone traces. Four packaged lighting tests passed. See the `US-REN-03-fixed-sun-final-*` logs and captures under `Saved/M0/`. Full benchmark integration and warmed qualification are pending.
+- US-REN-03 verified three cascades on Laptop, two on Lowest and actual distance-field shadows in the packaged Mercy fixture. The stock cache reused the fixed sun's far cascade and redrew it with the sun moving after 0.377° of yaw. See `Saved/M0/US-REN-03-cascade-*.log`. Far-cascade invalidation design, warmed budget evidence and QA acceptance remain open.
+
+- US-QA-01 started on `us-qa-01-laptop-performance` after bounded technical and QA review. The offline PresentMon analyzer passed nine regression tests and validated both supported exports with a public Intel trace replayed by the installed binary. The current packaged demo capture preflight returned ETW access denied. Nightly and reference-laptop acceptance remain open. See the [handoff](../HANDOFF.md).
+- US-QA-01 linked pacing analysis to native Unreal stress markers and checks the full phase sequence. Three new regressions passed. The archived three-phase log joined successfully with synthetic presentation rows and stayed diagnostic. Live capture, warmed qualification and QA acceptance remain open.
+
+- US-NAR-01 passed a packaged Mercy event sweep over 42 story states in both directions. The test verifies same-frame callbacks, final-state visibility and exact events for each transition. Parity, yard fixture and preview regression also passed. See `Saved/M0/US-NAR-01-event-sweep-tests.log`. This Development run leaves Shipping inspection, warmed budgets and QA acceptance open.
+- US-NAR-01 now compiles the developer yard controls out of Shipping. The Shipping bootstrap launched and passed the linked-symbol and staged-content audit with no findings. See `Saved/M0/US-NAR-01-shipping-symbol-audit.json`. Shipping console verification, CI wiring and warmed budgets remain open.
+- US-NAR-01 added the packaged story query and load diagnostic. It restored the Development picker after a generated-constructor regression and passed all five tests with LF and CRLF snapshots. On the short Iris Xe run, read and decode took 121.685 ms, indexing 4.325 ms and 1,000 reads reached 0.298 ms in the slowest sampled frame. This leaves the load, query and full memory budgets unaccepted. See `Saved/M0/US-NAR-01-query-timing-tests-split.log`.
+
 ## Stories
 
 | ID | Title | Department | Milestone | State | Branch | Evidence |
 |---|---|---|---|---|---|---|
 | US-ENG-01 | Project bootstrap and module architecture | engine-platform | M0 | in review | us-eng-01-bootstrap | |
 | US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | in progress | us-eng-02-presets | |
-| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | not started | | |
+| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | in progress | us-eng-03-pacing | |
 | US-ENG-04 | The M0 engine gate | engine-platform | M0 | not started | | |
 | US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |
@@ -49,7 +68,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-WLD-06 | Weather Controller and surface accumulation | world-streaming | M1 | not started | | |
 | US-REN-01 | Atmosphere Director and MPC_World | rendering-lighting | M1 | not started | | |
 | US-REN-02 | Solar model, light units, exposure and the lamp library | rendering-lighting | M1 | not started | | |
-| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | not started | | |
+| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | in progress | us-ren-03-laptop-gi | |
 | US-REN-04 | Grading stack and the look-override registry | rendering-lighting | M1 | not started | | |
 | US-REN-05 | Look-cam conformance and the colour-script report | rendering-lighting | M1 | not started | | |
 | US-REN-06 | Flash Governor | rendering-lighting | M3 | not started | | |
@@ -101,7 +120,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | not started | | |
 | US-TLS-01 | World-state import and editor validation | tools-pipeline | M1 | not started | | |
 | US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | in progress | us-tls-02-pipeline | |
-| US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | not started | | |
+| US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | in progress | us-qa-01-laptop-performance | |
 | US-QA-02 | Beat × outcome sweep | qa-performance | M1 | not started | | |
 | US-QA-03 | Photosensitivity and accessibility certification | qa-performance | M3 | not started | | |
 | US-QA-04 | Playtest programme | qa-performance | M1 | not started | | |

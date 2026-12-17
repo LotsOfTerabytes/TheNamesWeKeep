@@ -80,6 +80,28 @@ struct TNWKMISSIONS_API FTNWKMissionRecordView
 	const FTNWKMissionChoiceRecord* FindChoice(FName Flag) const;
 };
 
+/**
+ * A compiled IStoryState condition (FStoryConditionHandle's index), valid for the life of the bound story state.
+ * Compiled once, evaluated every poll.
+ */
+struct TNWKMISSIONS_API FTNWKConditionId
+{
+	int32 Index = INDEX_NONE;
+
+	bool IsValid() const { return Index != INDEX_NONE; }
+	bool operator==(const FTNWKConditionId& Other) const { return Index == Other.Index; }
+};
+
+/** rules.js missionStatus, as IStoryState::GetMission reports it. */
+enum class ETNWKMissionStatus : uint8
+{
+	Locked,
+	Available,
+	Active,
+	Complete,
+	Expired
+};
+
 /** A companion arc that expires when a warnBefore mission starts (arcs.json). */
 USTRUCT(BlueprintType)
 struct TNWKMISSIONS_API FTNWKExpiringArcView
@@ -154,6 +176,21 @@ struct TNWKMISSIONS_API FTNWKChoiceValue
 
 	bool operator==(const FTNWKChoiceValue& Other) const;
 	bool operator!=(const FTNWKChoiceValue& Other) const { return !(*this == Other); }
+};
+
+/** One mission as the story state reports it: status, running stage and recorded outcomes. */
+struct TNWKMISSIONS_API FTNWKMissionStateView
+{
+	FName Mission;
+	ETNWKMissionStatus Status = ETNWKMissionStatus::Locked;
+	/** While running: the stage last reached ("missionStart" right after it starts). None otherwise. */
+	FName Stage;
+	/** Choices, approach, freeze points and promises this mission recorded, in content order. */
+	TArray<TPair<FName, FTNWKChoiceValue>> Outcomes;
+
+	bool IsRunning() const { return Status == ETNWKMissionStatus::Active; }
+	bool IsComplete() const { return Status == ETNWKMissionStatus::Complete; }
+	const FTNWKChoiceValue* FindOutcome(FName Flag) const;
 };
 
 /** Input to recordConduct (conduct.json). The director passes it through; it never assesses conduct itself. */

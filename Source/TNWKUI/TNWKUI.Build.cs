@@ -19,6 +19,7 @@ public class TNWKUI : ModuleRules
             "InputCore",
             "RenderCore",
             "RHI",
+            "TNWKAudio",
             "TNWKPlatform"
         });
     }

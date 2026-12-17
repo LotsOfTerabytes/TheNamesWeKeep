@@ -215,6 +215,9 @@ public:
 	int32 FindStageIndex(FName StageId) const;
 	const FTNWKStageScript* FindStage(FName StageId) const;
 
+	/** Visits every trigger in the script with the stage it belongs to (None for mission-wide bindings). */
+	void ForEachTrigger(TFunctionRef<void(const UTNWKMissionTrigger& Trigger, FName StageId)> Visit) const;
+
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
 	static const FPrimaryAssetType PrimaryAssetType;

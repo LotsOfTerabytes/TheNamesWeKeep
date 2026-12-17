@@ -3,6 +3,7 @@
 #include "Script/TNWKMissionScriptLint.h"
 #include "Script/TNWKEncounterAsset.h"
 #include "Script/TNWKMissionScriptAsset.h"
+#include "Script/TNWKMissionServices.h"
 #include "Script/TNWKMissionTriggers.h"
 
 namespace TNWKMissionLintRules
@@ -29,6 +30,7 @@ namespace TNWKMissionLintRules
 	const FName AnchorOutsideCheckpointStage(TEXT("AnchorOutsideCheckpointStage"));
 	const FName AnchorAfterWrite(TEXT("AnchorAfterWrite"));
 	const FName ContinuesIntoInvalid(TEXT("ContinuesIntoInvalid"));
+	const FName ConditionCompileError(TEXT("ConditionCompileError"));
 }
 
 FString FTNWKScriptIssue::ToString() const
@@ -303,6 +305,33 @@ namespace
 		}
 	}
 
+	void CheckConditions(FLintContext& L, const ITNWKMissionStoryReader* Reader)
+	{
+		L.Script.ForEachTrigger([&L, Reader](const UTNWKMissionTrigger& Trigger, FName StageId)
+		{
+			const UTNWKTrigger_StoryCondition* Condition = Cast<UTNWKTrigger_StoryCondition>(&Trigger);
+			if (Condition == nullptr)
+			{
+				return;
+			}
+			if (Condition->ConditionJson.TrimStartAndEnd().IsEmpty())
+			{
+				L.Add(TNWKMissionLintRules::ConditionCompileError, StageId, TEXT("story condition is empty"));
+				return;
+			}
+			if (Reader == nullptr)
+			{
+				return;
+			}
+			FString Error;
+			if (!Reader->CompileCondition(Condition->ConditionJson, &Error).IsValid())
+			{
+				L.Add(TNWKMissionLintRules::ConditionCompileError, StageId,
+					FString::Printf(TEXT("story condition %s does not compile: %s"), *Condition->ConditionJson, *Error));
+			}
+		});
+	}
+
 	void CheckTimers(FLintContext& L)
 	{
 		const UTNWKMissionScriptAsset& S = L.Script;
@@ -348,7 +377,8 @@ namespace
 	}
 }
 
-bool FTNWKMissionScriptLint::Run(const UTNWKMissionScriptAsset& Script, const FTNWKMissionRecordView& Record, TArray<FTNWKScriptIssue>& OutIssues)
+bool FTNWKMissionScriptLint::Run(const UTNWKMissionScriptAsset& Script, const FTNWKMissionRecordView& Record, TArray<FTNWKScriptIssue>& OutIssues,
+	const ITNWKMissionStoryReader* Reader)
 {
 	const int32 Before = OutIssues.Num();
 	FLintContext L{ Script, Record, OutIssues };
@@ -362,6 +392,7 @@ bool FTNWKMissionScriptLint::Run(const UTNWKMissionScriptAsset& Script, const FT
 	CheckApproachesAndChoices(L);
 	CheckFailure(L);
 	CheckTimers(L);
+	CheckConditions(L, Reader);
 	if (!Script.ContinuesInto.IsNone() && !Record.bContinuous)
 	{
 		L.Add(TNWKMissionLintRules::ContinuesIntoInvalid, NAME_None, TEXT("only a continuous record may continue into another mission"));

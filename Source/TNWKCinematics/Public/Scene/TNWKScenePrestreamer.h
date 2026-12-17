@@ -65,5 +65,6 @@ private:
 
     TArray<FResidentScene> Resident;
     TSharedPtr<ITNWKSceneStreamingHints> StreamingHints;
+    FStreamableManager Streamable;
     uint64 NextOrder = 1;
 };

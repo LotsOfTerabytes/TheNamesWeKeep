@@ -63,6 +63,12 @@ struct TNWKSTORY_API FStoryRules
 	/** rules.js:evalCond over a flat tree. An empty tree is true. */
 	static bool EvalCond(const FStoryContent& C, const FStoryProjection& S, const FTNWKConditionTree& Tree);
 
+	/**
+	 * content.js:checkCondition: every fact, knower, flag value, mission, band and value a condition names
+	 * must exist, so a typo fails at compile time instead of reading false forever. Appends one line per problem.
+	 */
+	static void CheckCondition(const FStoryContent& C, const FTNWKConditionTree& Tree, TArray<FString>& OutErrors);
+
 	/** rules.js:evalFreeze. */
 	static FStoryCoreValue EvalFreeze(const FStoryContent& C, const FStoryProjection& S, const FStoryFreezeDef& Freeze);
 

@@ -31,28 +31,28 @@ public:
 };
 
 /**
- * Slice of the Cover API (ui-ux). A scene that starts behind cover adds its own pending work, waits until every
- * other pending work (world-streaming's layer swaps) has completed, takes its snapshot, then completes its work.
+ * Slice of the Cover API (ui-ux) for one cover token the mission script began. A scene that starts behind cover:
+ * adds its own pending work so the cover cannot reveal early, waits for the opaque frame, takes its snapshot and
+ * binds its cast, holds at its first frame, completes its work, and lets the timeline run once the reveal starts.
+ * The cover itself reveals only after every pending work (world-streaming's layer swaps) is done, so the first
+ * visible frame shows the new dressing. The Cover API's own hold limit bounds the wait (1.5 s on the laptop).
  */
 class ITNWKSceneCoverGate
 {
 public:
     virtual ~ITNWKSceneCoverGate() = default;
 
-    /** `IsCovered`. */
-    virtual bool IsCovered() const = 0;
+    /** A fully opaque frame has been presented (`IsCovered`). */
+    virtual bool IsCoverOpaque() const = 0;
 
-    /** `AddPendingWork(token)`. */
-    virtual void AddPendingWork(FName Token) = 0;
+    /** The cover is revealing or gone: the scene's first frame is becoming visible. */
+    virtual bool IsRevealing() const = 0;
 
-    /** `CompleteWork(token)`. */
-    virtual void CompleteWork(FName Token) = 0;
+    /** `AddPendingWork(token, name)`. Returns a handle, or 0 if there is no live cover token. */
+    virtual int32 AddSceneWork(FName WorkName) = 0;
 
-    /**
-     * True when cover is up and every pending work except OwnToken has completed. The Cover API lists pending work
-     * through AddPendingWork and CompleteWork; this query is the one addition cinematics asks of its adapter.
-     */
-    virtual bool IsSettledExcept(FName OwnToken) const = 0;
+    /** `CompleteWork(handle)`. */
+    virtual void CompleteSceneWork(int32 Handle) = 0;
 };
 
 /**

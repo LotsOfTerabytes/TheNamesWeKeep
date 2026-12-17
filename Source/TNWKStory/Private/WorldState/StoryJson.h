@@ -16,6 +16,12 @@ struct FStoryJson
 	static FString Canonical(const TSharedPtr<FJsonValue>& Value);
 	static FString Canonical(const TSharedPtr<FJsonObject>& Object);
 
+	/** JSON.stringify(value, null, 2): two-space indentation, keys in insertion order, a file's layout. */
+	static FString Pretty(const TSharedPtr<FJsonValue>& Value);
+
+	/** JS String(number): shortest round-trip digits in ECMAScript layout ("412.5", "1e+21", "null" for NaN). */
+	static FString JsNumber(double Value);
+
 	/** JSON.stringify of one string, quotes included. */
 	static FString QuoteString(const FString& In);
 
@@ -28,9 +34,12 @@ struct FStoryJson
 	/** Reads one event; unknown types become Unknown events (the projection warns and skips them). */
 	static bool EventFromJson(const TSharedPtr<FJsonObject>& Json, FStoryEvent& Out, FString& OutError);
 
+	/** save.js:applyAliases on data.mission, data.source and data.flag, with Node's warnings. */
+	static void ApplyAliases(TArray<FStoryEvent>& Events, const TMap<FName, FName>& MissionAliases, const TMap<FName, FName>& FlagAliases, TArray<FString>& OutWarnings);
+
 	/**
-	 * Reads a save file's journal for projection: renumbers seq from 1 and applies mission and flag aliases
-	 * (save.js:loadSave and applyAliases). Checksums, migrations and the physical snapshot are US-NAR-03's.
+	 * Reads a save file's journal for projection only: renumbers seq from 1 and applies aliases. The parity test
+	 * uses it; full loading (checksum, migrations, upcasters, physical) is FStorySaveCodec::Load.
 	 */
 	static bool JournalFromSaveText(const FString& SaveText, const TMap<FName, FName>& MissionAliases, const TMap<FName, FName>& FlagAliases,
 		TArray<FStoryEvent>& OutEvents, TArray<FString>& OutWarnings, FString& OutError);

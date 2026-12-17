@@ -89,21 +89,21 @@ public:
     static ETNWKMountRefusal EvaluateDismount(const FTNWKMountQuery& Query);
 
     UFUNCTION(BlueprintCallable, Category = "Rider")
-    ETNWKMountRefusal CanMount(AActor* Rider, ETNWKMountSide Side) const;
+    ETNWKMountRefusal CanMount(AActor* InRider, ETNWKMountSide InSide) const;
 
     UFUNCTION(BlueprintCallable, Category = "Rider")
-    ETNWKMountRefusal CanDismount(ETNWKMountSide Side) const;
+    ETNWKMountRefusal CanDismount(ETNWKMountSide InSide) const;
 
     /** Starts a mount; the rider must implement ITNWKHorseRider. */
     UFUNCTION(BlueprintCallable, Category = "Rider")
-    bool BeginMount(AActor* Rider, ETNWKMountSide Side);
+    bool BeginMount(AActor* InRider, ETNWKMountSide InSide);
 
     /** Called by the rider when its mount animation reaches the seat. */
     UFUNCTION(BlueprintCallable, Category = "Rider")
     void CompleteMount();
 
     UFUNCTION(BlueprintCallable, Category = "Rider")
-    bool BeginDismount(ETNWKMountSide Side);
+    bool BeginDismount(ETNWKMountSide InSide);
 
     /** Called by the rider when its dismount animation lands. */
     UFUNCTION(BlueprintCallable, Category = "Rider")

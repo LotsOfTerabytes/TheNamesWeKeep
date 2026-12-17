@@ -79,6 +79,13 @@ namespace TNWKMissionTests
 		return T;
 	}
 
+	UTNWKTrigger_StoryCondition* StoryCondition(UObject* Outer, const TCHAR* Json)
+	{
+		UTNWKTrigger_StoryCondition* T = NewObject<UTNWKTrigger_StoryCondition>(Outer);
+		T->ConditionJson = Json;
+		return T;
+	}
+
 	UTNWKTrigger_Timer* Timer(UObject* Outer, float Seconds)
 	{
 		UTNWKTrigger_Timer* T = NewObject<UTNWKTrigger_Timer>(Outer);
@@ -469,6 +476,46 @@ bool FTNWKMissionWriteGuardTest::RunTest(const FString& Parameters)
 
 // -----------------------------------------------------------------------------------------------------------------
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKMissionStoryConditionTest, "TNWK.Missions.Director.StoryCondition", TNWKMissionTests::TestFlags)
+
+bool FTNWKMissionStoryConditionTest::RunTest(const FString& Parameters)
+{
+	FHarness H;
+	const FTNWKMissionRecordView Record = ClerkRecord();
+	UTNWKMissionScriptAsset* Script = ClerkScript(Record);
+	const TCHAR* Json = TEXT("{\"fact\":\"nell.found_roster\"}");
+	Script->Stages[2].Objectives[0].CompleteWhen = StoryCondition(Script, Json);
+	FTNWKObjectiveScript& Bad = Script->Stages[2].Objectives.AddDefaulted_GetRef();
+	Bad.ObjectiveId = TEXT("never");
+	Bad.bOptional = true;
+	Bad.CompleteWhen = StoryCondition(Script, TEXT("{\"fact\":\"no.such_fact\"}"));
+	H.Story->BadConditions.Add(TEXT("{\"fact\":\"no.such_fact\"}"));
+	H.Add(Record, Script);
+
+	TestEqual(TEXT("Both conditions compiled once, at registration"), H.Story->CompileCalls, 2);
+	H.Director->RequestStart(TEXT("C2_04"));
+	H.Fire(TEXT("find_clerk_done"));
+	H.Fire(TEXT("obtain_done"));
+	TestEqual(TEXT("At roster"), H.Director->GetCurrentStage(), FName(TEXT("roster")));
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		H.Director->AdvanceMissionTime(1.f, true);
+	}
+	TestFalse(TEXT("Not complete while the condition is false"), H.Director->IsObjectiveComplete(TEXT("roster_objective")));
+	TestTrue(TEXT("Evaluated by handle on each poll"), H.Story->EvaluateCalls >= 4);
+	TestEqual(TEXT("Never recompiled on poll or start"), H.Story->CompileCalls, 2);
+
+	H.Story->TrueConditions.Add(Json);
+	H.Director->AdvanceMissionTime(1.f, true);
+	TestTrue(TEXT("The mission completed once the condition held"), H.Story->IsComplete(TEXT("C2_04")));
+	TestFalse(TEXT("A condition that does not compile never fires"), H.Director->IsObjectiveComplete(TEXT("never")));
+	TestEqual(TEXT("Still compiled only once"), H.Story->CompileCalls, 2);
+	return true;
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKMissionLintTest, "TNWK.Missions.Lint", TNWKMissionTests::TestFlags)
 
 bool FTNWKMissionLintTest::RunTest(const FString& Parameters)
@@ -554,6 +601,25 @@ bool FTNWKMissionLintTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("UnboundChoice"), FTNWKMissionScriptLint::HasRule(Issues, TNWKMissionLintRules::UnboundChoice));
 		TestTrue(TEXT("UnboundFailureCondition"), FTNWKMissionScriptLint::HasRule(Issues, TNWKMissionLintRules::UnboundFailureCondition));
 		TestTrue(TEXT("UnboundApproach"), FTNWKMissionScriptLint::HasRule(Issues, TNWKMissionLintRules::UnboundApproach));
+	}
+	{
+		const FTNWKMissionRecordView Record = ClerkRecord();
+		UTNWKMissionScriptAsset* Script = ClerkScript(Record);
+		Script->Stages[1].RestartAnchors.Reset();
+		Script->Stages[2].Objectives[0].CompleteWhen = StoryCondition(Script, TEXT("{\"fact\":\"no.such_fact\"}"));
+		FFakeStory Reader;
+		Reader.BadConditions.Add(TEXT("{\"fact\":\"no.such_fact\"}"));
+
+		TArray<FTNWKScriptIssue> Issues;
+		TestTrue(TEXT("Without a reader the condition is not compiled"), FTNWKMissionScriptLint::Run(*Script, Record, Issues));
+		Issues.Reset();
+		TestFalse(TEXT("With a reader the compile error fails lint"), FTNWKMissionScriptLint::Run(*Script, Record, Issues, &Reader));
+		TestTrue(TEXT("ConditionCompileError"), FTNWKMissionScriptLint::HasRule(Issues, TNWKMissionLintRules::ConditionCompileError));
+
+		Script->Stages[2].Objectives[0].CompleteWhen = StoryCondition(Script, TEXT(""));
+		Issues.Reset();
+		TestFalse(TEXT("An empty condition fails even without a reader"), FTNWKMissionScriptLint::Run(*Script, Record, Issues));
+		TestTrue(TEXT("ConditionCompileError for empty"), FTNWKMissionScriptLint::HasRule(Issues, TNWKMissionLintRules::ConditionCompileError));
 	}
 	return true;
 }

@@ -12,7 +12,12 @@ public class TNWKEditor : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "UnrealEd"
+            "UnrealEd",
+            // ProofMap/: the grey-box proof map commandlet (Data Layers, the golden fixture, the span-layer catalogue).
+            "DataLayerEditor",
+            "GameplayTags",
+            "Json",
+            "TNWKWorld"
         });
     }
 }

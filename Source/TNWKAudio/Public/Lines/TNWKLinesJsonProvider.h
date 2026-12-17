@@ -33,8 +33,9 @@ struct FTNWKLineScriptSummary
  * Fields read per line: `id`, `scene`, `mission`, `speaker`, `subtitle`, `directions`, `fixed`, `phraseMarks`,
  * `source`, `kind` (`line`, `choice`, `variant`), `unlistedSpeaker`, `choicePrompt`, `option`, `condition`.
  * Optional fields the importer does not write yet (proposed for it): `delivery` (an `ETNWKScriptDelivery` name),
- * `nameTag` and `nameVariant` on a line that names someone, `kind: "nameVariant"` on the writer's variant, and a
- * top-level `variants` array listing every variant block.
+ * `nameTag` and `nameVariant` on a line that names someone, `kind: "nameVariant"` on the writer's variant,
+ * `conditionJson` (a world-state condition, as an object or a string) and a top-level `variants` array listing
+ * every variant block.
  *
  * The file is parsed once, on the first call from any thread, under a lock; afterwards every call is read-only.
  */

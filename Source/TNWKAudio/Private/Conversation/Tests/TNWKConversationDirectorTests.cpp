@@ -6,11 +6,10 @@
 #include "Math/RandomStream.h"
 #include "Misc/AutomationTest.h"
 
+#define TNWK_DIRECTOR_TEST_FLAGS (EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
 namespace TNWKConversationTests
 {
-    constexpr EAutomationTestFlags DirectorTestFlags = EAutomationTestFlags::EditorContext
-        | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
-
     FTNWKConversationHandle InvalidHandle() { return FTNWKConversationHandle(); }
 
     int32 CountInterrupts(const FRig& Rig, FTNWKConversationHandle Handle, ETNWKInterruptSource Source)
@@ -39,7 +38,7 @@ using namespace TNWKConversationTests;
 // classes queue, barks are refused while a participant is claimed, and the lower conversation resumes with its
 // interrupted speaker's own bridge.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorPriorityTest, "TNWK.Dialogue.Director.Priority", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorPriorityTest, "TNWK.Dialogue.Director.Priority", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorPriorityTest::RunTest(const FString& Parameters)
 {
@@ -122,7 +121,7 @@ bool FTNWKDirectorPriorityTest::RunTest(const FString& Parameters)
 // Interruption at a phrase mark (DLG-02): 200 random stop requests obey the rule, and the director stops a playing
 // voice exactly where the rule says.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorPhraseMarkTest, "TNWK.Dialogue.Director.InterruptAtPhraseMark", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorPhraseMarkTest, "TNWK.Dialogue.Director.InterruptAtPhraseMark", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorPhraseMarkTest::RunTest(const FString& Parameters)
 {
@@ -212,7 +211,7 @@ bool FTNWKDirectorPhraseMarkTest::RunTest(const FString& Parameters)
 // Resumption with a bridge (DLG-03): three interruptions; every resume opens with the interrupted speaker's own,
 // unused bridge within 1.5 s; completed beats never replay and no beat is skipped.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorResumeBridgeTest, "TNWK.Dialogue.Director.ResumeWithBridge", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorResumeBridgeTest, "TNWK.Dialogue.Director.ResumeWithBridge", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorResumeBridgeTest::RunTest(const FString& Parameters)
 {
@@ -312,7 +311,7 @@ bool FTNWKDirectorResumeBridgeTest::RunTest(const FString& Parameters)
 // Threat interruption from ai-behaviour: conversations stop at a phrase mark, scenes play on, conversations started
 // during the threat wait, and resumption waits for the threat clear hold plus the resume delay.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorThreatTest, "TNWK.Dialogue.Director.ThreatInterruption", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorThreatTest, "TNWK.Dialogue.Director.ThreatInterruption", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorThreatTest::RunTest(const FString& Parameters)
 {
@@ -384,7 +383,7 @@ bool FTNWKDirectorThreatTest::RunTest(const FString& Parameters)
 // Choices (DLG-11): at most three, no timer in C2_05 even if the data asks for one, the resolved event goes out for
 // the mission script, and the chosen branch plays.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorChoiceTest, "TNWK.Dialogue.Director.Choices", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorChoiceTest, "TNWK.Dialogue.Director.Choices", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorChoiceTest::RunTest(const FString& Parameters)
 {
@@ -485,7 +484,7 @@ bool FTNWKDirectorChoiceTest::RunTest(const FString& Parameters)
 // ---------------------------------------------------------------------------------------------------------------
 // Range (DLG-04): walking 15 m away pauses the bicker; coming back inside 12 m resumes it with a bridge.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorRangeTest, "TNWK.Dialogue.Director.Range", DirectorTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorRangeTest, "TNWK.Dialogue.Director.Range", TNWK_DIRECTOR_TEST_FLAGS)
 
 bool FTNWKDirectorRangeTest::RunTest(const FString& Parameters)
 {
@@ -520,5 +519,153 @@ bool FTNWKDirectorRangeTest::RunTest(const FString& Parameters)
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Seek for skipped scenes: forward only, never past a choice, no bridge owed for skipped lines, held sources stay
+// held, and an unfinished target beat replays from the seek line.
+
+namespace TNWKConversationTests
+{
+    bool StartedAnywhere(const FRig& Rig, const TCHAR* LineId, int32 FromIndex = 0)
+    {
+        for (int32 Index = FromIndex; Index < Rig.Started.Num(); ++Index)
+        {
+            if (Rig.Started[Index].Event.LineId == FName(LineId))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** One question with two answers, each on its own ending beat. */
+    TSharedRef<FTNWKConversationDefinition> MakeSeekChoice(FRig& Rig)
+    {
+        TSharedRef<FTNWKConversationDefinition> Definition = MakeShared<FTNWKConversationDefinition>();
+        Definition->ConversationId = FName(TEXT("conv_test_seek_choice"));
+        Definition->MissionId = FName(TEXT("P01"));
+        Definition->Participants = { Amos(), Nell() };
+        FTNWKConversationBeat& Ask = Definition->Beats.AddDefaulted_GetRef();
+        Rig.AddLine(MakeLine(TEXT("test_nell_600"), Nell()));
+        Rig.AddLine(MakeLine(TEXT("test_nell_601"), Nell()));
+        Ask.Lines = { FName(TEXT("test_nell_600")), FName(TEXT("test_nell_601")) };
+        Ask.Choice.ChoiceId = FName(TEXT("test_seek_choice"));
+        for (int32 Option = 1; Option <= 2; ++Option)
+        {
+            const FString OptionId = FString::Printf(TEXT("test_amos_61%d"), Option);
+            const FString ReplyId = FString::Printf(TEXT("test_nell_62%d"), Option);
+            Rig.AddLine(MakeLine(*OptionId, Amos()));
+            Rig.AddLine(MakeLine(*ReplyId, Nell()));
+            FTNWKChoiceOption& Choice = Ask.Choice.Options.AddDefaulted_GetRef();
+            Choice.LineId = FName(*OptionId);
+            Choice.ContinueAtBeat = Option;
+            FTNWKConversationBeat& Reply = Definition->Beats.AddDefaulted_GetRef();
+            Reply.Lines.Add(FName(*ReplyId));
+            Reply.bEndsConversation = true;
+        }
+        return Definition;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorSeekTest, "TNWK.Dialogue.Director.Seek", TNWK_DIRECTOR_TEST_FLAGS)
+
+bool FTNWKDirectorSeekTest::RunTest(const FString& Parameters)
+{
+    // Forward seek while a line plays: the line is cut, no interruption, no bridge, the target plays next.
+    {
+        FRig Rig;
+        FTNWKConversationStartParams Params;
+        Params.Listener = Amos();
+        const FTNWKConversationHandle Handle = Rig.Director.Start(MakeBicker(Rig), Params);
+        TestTrue(TEXT("First line playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_010")), 0.5f, 5.f));
+
+        TestFalse(TEXT("An unknown line is refused"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_missing_line"))));
+        const int32 StartedBefore = Rig.Started.Num();
+        TestTrue(TEXT("Seek into the third beat"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_amos_031"))));
+        TestEqual(TEXT("A seek is not an interruption"), Rig.Interrupts.Num(), 0);
+        const FTimedLine* Cut = Rig.Ended.FindByPredicate([](const FTimedLine& Line) { return Line.Event.LineId == FName(TEXT("test_nell_010")); });
+        if (TestNotNull(TEXT("Cut line ended"), Cut))
+        {
+            TestTrue(TEXT("Cut line ends as stopped"), Cut->Event.EndReason == ETNWKLineEndReason::Stopped);
+        }
+        FTNWKConversationProgress Progress;
+        Rig.Director.GetProgress(Handle, Progress);
+        TestEqual(TEXT("Passed beats count as completed"), Progress.LastCompletedBeat, 1);
+        TestFalse(TEXT("A completed beat is never replayed by a seek"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_amos_020"))));
+
+        TestTrue(TEXT("Target line starts"), Rig.RunUntil([&Rig, StartedBefore]() { return Rig.Started.Num() > StartedBefore; }, 2.f));
+        if (Rig.Started.Num() > StartedBefore)
+        {
+            const FTimedLine& First = Rig.Started[StartedBefore];
+            TestTrue(TEXT("The seek line plays next, as a beat line, with no bridge"),
+                First.Event.LineId == FName(TEXT("test_amos_031")) && First.Event.Kind == ETNWKLineKind::Beat);
+        }
+
+        // An interruption after the seek owes a bridge and replays from the seek line, not the beat's first line.
+        TestTrue(TEXT("Last line playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_032")), 0.4f, 6.f));
+        TestTrue(TEXT("Interrupt accepted"), Rig.Director.Interrupt(Handle, ETNWKInterruptSource::InteractionNeedsAttention));
+        Rig.Run(0.8f);
+        const int32 BeforeResume = Rig.Started.Num();
+        TestTrue(TEXT("Resume accepted"), Rig.Director.Resume(Handle, ETNWKInterruptSource::InteractionNeedsAttention));
+        TestTrue(TEXT("Bridge and replay start"), Rig.RunUntil([&Rig, BeforeResume]() { return Rig.Started.Num() > BeforeResume + 1; }, 5.f));
+        if (Rig.Started.Num() > BeforeResume + 1)
+        {
+            TestTrue(TEXT("Nell's own bridge opens the resume"),
+                Rig.Started[BeforeResume].Event.Kind == ETNWKLineKind::Bridge && Rig.Started[BeforeResume].Event.Speaker == Nell());
+            TestTrue(TEXT("The beat replays from the seek line"), Rig.Started[BeforeResume + 1].Event.LineId == FName(TEXT("test_amos_031")));
+        }
+
+        TestTrue(TEXT("Conversation completes"), Rig.RunUntil([&Rig, Handle]() { return !Rig.Director.IsLive(Handle); }, 30.f));
+        TestFalse(TEXT("Skipped lines never played"), StartedAnywhere(Rig, TEXT("test_nell_030")) || StartedAnywhere(Rig, TEXT("test_amos_020")));
+        const FTimedEnd* End = Rig.EndOf(Handle);
+        if (TestNotNull(TEXT("End event"), End))
+        {
+            TestTrue(TEXT("Ended complete"), End->Event.Reason == ETNWKConversationEndReason::Completed);
+        }
+    }
+
+    // Seek while held (a paused scene): the hold stays, and the conversation continues at the seek line without a
+    // bridge once released, because nothing since the seek has been heard.
+    {
+        FRig Rig;
+        const FTNWKConversationHandle Handle = Rig.Director.Start(MakeBicker(Rig), FTNWKConversationStartParams());
+        TestTrue(TEXT("First line playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_010")), 0.3f, 5.f));
+        TestTrue(TEXT("Scene pause holds it"), Rig.Director.Interrupt(Handle, ETNWKInterruptSource::SceneTrigger));
+        Rig.Run(1.f);
+        TestTrue(TEXT("Seek while held"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_nell_030"))));
+        FTNWKConversationProgress Progress;
+        Rig.Director.GetProgress(Handle, Progress);
+        TestTrue(TEXT("Still held after the seek"), Progress.State == ETNWKConversationState::Interrupted);
+        const int32 StartedBefore = Rig.Started.Num();
+        Rig.Run(1.f);
+        TestEqual(TEXT("Nothing plays while held"), Rig.Started.Num(), StartedBefore);
+
+        TestTrue(TEXT("Release the hold"), Rig.Director.Resume(Handle, ETNWKInterruptSource::SceneTrigger));
+        TestTrue(TEXT("A line starts"), Rig.RunUntil([&Rig, StartedBefore]() { return Rig.Started.Num() > StartedBefore; }, 2.f));
+        if (Rig.Started.Num() > StartedBefore)
+        {
+            TestTrue(TEXT("Continues at the seek line with no bridge"),
+                Rig.Started[StartedBefore].Event.LineId == FName(TEXT("test_nell_030")) && Rig.Started[StartedBefore].Event.Kind == ETNWKLineKind::Beat);
+        }
+    }
+
+    // A choice is never skipped: no seek past it or while it is offered; the choice beat itself is a valid target.
+    {
+        FRig Rig;
+        const FTNWKConversationHandle Handle = Rig.Director.Start(MakeSeekChoice(Rig), FTNWKConversationStartParams());
+        TestTrue(TEXT("Question playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_600")), 0.5f, 5.f));
+        TestFalse(TEXT("No seek past an unresolved choice"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_nell_621"))));
+        TestTrue(TEXT("Seek to the choice beat's resume line"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_nell_601"))));
+        TestTrue(TEXT("Choice is still offered"), Rig.RunUntil([&Rig]() { return Rig.Offers.Num() > 0; }, 5.f));
+        TestFalse(TEXT("No seek while the choice is offered"), Rig.Director.SeekToLine(Handle, FName(TEXT("test_nell_622"))));
+        TestEqual(TEXT("The choice is not resolved by a seek"), Rig.Resolutions.Num(), 0);
+        TestTrue(TEXT("Answer"), Rig.Director.SelectChoice(Handle, 1));
+        TestTrue(TEXT("Conversation completes"), Rig.RunUntil([&Rig, Handle]() { return !Rig.Director.IsLive(Handle); }, 10.f));
+        TestTrue(TEXT("The chosen reply plays"), StartedAnywhere(Rig, TEXT("test_nell_622")));
+    }
+    return true;
+}
+
+#undef TNWK_DIRECTOR_TEST_FLAGS
 
 #endif // WITH_DEV_AUTOMATION_TESTS

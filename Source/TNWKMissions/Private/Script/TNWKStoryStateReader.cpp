@@ -7,6 +7,19 @@
 
 namespace
 {
+	ETNWKMissionStatus ToStatus(EStoryMissionStatus Status)
+	{
+		switch (Status)
+		{
+		case EStoryMissionStatus::Available: return ETNWKMissionStatus::Available;
+		case EStoryMissionStatus::Active: return ETNWKMissionStatus::Active;
+		case EStoryMissionStatus::Complete: return ETNWKMissionStatus::Complete;
+		case EStoryMissionStatus::Expired: return ETNWKMissionStatus::Expired;
+		case EStoryMissionStatus::Locked:
+		default: return ETNWKMissionStatus::Locked;
+		}
+	}
+
 	FTNWKChoiceValue ToChoiceValue(const FStoryCoreValue& Value)
 	{
 		switch (Value.Type)
@@ -70,14 +83,21 @@ bool FTNWKStoryStateReader::GetMissionRecord(FName MissionId, FTNWKMissionRecord
 	return true;
 }
 
-bool FTNWKStoryStateReader::GetChoiceValue(FName Flag, FTNWKChoiceValue& OutValue) const
+bool FTNWKStoryStateReader::GetMissionState(FName MissionId, FTNWKMissionStateView& OutState) const
 {
-	const TOptional<FStoryCoreValue> Value = State.Outcome(Flag);
-	if (!Value.IsSet() || !Value->IsSet())
+	FStoryMissionView View;
+	if (!State.GetMission(MissionId, View))
 	{
 		return false;
 	}
-	OutValue = ToChoiceValue(Value.GetValue());
+	OutState = FTNWKMissionStateView();
+	OutState.Mission = View.Mission;
+	OutState.Status = ToStatus(View.Status);
+	OutState.Stage = View.Stage;
+	for (const TPair<FName, FStoryCoreValue>& Outcome : View.Outcomes)
+	{
+		OutState.Outcomes.Emplace(Outcome.Key, ToChoiceValue(Outcome.Value));
+	}
 	return true;
 }
 
@@ -99,62 +119,21 @@ TArray<FTNWKExpiringArcView> FTNWKStoryStateReader::GetExpiringArcs(FName Before
 	return Out;
 }
 
-bool FTNWKStoryStateReader::EvaluateCondition(FName ConditionKey) const
+FTNWKConditionId FTNWKStoryStateReader::CompileCondition(const FString& ConditionJson, FString* OutError) const
 {
-	const FString Key = ConditionKey.ToString();
-	FString Kind;
-	FString Rest;
-	if (!Key.Split(TEXT(":"), &Kind, &Rest))
+	const FStoryConditionHandle Handle = State.CompileCondition(ConditionJson, OutError);
+	FTNWKConditionId Id;
+	Id.Index = Handle.Index;
+	return Id;
+}
+
+bool FTNWKStoryStateReader::EvaluateCondition(FTNWKConditionId Condition) const
+{
+	if (!Condition.IsValid())
 	{
-		UE_LOG(LogTNWKMissions, Warning, TEXT("Unknown story condition key '%s'."), *Key);
 		return false;
 	}
-
-	if (Kind == TEXT("fact"))
-	{
-		const TOptional<FStoryCoreValue> Fact = State.Fact(FName(*Rest));
-		if (!Fact.IsSet() || !Fact->IsSet())
-		{
-			return false;
-		}
-		return !(Fact->Type == EStoryCoreValueType::Bool && !Fact->bBool);
-	}
-
-	if (Kind == TEXT("outcome"))
-	{
-		FString Flag = Rest;
-		FString Wanted;
-		const bool bCompare = Rest.Split(TEXT("="), &Flag, &Wanted);
-		const TOptional<FStoryCoreValue> Value = State.Outcome(FName(*Flag));
-		if (!Value.IsSet() || !Value->IsSet())
-		{
-			return false;
-		}
-		if (!bCompare)
-		{
-			return true;
-		}
-		if (Value->IsList())
-		{
-			return Value->List.Contains(Wanted);
-		}
-		return Value->ToJsString().Equals(Wanted, ESearchCase::CaseSensitive);
-	}
-
-	if (Kind == TEXT("band"))
-	{
-		FString Track;
-		FString Min;
-		if (Rest.Split(TEXT(">="), &Track, &Min))
-		{
-			EStoryCoreBand MinBand;
-			if (StoryCoreNames::ParseBand(Min, MinBand))
-			{
-				return static_cast<uint8>(State.Band(FName(*Track))) >= static_cast<uint8>(MinBand);
-			}
-		}
-	}
-
-	UE_LOG(LogTNWKMissions, Warning, TEXT("Unknown story condition key '%s'."), *Key);
-	return false;
+	FStoryConditionHandle Handle;
+	Handle.Index = Condition.Index;
+	return State.EvaluateCondition(Handle);
 }

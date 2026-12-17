@@ -87,8 +87,17 @@ public:
     void SetCameraTarget(AActor* NewTarget);
 
     /** Frame an interactable's CloseView on Subject; EndCloseView returns to the previous mode. */
-    void BeginCloseView(const FTNWKCloseViewFraming& Framing, USceneComponent* Subject);
+    void BeginCloseView(const FTNWKCameraCloseFraming& Framing, USceneComponent* Subject);
     void EndCloseView(float BlendTime = 0.5f);
+
+    /**
+     * Frame an interactable's authored CloseView: a fixed world camera and FOV from character-animation's
+     * GetCloseView (US-ANI-02/08). Blends in over BlendInSeconds; roll is dropped. The rig keeps running underneath,
+     * so EndFixedCloseView blends back to the live gameplay framing.
+     */
+    void BeginFixedCloseView(const FTransform& CameraWorld, float FieldOfViewDegrees, float BlendInSeconds);
+    void EndFixedCloseView(float BlendOutSeconds = 0.5f);
+    bool IsFixedCloseViewActive() const { return FixedCloseTarget > 0.0f; }
 
     /** The carry partner (P01's Nell): biases the carry shoulder away from them and fades them near the lens. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Camera")
@@ -164,7 +173,7 @@ private:
     TWeakObjectPtr<AActor> CarryPartner;
     TWeakObjectPtr<AActor> ListenerActor;
     TWeakObjectPtr<USceneComponent> CloseSubject;
-    FTNWKCloseViewFraming CloseFraming;
+    FTNWKCameraCloseFraming CloseFraming;
 
     TArray<TWeakObjectPtr<ATNWKCameraVolume>, TInlineAllocator<8>> Volumes;
     TArray<FFadeSubject, TInlineAllocator<MaxFadeSubjects>> FadeSubjects;
@@ -172,4 +181,10 @@ private:
     /** Last side seen for the partner and listener, held through a dead band so the shoulder does not flip. */
     float LastPartnerSide = 0.0f;
     float LastListenerSide = 0.0f;
+
+    /** Fixed close view: target view, blend position 0..1, goal (0 or 1) and blend time. */
+    FTNWKCameraView FixedCloseView;
+    float FixedCloseAlpha = 0.0f;
+    float FixedCloseTarget = 0.0f;
+    float FixedCloseBlendTime = 0.5f;
 };

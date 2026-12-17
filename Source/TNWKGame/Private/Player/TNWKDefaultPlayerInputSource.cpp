@@ -222,8 +222,11 @@ void UTNWKDefaultPlayerInputSource::SampleFrame(float DeltaSeconds, FTNWKPlayerI
     OutFrame.bPrimaryPressed = bPrimary && !bPrevPrimary;
     OutFrame.bPrimaryDown = bPrimary;
     OutFrame.bBackPressed = bBack && !bPrevBack;
+    OutFrame.bBackDown = bBack;
     OutFrame.bAdjustPressed = bAdjust && !bPrevAdjust;
+    OutFrame.bAdjustDown = bAdjust;
     OutFrame.bMountPressed = bMount && !bPrevMount;
+    OutFrame.bMountDown = bMount;
 
     bPrevRun = bRun;
     bPrevWalk = bWalk;

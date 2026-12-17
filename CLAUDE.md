@@ -41,7 +41,7 @@ Published artifacts (private to the user until they share them):
 - `node tools/build-mission-sheets.js`: `world-state/data`, the architecture's layer catalogue and mission locks, and `docs/backlog/` to `docs/MISSION_BUILD_SHEETS.md`. Run it after changing any of them.
 - `node tools/layer-golden.js`: the span-layer catalogue and `world-state` to `world-state/fixtures/layers-golden.json`, the golden table the C++ World State Director must match (US-WLD-02). It checks exclusivity and parity with `mercy.layer` and writes nothing on a failure.
 - `node world-state/tools/make-synthetic.js [--scale N]`: a synthetic content set N times today's size (default 10) in `Saved/Synthetic/`, validated by the reference loader, for capacity tests (US-TLS-01).
-- `node tools/import-screenplay.js`: `docs/DIALOGUE_DRAFT.md` to `Saved/Dialogue/lines.json`, the reference line database for US-AUD-02 (IDs, speakers, choices, variants, fixed lines, phrase marks).
+- `node tools/import-screenplay.js`: `docs/DIALOGUE_DRAFT.md` to `Saved/Dialogue/lines.json`, the reference line database for US-AUD-02 (IDs, speakers, choices, variants, fixed lines, phrase marks). Each variant phrase maps to a world-state condition in `tools/dialogue-conditions.json`, checked against `world-state/data`; a new variant phrase in the draft needs an entry there.
 - `node tools/render-backlog.js`: `docs/backlog/README.md` and `docs/backlog/stories/*.md` to `docs/BACKLOG.html` and `docs/BACKLOG.csv` (Jira import). It validates every story against the story map, the template, requirement IDs and dependency order, and writes nothing if a check fails.
 
 ## Agent team and code backlog

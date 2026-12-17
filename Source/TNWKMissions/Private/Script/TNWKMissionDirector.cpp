@@ -27,6 +27,7 @@ void UTNWKMissionDirector::Deinitialize()
 {
 	ClearActive();
 	Services = FTNWKMissionServices();
+	CompiledConditions.Reset();
 	Scripts.Reset();
 	Super::Deinitialize();
 }
@@ -34,9 +35,18 @@ void UTNWKMissionDirector::Deinitialize()
 void UTNWKMissionDirector::BindServices(const FTNWKMissionServices& InServices)
 {
 	Services = InServices;
+	CompiledConditions.Reset();
 	if (!HasServices())
 	{
 		UE_LOG(LogTNWKMissions, Warning, TEXT("Mission director bound without a runtime or reader; missions cannot start."));
+		return;
+	}
+	for (const TPair<FName, TObjectPtr<UTNWKMissionScriptAsset>>& Pair : Scripts)
+	{
+		if (Pair.Value != nullptr)
+		{
+			CompileConditions(*Pair.Value);
+		}
 	}
 }
 
@@ -53,6 +63,31 @@ void UTNWKMissionDirector::RegisterScript(UTNWKMissionScriptAsset* Script)
 		return;
 	}
 	Scripts.Add(Script->MissionId, Script);
+	if (Services.Reader.IsValid())
+	{
+		CompileConditions(*Script);
+	}
+}
+
+void UTNWKMissionDirector::CompileConditions(const UTNWKMissionScriptAsset& Script)
+{
+	Script.ForEachTrigger([this, &Script](const UTNWKMissionTrigger& Trigger, FName StageId)
+	{
+		const UTNWKTrigger_StoryCondition* Condition = Cast<UTNWKTrigger_StoryCondition>(&Trigger);
+		if (Condition == nullptr || CompiledConditions.Contains(FObjectKey(Condition)))
+		{
+			return;
+		}
+		FString Error;
+		const FTNWKConditionId Id = Services.Reader->CompileCondition(Condition->ConditionJson, &Error);
+		// Stored even when invalid, so a bad condition is compiled and reported once; it never fires.
+		CompiledConditions.Add(FObjectKey(Condition), Id);
+		if (!Id.IsValid())
+		{
+			UE_LOG(LogTNWKMissions, Error, TEXT("%s stage %s: story condition does not compile: %s"),
+				*Script.MissionId.ToString(), *StageId.ToString(), *Error);
+		}
+	});
 }
 
 UTNWKMissionScriptAsset* UTNWKMissionDirector::FindScript(FName MissionId) const
@@ -209,34 +244,12 @@ bool UTNWKMissionDirector::DoStart(FName MissionId)
 	CheckpointSerials.Add(TNWKMissionNames::MissionStart, WriteSerial);
 	ContinuousNext = bInContinuousSequence ? Script->ContinuesInto : NAME_None;
 
+	CompileConditions(*Script);
 	bHasPolledTriggers = false;
-	auto NotePolled = [this](const UTNWKMissionTrigger* Trigger)
+	Script->ForEachTrigger([this](const UTNWKMissionTrigger& Trigger, FName)
 	{
-		bHasPolledTriggers |= Trigger != nullptr && Trigger->IsPolled();
-	};
-	for (const FTNWKStageScript& Stage : Script->Stages)
-	{
-		NotePolled(Stage.EnterWhen);
-		for (const FTNWKObjectiveScript& Objective : Stage.Objectives)
-		{
-			NotePolled(Objective.CompleteWhen);
-		}
-	}
-	for (const FTNWKFailRule& Rule : Script->FailRules)
-	{
-		NotePolled(Rule.Detector);
-	}
-	for (const FTNWKApproachBinding& Binding : Script->Approaches)
-	{
-		NotePolled(Binding.When);
-	}
-	for (const FTNWKChoiceBinding& Binding : Script->Choices)
-	{
-		for (const FTNWKChoiceOptionBinding& Option : Binding.Options)
-		{
-			NotePolled(Option.When);
-		}
-	}
+		bHasPolledTriggers |= Trigger.IsPolled();
+	});
 
 	if (Services.World.IsValid())
 	{
@@ -430,6 +443,7 @@ void UTNWKMissionDirector::AdvanceMissionTime(float DeltaSeconds, bool bForcePol
 
 	FTNWKTriggerPollContext Context;
 	Context.Reader = Services.Reader.Get();
+	Context.Conditions = &CompiledConditions;
 	Context.ClockHour = Services.World.IsValid() ? Services.World->GetClockHour() : -1.f;
 	Context.StageSeconds = StageSeconds;
 	Evaluate(nullptr, &Context);
@@ -818,6 +832,12 @@ void UTNWKMissionDirector::DoRestart(FName Condition)
 		}
 	}
 	RereadChoices();
+	FTNWKMissionStateView StateNow;
+	if (Services.Reader->GetMissionState(ActiveRecord.Id, StateNow) && (!StateNow.IsRunning() || StateNow.Stage != RestartKey))
+	{
+		UE_LOG(LogTNWKMissions, Error, TEXT("%s: after failMission the story state is at '%s', not '%s'."),
+			*ActiveRecord.Id.ToString(), *StateNow.Stage.ToString(), *RestartKey.ToString());
+	}
 
 	// Physical restore at the checkpoint, the player at the latest valid anchor, encounters respawned.
 	// Mission sets from later stages are released; every encounter respawns from data.
@@ -913,15 +933,21 @@ void UTNWKMissionDirector::RereadChoices()
 	{
 		return;
 	}
-	FTNWKChoiceValue Value;
-	if (ActiveRecord.Approaches.Num() > 0
-		&& Services.Reader->GetChoiceValue(FName(*TNWKMissionNames::ApproachFlag(ActiveRecord.Id)), Value))
+	FTNWKMissionStateView State;
+	if (!Services.Reader->GetMissionState(ActiveRecord.Id, State))
 	{
-		ChosenApproach = FName(*Value.String);
+		return;
+	}
+	if (ActiveRecord.Approaches.Num() > 0)
+	{
+		if (const FTNWKChoiceValue* Approach = State.FindOutcome(FName(*TNWKMissionNames::ApproachFlag(ActiveRecord.Id))))
+		{
+			ChosenApproach = FName(*Approach->String);
+		}
 	}
 	for (const FTNWKMissionChoiceRecord& Choice : ActiveRecord.Choices)
 	{
-		if (Services.Reader->GetChoiceValue(Choice.Flag, Value))
+		if (State.FindOutcome(Choice.Flag) != nullptr)
 		{
 			MadeChoices.Add(Choice.Flag);
 		}

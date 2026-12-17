@@ -67,12 +67,17 @@ FString UTNWKTrigger_ActorState::Describe() const
 
 bool UTNWKTrigger_StoryCondition::EvaluatePoll(const FTNWKTriggerPollContext& Context) const
 {
-	return Context.Reader != nullptr && !ConditionKey.IsNone() && Context.Reader->EvaluateCondition(ConditionKey);
+	if (Context.Reader == nullptr || Context.Conditions == nullptr)
+	{
+		return false;
+	}
+	const FTNWKConditionId* Compiled = Context.Conditions->Find(FObjectKey(this));
+	return Compiled != nullptr && Compiled->IsValid() && Context.Reader->EvaluateCondition(*Compiled);
 }
 
 FString UTNWKTrigger_StoryCondition::Describe() const
 {
-	return FString::Printf(TEXT("story condition '%s'"), *ConditionKey.ToString());
+	return FString::Printf(TEXT("story condition %s"), *ConditionJson);
 }
 
 bool UTNWKTrigger_ClockWindow::EvaluatePoll(const FTNWKTriggerPollContext& Context) const

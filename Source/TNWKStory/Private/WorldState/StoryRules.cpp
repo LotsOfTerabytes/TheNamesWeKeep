@@ -515,6 +515,83 @@ bool FStoryRules::EvalNode(const FStoryContent& C, const FStoryProjection& S, co
 	}
 }
 
+void FStoryRules::CheckCondition(const FStoryContent& C, const FTNWKConditionTree& Tree, TArray<FString>& OutErrors)
+{
+	// content.js:checkCondition, over every node of the flat tree.
+	static const FName Player(TEXT("player"));
+	auto IsKnower = [&C](FName K) { return K == Player || C.FindPerson(K) != nullptr || C.Groups.Contains(K); };
+	auto Literal = [](const FStoryCoreValue& V) { return V.Type == EStoryCoreValueType::String ? FString::Printf(TEXT("\"%s\""), *V.String) : V.ToJsString(); };
+	for (const FTNWKConditionNode& K : Tree.Nodes)
+	{
+		switch (K.Op)
+		{
+		case ETNWKConditionOp::Knows:
+			if (!IsKnower(K.Subject)) { OutErrors.Add(FString::Printf(TEXT("unknown knower '%s'"), *K.Subject.ToString())); }
+			if (!C.FindFact(K.Object)) { OutErrors.Add(FString::Printf(TEXT("unknown fact '%s'"), *K.Object.ToString())); }
+			break;
+		case ETNWKConditionOp::Fact:
+			if (!C.FindFact(K.Subject)) { OutErrors.Add(FString::Printf(TEXT("unknown fact '%s'"), *K.Subject.ToString())); }
+			break;
+		case ETNWKConditionOp::Flag:
+		{
+			const FStoryFlagDef* Def = C.FindFlag(K.Subject);
+			if (!Def)
+			{
+				OutErrors.Add(FString::Printf(TEXT("unknown flag '%s'"), *K.Subject.ToString()));
+				break;
+			}
+			for (const FStoryCoreValue& V : K.Operands)
+			{
+				if (!Def->Options.ContainsByPredicate([&V](const FStoryCoreValue& O) { return O.StrictEquals(V); }))
+				{
+					OutErrors.Add(FString::Printf(TEXT("flag '%s' can never be %s"), *K.Subject.ToString(), *Literal(V)));
+				}
+			}
+			break;
+		}
+		case ETNWKConditionOp::Mission:
+			if (!C.FindMission(K.Subject)) { OutErrors.Add(FString::Printf(TEXT("unknown mission '%s'"), *K.Subject.ToString())); }
+			break;
+		case ETNWKConditionOp::Band:
+		{
+			const bool bTrust = K.Subject == FStoryContent::TrustTrack;
+			if (!bTrust && K.Subject != FStoryContent::FundTrack && !C.FindTrack(K.Subject))
+			{
+				OutErrors.Add(FString::Printf(TEXT("unknown track '%s'"), *K.Subject.ToString()));
+			}
+			if (bTrust && !C.TrustPeople().Contains(K.Object))
+			{
+				OutErrors.Add(FString::Printf(TEXT("trust needs a tracked person, got '%s'"), *K.Object.ToString()));
+			}
+			if (!bTrust && !K.Object.IsNone())
+			{
+				OutErrors.Add(TEXT("only trust is per person"));
+			}
+			break;
+		}
+		case ETNWKConditionOp::Value:
+		{
+			EStoryValueName Unused = EStoryValueName::Count;
+			if (!FStoryContent::ParseValueName(K.Subject, Unused)) { OutErrors.Add(FString::Printf(TEXT("unknown value '%s'"), *K.Subject.ToString())); }
+			break;
+		}
+		case ETNWKConditionOp::Protagonist:
+			if (K.Subject != FName(TEXT("amos")) && K.Subject != FName(TEXT("nell")))
+			{
+				OutErrors.Add(FString::Printf(TEXT("protagonist is amos or nell, got '%s'"), *K.Subject.ToString()));
+			}
+			break;
+		default:
+			break;
+		}
+	}
+	FString Problem;
+	if (!Tree.IsWellFormed(&Problem))
+	{
+		OutErrors.Add(Problem);
+	}
+}
+
 FStoryCoreValue FStoryRules::EvalFreeze(const FStoryContent& C, const FStoryProjection& S, const FStoryFreezeDef& F)
 {
 	// rules.js:evalFreeze: frozen outcomes read the tracks once, at an authored point.

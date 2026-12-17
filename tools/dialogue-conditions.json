@@ -1,0 +1,22 @@
+{
+  "description": "Maps the writers' variant phrases in docs/DIALOGUE_DRAFT.md ('Variant, <phrase>:') to world-state conditions. tools/import-screenplay.js checks every condition against world-state/data and writes it to each variant line as conditionJson. Keys are matched without regard to case. The readiness and trust thresholds are design choices for the writers to confirm; every other entry reads a choice or freeze that already exists.",
+  "conditions": {
+    "wages returned": { "flag": "c1_01.wage_packets", "eq": "returned" },
+    "wages kept": { "flag": "c1_01.wage_packets", "eq": "kept" },
+    "farewell honoured": { "flag": "c1_02.farewell", "eq": "honoured" },
+    "pressure": { "flag": "c1_02.farewell", "eq": "pressured" },
+    "on time": { "flag": "c1_04.press_promise", "eq": "kept" },
+    "late": { "flag": "c1_04.press_promise", "eq": "late" },
+    "people first": { "flag": "c3_03.priority", "eq": "people" },
+    "cargo first": { "flag": "c3_03.priority", "eq": "cargo" },
+    "readiness strong": { "band": "readiness", "atLeast": "mid" },
+    "readiness weak": { "band": "readiness", "is": "low" },
+    "a home owned together": { "flag": "c6_02.mercy_status", "eq": "cooperative" },
+    "a home that still costs": { "flag": "c6_02.mercy_status", "eq": "lease" },
+    "a home elsewhere": { "flag": "c6_02.mercy_status", "eq": "elsewhere" },
+    "trust strong": { "band": "trust", "person": "nell", "atLeast": "mid" },
+    "trust damaged": { "band": "trust", "person": "nell", "is": "low" },
+    "silas becomes a courier": { "flag": "e03.silas", "eq": "courier" },
+    "silas rides away": { "flag": "e03.silas", "eq": "rides_away" }
+  }
+}

@@ -1271,6 +1271,39 @@ FTNWKInteractableSaveState UTNWKInteractableComponent::GetSaveState() const
     {
         Snapshot.Interactor.Reset();
     }
+
+    // INT-10: a save never holds an unstable state (a load mid-carry). It holds the safe state
+    // and a resume record that leads back, exactly as an interruption would.
+    const FTNWKStateDefinition* State = BoundDefinition ? BoundDefinition->FindState(CurrentState) : nullptr;
+    if (State && !State->bStable)
+    {
+        const FName SafeState = State->InterruptTo.IsNone() ? LastStableState : State->InterruptTo;
+        const FTNWKStateDefinition* Safe = BoundDefinition->FindState(SafeState);
+        if (Safe && SafeState != CurrentState)
+        {
+            Save.State = SafeState;
+            bool bHasStateRecord = false;
+            for (FTNWKInterruptSnapshot& Snapshot : Save.PendingResumes)
+            {
+                const FTNWKVerbSpec* Spec = BoundDefinition->FindVerb(Snapshot.VerbId);
+                const bool bOffered = Spec && (Spec->AvailableInStates.IsEmpty() || Spec->AvailableInStates.Contains(SafeState));
+                if (!bOffered)
+                {
+                    Snapshot.VerbId = NAME_None;
+                    Snapshot.Progress = 0.0f;
+                    Snapshot.Phase = ETNWKInteractionPhase::Holding;
+                }
+                Snapshot.ResumeToState = CurrentState;
+                bHasStateRecord |= Snapshot.VerbId.IsNone();
+            }
+            if (!bHasStateRecord)
+            {
+                FTNWKInterruptSnapshot& Snapshot = Save.PendingResumes.AddDefaulted_GetRef();
+                Snapshot.ResumeToState = CurrentState;
+                Snapshot.Cause = ETNWKInterruptCause::System;
+            }
+        }
+    }
     return Save;
 }
 

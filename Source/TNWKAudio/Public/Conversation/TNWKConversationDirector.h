@@ -6,6 +6,7 @@
 #include "Conversation/TNWKConversationScheduler.h"
 #include "Conversation/TNWKConversationTypes.h"
 #include "Conversation/TNWKLineSource.h"
+#include "Lines/TNWKLineDatabaseLineSource.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/ObjectKey.h"
 #include "TNWKConversationDirector.generated.h"
@@ -13,7 +14,9 @@
 class AActor;
 class UTNWKConversationAsset;
 class UTNWKConversationTuningAsset;
+class UTNWKLineDatabase;
 class UTNWKLineSetAsset;
+class ITNWKLineStoryView;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTNWKOnLineEvent, const FTNWKLineEvent&, Event);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTNWKOnSubtitleEvent, const FTNWKSubtitleEvent&, Event);
@@ -30,7 +33,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTNWKOnGazeRequested, const FTNWKGaz
  *
  * C++ consumers (US-UI-02, US-CIN-01) should bind the native delegates on `GetScheduler()`; the dynamic delegates
  * here serve Blueprint glue and are broadcast only when bound. Game-thread budget: 0.25 ms (US-AUD-03), measured
- * under `stat TNWKDialogue`.
+ * under `stat TNWK`.
  */
 UCLASS()
 class TNWKAUDIO_API UTNWKConversationDirector final : public UTickableWorldSubsystem,
@@ -67,11 +70,45 @@ public:
     UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation")
     virtual bool SelectChoice(FTNWKConversationHandle Handle, int32 OptionIndex) override;
 
+    /** Skipped scenes: see `FTNWKConversationScheduler::SeekToLine` for the rules. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation")
+    virtual bool SeekToLine(FTNWKConversationHandle Handle, FName LineId) override;
+
+    /**
+     * ai-behaviour's entry point for threats (the contract is on `ITNWKConversationDirector::BeginThreat`).
+     * From C++: `UTNWKConversationDirector::Get(this)->BeginThreat(...)`; TNWKAI needs `TNWKAudio` as a private
+     * dependency. Blueprint glue may call it too.
+     */
+    UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation|Threat")
     virtual void BeginThreat(FName ThreatId, const TArray<FName>& Participants) override;
 
-    UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation")
+    /** The threat is gone; the director applies the 3 s clear hold itself. */
+    UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation|Threat")
     virtual void EndThreat(FName ThreatId) override;
+
+    UFUNCTION(BlueprintPure, Category = "TNWK|Conversation|Threat")
+    bool IsThreatActive(FName ThreatId) const;
+
+    /** The director for the world `WorldContextObject` belongs to; null outside game and PIE worlds. */
+    static UTNWKConversationDirector* Get(const UObject* WorldContextObject);
+
+    /**
+     * Cast roles and participant IDs. Scene cast roles (`FTNWKActorTagCastSource`, tags `Cast.<Role>`) are character
+     * names such as `Amos` and `Nell`, and participant IDs are the line database's speakers (`amos`, `nell`). FName
+     * comparison ignores case, so a named role already is its participant ID and needs no mapping. The exception is
+     * any role that names a slot rather than a character, chiefly `Player` (whoever the player is: Amos, then
+     * Nell). Map those here; the game-instance wiring maps `Player` from `IStoryState::Protagonist()`.
+     */
+    UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation|Cast")
+    void SetCastRoleAlias(FName Role, FName Participant);
+
+    /** The participant a cast role speaks as: its alias, or the role itself. */
+    UFUNCTION(BlueprintPure, Category = "TNWK|Conversation|Cast")
+    FName ResolveCastRole(FName Role) const;
+
+    /** Registers a scene's bound cast member under the participant its role resolves to. */
+    UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation|Cast")
+    void RegisterCastMember(FName Role, AActor* Actor);
 
     /** DLG-08: authored looks (Bertha's held look in C2_01) win over system gaze until cleared. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Conversation")
@@ -103,6 +140,14 @@ public:
 
     /** Replaces the built-in line table (US-AUD-02's `UTNWKLineDatabase`). Null restores the built-in table. */
     void SetLineSource(const ITNWKLineSource* InLineSource);
+
+    /**
+     * Serves lines from US-AUD-02's database (name variants resolved through `Story`, which may be null). The
+     * story view adapts `IStoryState`; it is supplied by the game-instance wiring because TNWKAudio never links
+     * the story or mission runtime modules. Null `Database` restores the built-in table. Both must outlive the
+     * director or be cleared first.
+     */
+    void SetLineDatabase(const UTNWKLineDatabase* Database, const ITNWKLineStoryView* Story);
 
     /** Read-only conditions over `IStoryState` (US-AUD-02). */
     void SetConditionEvaluator(const ITNWKLineConditionEvaluator* InEvaluator);
@@ -150,8 +195,10 @@ private:
     TUniquePtr<FTNWKConversationScheduler> Scheduler;
     TSharedPtr<ITNWKVoiceBackend> Backend;
     FTNWKLineTable LineTable;
+    TUniquePtr<FTNWKLineDatabaseLineSource> DatabaseLines;
     FTNWKConversationDirectorTuning Tuning;
     TMap<FName, TWeakObjectPtr<AActor>> Participants;
+    TMap<FName, FName> CastRoleAliases;
     TMap<FObjectKey, TSharedRef<const FTNWKConversationDefinition>> DefinitionCache;
     float DebugAccumulator = 0.f;
 };

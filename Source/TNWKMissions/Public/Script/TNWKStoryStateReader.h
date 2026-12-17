@@ -17,19 +17,14 @@ public:
 	FTNWKStoryStateReader(const IStoryState& InState, TSharedRef<const FStoryContent> InContent);
 
 	virtual bool GetMissionRecord(FName MissionId, FTNWKMissionRecordView& OutRecord) const override;
-	virtual bool GetChoiceValue(FName Flag, FTNWKChoiceValue& OutValue) const override;
+	/** IStoryState::GetMission. */
+	virtual bool GetMissionState(FName MissionId, FTNWKMissionStateView& OutState) const override;
 	virtual TArray<FString> WhyNotStart(FName MissionId) const override;
 	virtual TArray<FTNWKExpiringArcView> GetExpiringArcs(FName BeforeMission) const override;
-
-	/**
-	 * Condition keys, until IStoryState exposes rules.js evalCond:
-	 *   "fact:<id>"                 the fact holds and is not false
-	 *   "outcome:<flag>"            the outcome or choice is recorded
-	 *   "outcome:<flag>=<value>"    it equals, or as a list contains, the value (String(v) comparison)
-	 *   "band:<track>>=mid|high"    the track's band is at least that
-	 * Anything else is false and logged once.
-	 */
-	virtual bool EvaluateCondition(FName ConditionKey) const override;
+	/** IStoryState::CompileCondition; the ID is the handle's index. */
+	virtual FTNWKConditionId CompileCondition(const FString& ConditionJson, FString* OutError = nullptr) const override;
+	/** IStoryState::EvaluateCondition by handle. */
+	virtual bool EvaluateCondition(FTNWKConditionId Condition) const override;
 
 private:
 	const IStoryState& State;

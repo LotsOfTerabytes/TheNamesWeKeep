@@ -76,6 +76,18 @@ const FTNWKMissionChoiceRecord* FTNWKMissionRecordView::FindChoice(FName Flag) c
 	return Choices.FindByPredicate([Flag](const FTNWKMissionChoiceRecord& Choice) { return Choice.Flag == Flag; });
 }
 
+const FTNWKChoiceValue* FTNWKMissionStateView::FindOutcome(FName Flag) const
+{
+	for (const TPair<FName, FTNWKChoiceValue>& Outcome : Outcomes)
+	{
+		if (Outcome.Key == Flag)
+		{
+			return &Outcome.Value;
+		}
+	}
+	return nullptr;
+}
+
 FTNWKChoiceValue FTNWKChoiceValue::MakeString(const FString& In)
 {
 	FTNWKChoiceValue V;

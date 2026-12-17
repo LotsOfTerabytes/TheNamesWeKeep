@@ -6,6 +6,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "UObject/ObjectKey.h"
 #include "Script/TNWKMissionTypes.h"
 #include "TNWKMissionTriggers.generated.h"
 
@@ -15,6 +16,8 @@ class ITNWKMissionStoryReader;
 struct TNWKMISSIONS_API FTNWKTriggerPollContext
 {
 	const ITNWKMissionStoryReader* Reader = nullptr;
+	/** Story conditions compiled once by the director, keyed by their trigger. */
+	const TMap<FObjectKey, FTNWKConditionId>* Conditions = nullptr;
 	/** Game clock hour [0, 24), or a negative value when no clock is bound. */
 	float ClockHour = -1.f;
 	/** Seconds since the current stage was entered or restarted. */
@@ -143,15 +146,19 @@ public:
 	virtual FString Describe() const override;
 };
 
-/** An IStoryState condition, evaluated by key through the reader. Reads only. */
+/**
+ * An IStoryState condition. The director compiles it once through IStoryState::CompileCondition and evaluates
+ * the handle on each poll; lint reports compile errors. Reads only.
+ */
 UCLASS(meta = (DisplayName = "Story condition"))
 class TNWKMISSIONS_API UTNWKTrigger_StoryCondition : public UTNWKMissionTrigger
 {
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, Category = "Trigger")
-	FName ConditionKey;
+	/** A world-state condition in its JSON form, as in objects.json or missions.json, e.g. {"fact":"nell.found_roster"}. */
+	UPROPERTY(EditAnywhere, Category = "Trigger", meta = (MultiLine = "true"))
+	FString ConditionJson;
 
 	virtual bool IsPolled() const override { return true; }
 	virtual bool EvaluatePoll(const FTNWKTriggerPollContext& Context) const override;

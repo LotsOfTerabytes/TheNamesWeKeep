@@ -6,7 +6,14 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Horse/TNWKHorse.h"
+#include "Horse/TNWKHorseRiderComponent.h"
+#include "TimerManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Interaction/TNWKInteractableComponent.h"
+#include "Interaction/TNWKInteractableSubsystem.h"
 #include "Player/TNWKFocusTargetComponent.h"
 #include "Player/TNWKGameplayCameraComponent.h"
 #include "Player/TNWKInteractionFocusComponent.h"
@@ -23,6 +30,14 @@ namespace
     constexpr float FallbackWalk = 150.0f;
     constexpr float FallbackJog = 320.0f;
     constexpr float FallbackRun = 520.0f;
+
+    bool IsUnderway(ETNWKInteractionResult Result)
+    {
+        return Result == ETNWKInteractionResult::Started
+            || Result == ETNWKInteractionResult::Continued
+            || Result == ETNWKInteractionResult::Resumed
+            || Result == ETNWKInteractionResult::Committed;
+    }
 }
 
 ATNWKPlayerCharacter::ATNWKPlayerCharacter(const FObjectInitializer& ObjectInitializer)
@@ -72,6 +87,29 @@ void ATNWKPlayerCharacter::BeginPlay()
     ApplyDefinition(Protagonist);
     GameplayCamera->AddFadeSubject(GetMesh());
     GameplayCamera->AddFadeSubject(TempBody);
+
+    Focus->OnFocusChanged.AddDynamic(this, &ATNWKPlayerCharacter::HandleFocusChanged);
+    if (UWorld* World = GetWorld())
+    {
+        if (UTNWKInteractableSubsystem* Interactables = World->GetSubsystem<UTNWKInteractableSubsystem>())
+        {
+            InteractionEventHandle = Interactables->OnInteractionEvent().AddUObject(this, &ATNWKPlayerCharacter::HandleInteractionEvent);
+        }
+    }
+}
+
+void ATNWKPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    ReleaseAllVerbs();
+    if (UWorld* World = GetWorld())
+    {
+        if (UTNWKInteractableSubsystem* Interactables = World->GetSubsystem<UTNWKInteractableSubsystem>())
+        {
+            Interactables->OnInteractionEvent().Remove(InteractionEventHandle);
+        }
+    }
+    InteractionEventHandle.Reset();
+    Super::EndPlay(EndPlayReason);
 }
 
 const UTNWKPlayableCharacterDefinition* ATNWKPlayerCharacter::GetDefinition(ETNWKPlayableCharacter Which) const
@@ -122,25 +160,65 @@ bool ATNWKPlayerCharacter::SwapProtagonist(ETNWKPlayableCharacter NewProtagonist
     }
 
     const ETNWKPlayableCharacter Old = Protagonist;
+    ReleaseAllVerbs();
     ApplyDefinition(NewProtagonist);
     OnProtagonistChanged.Broadcast(NewProtagonist, Old);
     return true;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Camera target and interactor
+
 FVector ATNWKPlayerCharacter::GetCameraPivotLocation() const
 {
+    // Riding: the horse's capsule at saddle height, steady through every gait.
+    if (const ATNWKHorse* Horse = CurrentHorse.Get())
+    {
+        return Horse->GetActorLocation() + FVector(0.0, 0.0, SaddleHeightOffset);
+    }
     return GetActorLocation();
+}
+
+FVector ATNWKPlayerCharacter::GetCameraPivotBob() const
+{
+    // The saddle's movement over the steady pivot; the camera adds it only with the head-bob option on.
+    const ATNWKHorse* Horse = CurrentHorse.Get();
+    const UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr;
+    if (!RiderComponent)
+    {
+        return FVector::ZeroVector;
+    }
+    const double SaddleZ = RiderComponent->GetSaddleTransform().GetLocation().Z;
+    return FVector(0.0, 0.0, SaddleZ - (Horse->GetActorLocation().Z + SaddleHeightOffset));
 }
 
 float ATNWKPlayerCharacter::GetCameraFacingYaw() const
 {
+    if (const ATNWKHorse* Horse = CurrentHorse.Get())
+    {
+        return static_cast<float>(Horse->GetActorRotation().Yaw);
+    }
     return static_cast<float>(GetActorRotation().Yaw);
 }
 
 FVector ATNWKPlayerCharacter::GetCameraTargetVelocity() const
 {
+    if (const ATNWKHorse* Horse = CurrentHorse.Get())
+    {
+        return Horse->GetVelocity();
+    }
     return GetVelocity();
 }
+
+FTNWKHoldSettings ATNWKPlayerCharacter::GetHoldSettings() const
+{
+    FTNWKHoldSettings Hold = PlayerHold;
+    Hold.bAssist = Hold.bAssist || (Focus && Focus->IsAssistMode());
+    return Hold;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Movement
 
 ETNWKMoveGait ATNWKPlayerCharacter::ResolveGait(float Magnitude, bool bFromStick, bool bWalkToggled, bool bRunActive)
 {
@@ -182,6 +260,10 @@ void ATNWKPlayerCharacter::StopLocomotion()
     {
         Mount->SetRiderInput(FVector2D::ZeroVector);
     }
+    if (ATNWKHorse* Horse = CurrentHorse.Get())
+    {
+        Horse->ClearIntents();
+    }
 }
 
 void ATNWKPlayerCharacter::ApplyInputFrame(const FTNWKPlayerInputFrame& Frame, float CameraYaw)
@@ -194,6 +276,29 @@ void ATNWKPlayerCharacter::ApplyInputFrame(const FTNWKPlayerInputFrame& Frame, f
     if (ATNWKMountStub* Mount = CurrentMount.Get())
     {
         Mount->SetRiderInput(Frame.Move);
+        Intent = FTNWKLocomotionIntent();
+        Intent.CameraYaw = CameraYaw;
+        return;
+    }
+
+    if (PendingHorse.IsValid())
+    {
+        // Mounting or dismounting: no locomotion until the seat or the ground is reached.
+        Intent = FTNWKLocomotionIntent();
+        Intent.CameraYaw = CameraYaw;
+        return;
+    }
+
+    if (ATNWKHorse* Horse = CurrentHorse.Get())
+    {
+        // Held intents only (HRS-08): pace from the stick's deflection, or a held key; never a tap count.
+        const float Forward = FMath::Max(0.0f, static_cast<float>(Frame.Move.Y));
+        const float Pace = Frame.bMoveFromStick
+            ? (Frame.bRunActive ? FMath::Min(1.0f, Forward * 1.25f) : Forward)
+            : (Forward > 0.0f ? (Frame.bRunActive ? 1.0f : KeyboardPace) : 0.0f);
+        Horse->SetPaceIntent(Pace);
+        Horse->SetSteerIntent(FMath::Clamp(static_cast<float>(Frame.Move.X), -1.0f, 1.0f));
+        Horse->SetBackIntent(Frame.Move.Y < -0.5);
         Intent = FTNWKLocomotionIntent();
         Intent.CameraYaw = CameraYaw;
         return;
@@ -252,33 +357,206 @@ void ATNWKPlayerCharacter::ApplyInputFrame(const FTNWKPlayerInputFrame& Frame, f
 
 void ATNWKPlayerCharacter::SetAiming(bool bAim)
 {
-    if (bAim == bAiming)
+    const bool bNew = bAim && !IsMounted();
+    if (bNew == bAiming)
     {
         return;
     }
-    bAiming = bAim && !IsMounted();
+    bAiming = bNew;
     UCharacterMovementComponent* Move = GetCharacterMovement();
     Move->bOrientRotationToMovement = !bAiming;
     Move->bUseControllerDesiredRotation = bAiming;
     GameplayCamera->SetModeActive(ETNWKCameraMode::Aim, bAiming);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Verbs
+
+ETNWKButtonRole ATNWKPlayerCharacter::ToButtonRole(ETNWKVerbRole Role)
+{
+    switch (Role)
+    {
+    case ETNWKVerbRole::Back:
+        return ETNWKButtonRole::Back;
+    case ETNWKVerbRole::Adjust:
+        return ETNWKButtonRole::Adjust;
+    case ETNWKVerbRole::Mount:
+        return ETNWKButtonRole::MountOrDoor;
+    default:
+        return ETNWKButtonRole::Primary;
+    }
+}
+
+void ATNWKPlayerCharacter::HandleFocusChanged(USceneComponent* NewFocus, USceneComponent* OldFocus)
+{
+    FocusedInteractable = Focus ? Focus->GetFocusedInteractable() : nullptr;
+    RefreshFocusedVerbs();
+}
+
+void ATNWKPlayerCharacter::RefreshFocusedVerbs()
+{
+    FocusedVerbs.Reset();
+    UTNWKInteractableComponent* Interactable = FocusedInteractable.Get();
+    if (Interactable)
+    {
+        Interactable->GetAvailableVerbs(ITNWKInteractor::MakeContext(this), FocusedVerbs);
+    }
+    OnFocusVerbsChanged.Broadcast(Interactable, FocusedVerbs);
+}
+
+bool ATNWKPlayerCharacter::TryPressInteractable(ETNWKVerbRole Role)
+{
+    UTNWKInteractableComponent* Interactable = FocusedInteractable.Get();
+    if (!Interactable || IsMounted())
+    {
+        return false;
+    }
+    const ETNWKButtonRole ButtonRole = ToButtonRole(Role);
+    const FTNWKAvailableVerb* Verb = FocusedVerbs.FindByPredicate([ButtonRole](const FTNWKAvailableVerb& Candidate)
+    {
+        return Candidate.ButtonRole == ButtonRole;
+    });
+    if (!Verb)
+    {
+        return false;
+    }
+
+    const FTNWKInteractorContext Context = ITNWKInteractor::MakeContext(this);
+    const ETNWKInteractionResult Result = Interactable->PressVerb(Context, Verb->VerbId);
+    if (!IsUnderway(Result) && Result != ETNWKInteractionResult::Paused)
+    {
+        return Result != ETNWKInteractionResult::Unavailable;
+    }
+
+    const int32 Index = static_cast<int32>(Role);
+    HeldVerb[Index] = Verb->VerbId;
+    HeldInteractable[Index] = Interactable;
+
+    FTNWKCloseViewFraming Framing;
+    FTransform CameraWorld;
+    if (IsUnderway(Result) && Interactable->GetCloseView(Verb->VerbId, Framing, CameraWorld))
+    {
+        GameplayCamera->BeginFixedCloseView(CameraWorld, Framing.FieldOfViewDegrees, Framing.BlendInSeconds);
+        CloseViewVerb = Verb->VerbId;
+    }
+    return true;
+}
+
+void ATNWKPlayerCharacter::ReleaseHeldVerb(ETNWKVerbRole Role)
+{
+    const int32 Index = static_cast<int32>(Role);
+    if (HeldVerb[Index].IsNone())
+    {
+        return;
+    }
+    if (UTNWKInteractableComponent* Interactable = HeldInteractable[Index].Get())
+    {
+        Interactable->ReleaseVerb(ITNWKInteractor::MakeContext(this), HeldVerb[Index]);
+    }
+    HeldVerb[Index] = NAME_None;
+    HeldInteractable[Index].Reset();
+}
+
+void ATNWKPlayerCharacter::ReleaseAllVerbs()
+{
+    for (int32 Index = 0; Index < RoleCount; ++Index)
+    {
+        ReleaseHeldVerb(static_cast<ETNWKVerbRole>(Index));
+        bPrevDown[Index] = false;
+    }
+    if (!CloseViewVerb.IsNone())
+    {
+        GameplayCamera->EndFixedCloseView();
+        CloseViewVerb = NAME_None;
+    }
+}
+
+void ATNWKPlayerCharacter::UpdateVerbButtons(const FTNWKPlayerInputFrame& Frame)
+{
+    const bool Pressed[RoleCount] = { Frame.bPrimaryPressed, Frame.bBackPressed, Frame.bAdjustPressed, Frame.bMountPressed };
+    const bool Down[RoleCount] = { Frame.bPrimaryDown, Frame.bBackDown, Frame.bAdjustDown, Frame.bMountDown };
+    for (int32 Index = 0; Index < RoleCount; ++Index)
+    {
+        const ETNWKVerbRole Role = static_cast<ETNWKVerbRole>(Index);
+        if (Pressed[Index] && !TryPressInteractable(Role))
+        {
+            RequestVerb(Role);
+        }
+        if (bPrevDown[Index] && !Down[Index])
+        {
+            ReleaseHeldVerb(Role);
+        }
+        bPrevDown[Index] = Down[Index];
+    }
+}
+
+void ATNWKPlayerCharacter::HandleInteractionEvent(const FTNWKInteractionEvent& Event)
+{
+    if (Event.Interactor.Get() == static_cast<UObject*>(this))
+    {
+        const bool bEnded = Event.Type == ETNWKInteractionEventType::VerbCompleted
+            || Event.Type == ETNWKInteractionEventType::VerbCancelled
+            || Event.Type == ETNWKInteractionEventType::VerbFailed
+            || Event.Type == ETNWKInteractionEventType::VerbInterrupted;
+        const bool bPaused = Event.Type == ETNWKInteractionEventType::HoldPaused;
+        if ((bEnded || bPaused) && Event.VerbId == CloseViewVerb)
+        {
+            GameplayCamera->EndFixedCloseView();
+            CloseViewVerb = NAME_None;
+        }
+        if (bEnded)
+        {
+            for (int32 Index = 0; Index < RoleCount; ++Index)
+            {
+                if (HeldVerb[Index] == Event.VerbId)
+                {
+                    HeldVerb[Index] = NAME_None;
+                    HeldInteractable[Index].Reset();
+                }
+            }
+        }
+    }
+
+    // Any change on the focused object can change which verbs are offered (a pin out, a door off).
+    if (FocusedInteractable.IsValid() && Event.Source.Get() == FocusedInteractable.Get())
+    {
+        RefreshFocusedVerbs();
+    }
+}
+
 void ATNWKPlayerCharacter::RequestVerb(ETNWKVerbRole Role)
 {
-    UTNWKFocusTargetComponent* Focused = Focus ? Focus->GetFocusedTarget() : nullptr;
     if (Role == ETNWKVerbRole::Mount)
     {
-        if (IsMounted())
+        if (CurrentHorse.IsValid())
+        {
+            TryDismountHorse();
+        }
+        else if (CurrentMount.IsValid())
         {
             Dismount();
         }
-        else if (Focused && Focused->Kind == ETNWKFocusKind::Mount)
+        else if (PendingHorse.IsValid())
         {
-            MountStub(Cast<ATNWKMountStub>(Focused->GetOwner()));
+            // A mount or dismount is under way; one press, nothing repeated.
+        }
+        else if (!TryMountNearbyHorse())
+        {
+            // No horse near: the mount stub is the fallback (US-HOR-01 replaces it).
+            if (const UTNWKFocusTargetComponent* Target = Focus ? Focus->GetFocusedTarget() : nullptr)
+            {
+                if (Target->Kind == ETNWKFocusKind::Mount)
+                {
+                    MountStub(Cast<ATNWKMountStub>(Target->GetOwner()));
+                }
+            }
         }
     }
-    OnVerbRequested.Broadcast(Role, Focused);
+    OnVerbRequested.Broadcast(Role, Focus ? Focus->GetFocusedComponent() : nullptr);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Mount stub
 
 bool ATNWKPlayerCharacter::MountStub(ATNWKMountStub* Mount)
 {
@@ -287,6 +565,7 @@ bool ATNWKPlayerCharacter::MountStub(ATNWKMountStub* Mount)
         return false;
     }
     SetAiming(false);
+    ReleaseAllVerbs();
     CurrentMount = Mount;
     GetCharacterMovement()->DisableMovement();
     SetActorEnableCollision(false);
@@ -312,4 +591,174 @@ void ATNWKPlayerCharacter::Dismount()
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     GameplayCamera->SetCameraTarget(nullptr);
     Focus->SetFocusSuspended(false);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Horse rider (US-HOR-01, HRS-03)
+
+FName ATNWKPlayerCharacter::GetRiderCharacterId() const
+{
+    return Protagonist == ETNWKPlayableCharacter::Nell ? FName(TEXT("nell")) : FName(TEXT("amos"));
+}
+
+bool ATNWKPlayerCharacter::TryMountNearbyHorse()
+{
+    UWorld* World = GetWorld();
+    if (!World || IsMounted())
+    {
+        return false;
+    }
+
+    ATNWKHorse* Nearest = nullptr;
+    double NearestDistSq = FMath::Square(static_cast<double>(MountSearchRadius));
+    for (TActorIterator<ATNWKHorse> It(World); It; ++It)
+    {
+        ATNWKHorse* Horse = *It;
+        const UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr;
+        if (!RiderComponent || RiderComponent->GetMountState() != ETNWKMountState::Riderless)
+        {
+            continue;
+        }
+        const double DistSq = FVector::DistSquared(Horse->GetActorLocation(), GetActorLocation());
+        if (DistSq < NearestDistSq)
+        {
+            NearestDistSq = DistSq;
+            Nearest = Horse;
+        }
+    }
+    if (!Nearest)
+    {
+        return false;
+    }
+
+    UTNWKHorseRiderComponent* RiderComponent = Nearest->GetRiderComponent();
+    const double LeftDist = FVector::DistSquared(RiderComponent->GetMountPointTransform(ETNWKMountSide::Left).GetLocation(), GetActorLocation());
+    const double RightDist = FVector::DistSquared(RiderComponent->GetMountPointTransform(ETNWKMountSide::Right).GetLocation(), GetActorLocation());
+    const ETNWKMountSide Near = LeftDist <= RightDist ? ETNWKMountSide::Left : ETNWKMountSide::Right;
+    const ETNWKMountSide Far = Near == ETNWKMountSide::Left ? ETNWKMountSide::Right : ETNWKMountSide::Left;
+
+    for (const ETNWKMountSide Side : { Near, Far })
+    {
+        const ETNWKMountRefusal Refusal = RiderComponent->CanMount(this, Side);
+        if (Refusal == ETNWKMountRefusal::None)
+        {
+            return RiderComponent->BeginMount(this, Side);
+        }
+        UE_LOG(LogTNWKPlayer, Log, TEXT("Mount from %s refused: %s."), Side == ETNWKMountSide::Left ? TEXT("left") : TEXT("right"),
+            *UEnum::GetValueAsString(Refusal));
+    }
+    return false;
+}
+
+bool ATNWKPlayerCharacter::TryDismountHorse()
+{
+    ATNWKHorse* Horse = CurrentHorse.Get();
+    UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr;
+    if (!RiderComponent)
+    {
+        return false;
+    }
+    for (const ETNWKMountSide Side : { ETNWKMountSide::Left, ETNWKMountSide::Right })
+    {
+        if (RiderComponent->CanDismount(Side) == ETNWKMountRefusal::None)
+        {
+            Horse->ClearIntents();
+            return RiderComponent->BeginDismount(Side);
+        }
+    }
+    UE_LOG(LogTNWKPlayer, Log, TEXT("Dismount refused on both sides (moving, rearing or blocked)."));
+    return false;
+}
+
+void ATNWKPlayerCharacter::OnHorseMountBegin(ATNWKHorse* Horse, ETNWKMountSide Side)
+{
+    PendingHorse = Horse;
+    SetAiming(false);
+    ReleaseAllVerbs();
+    StopLocomotion();
+    // No mount animation exists yet (character-animation): complete after a short beat instead of on a callback.
+    GetWorldTimerManager().SetTimer(MountTimer, this, &ATNWKPlayerCharacter::HandleMountTimeout, MountTimeoutSeconds, false);
+}
+
+void ATNWKPlayerCharacter::HandleMountTimeout()
+{
+    ATNWKHorse* Horse = PendingHorse.Get();
+    UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr;
+    if (!RiderComponent || RiderComponent->GetMountState() != ETNWKMountState::Mounting || RiderComponent->GetRider() != this)
+    {
+        PendingHorse.Reset();
+        return;
+    }
+    // The horse walked off before the seat was reached: cancel rather than snap across the gap.
+    const double Gap = FVector::Dist(RiderComponent->GetMountPointTransform(RiderComponent->GetMountSide()).GetLocation(), GetActorLocation());
+    if (Gap > MountSearchRadius)
+    {
+        RiderComponent->CancelMount();
+        PendingHorse.Reset();
+        UE_LOG(LogTNWKPlayer, Log, TEXT("Mount cancelled: the horse moved %.0f cm away."), Gap);
+        return;
+    }
+    RiderComponent->CompleteMount();
+}
+
+void ATNWKPlayerCharacter::OnHorseMounted(ATNWKHorse* Horse, ETNWKMountSide Side)
+{
+    GetWorldTimerManager().ClearTimer(MountTimer);
+    PendingHorse.Reset();
+    CurrentHorse = Horse;
+    GetCharacterMovement()->DisableMovement();
+    SetActorEnableCollision(false);
+    if (const UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr)
+    {
+        SaddleHeightOffset = static_cast<float>(RiderComponent->GetSaddleTransform().GetLocation().Z - Horse->GetActorLocation().Z);
+    }
+    // The horse cannot implement the camera target interface, so the rider drives the Mounted profile.
+    GameplayCamera->SetModeActive(ETNWKCameraMode::Mounted, true);
+    Focus->SetFocusSuspended(true);
+}
+
+void ATNWKPlayerCharacter::OnHorseDismountBegin(ATNWKHorse* Horse, ETNWKMountSide Side)
+{
+    PendingHorse = Horse;
+    GetWorldTimerManager().SetTimer(MountTimer, this, &ATNWKPlayerCharacter::HandleDismountTimeout, MountTimeoutSeconds, false);
+}
+
+void ATNWKPlayerCharacter::HandleDismountTimeout()
+{
+    ATNWKHorse* Horse = PendingHorse.Get();
+    UTNWKHorseRiderComponent* RiderComponent = Horse ? Horse->GetRiderComponent() : nullptr;
+    if (RiderComponent && RiderComponent->GetMountState() == ETNWKMountState::Dismounting)
+    {
+        RiderComponent->CompleteDismount();
+        return;
+    }
+    // The horse went away mid-dismount: stand up where we are.
+    DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    RestoreOnFoot();
+}
+
+void ATNWKPlayerCharacter::OnHorseDismounted(ATNWKHorse* Horse, ETNWKMountSide Side)
+{
+    GetWorldTimerManager().ClearTimer(MountTimer);
+    if (Horse)
+    {
+        Horse->ClearIntents();
+    }
+    RestoreOnFoot();
+}
+
+void ATNWKPlayerCharacter::RestoreOnFoot()
+{
+    PendingHorse.Reset();
+    CurrentHorse.Reset();
+    SetActorEnableCollision(true);
+    GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    GameplayCamera->SetModeActive(ETNWKCameraMode::Mounted, false);
+    Focus->SetFocusSuspended(false);
+}
+
+void ATNWKPlayerCharacter::ApplyRiderPosture(const FTNWKRiderPostureTarget& Posture)
+{
+    // Kept for the rider animation layer (character-animation), which blends toward it.
+    RiderPosture = Posture;
 }

@@ -5,6 +5,9 @@ public class TNWKGame : ModuleRules
     public TNWKGame(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        // TNWKAnimation and TNWKHorses: the player is ITNWKInteractor and ITNWKHorseRider (Player/). TNWKAudio, TNWKCinematics,
+        // TNWKRender, TNWKStory, TNWKUI and TNWKWorld: the proof-of-concept adapters in Wiring/ live here, so
+        // none of those modules depends on another.
         PrivateDependencyModuleNames.AddRange(new[]
         {
             "Core",
@@ -13,7 +16,15 @@ public class TNWKGame : ModuleRules
             "InputCore",
             "EnhancedInput",
             "TNWKCore",
-            "TNWKPlatform"
+            "TNWKPlatform",
+            "TNWKAnimation",
+            "TNWKAudio",
+            "TNWKCinematics",
+            "TNWKHorses",
+            "TNWKRender",
+            "TNWKStory",
+            "TNWKUI",
+            "TNWKWorld"
         });
     }
 }

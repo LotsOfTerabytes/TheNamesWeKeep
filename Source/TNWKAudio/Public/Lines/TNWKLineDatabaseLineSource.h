@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "Conversation/TNWKLineSource.h"
 #include "Templates/UniquePtr.h"
-#include "UObject/WeakObjectPtr.h"
+#include "UObject/WeakObjectPtrTemplates.h"
 
 class ITNWKLineStoryView;
 class UTNWKLineDatabase;
@@ -14,7 +14,8 @@ struct FTNWKLineDbRecord;
  * Serves the conversation director's `ITNWKLineSource` from `UTNWKLineDatabase`. This is the only Lines file that
  * includes a director header; everything else in `Lines/` stands alone.
  *
- * `FindLine` resolves name variants through the story view (so after C2_05 a tagged line returns the Duarte
+ * `FindLine` returns null for a line whose condition is unavailable (`UTNWKLineDatabase::IsLineAvailable`), so the
+ * director skips it and its converted `Condition` is always None. It resolves name variants through the story view (so after C2_05 a tagged line returns the Duarte
  * variant's record, with the variant's line ID), converts the database record to the director's `FTNWKLineRecord`
  * once, and caches it. The cache is dropped whenever the database installs or unloads a chunk; the director never
  * keeps returned pointers across frames, and chunks only change between frames.

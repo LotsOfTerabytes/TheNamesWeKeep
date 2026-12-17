@@ -314,4 +314,4 @@ function loadContent(root = ROOT) {
   return { content, errors, schemas };
 }
 
-module.exports = { loadContent, loadSchemas, readRaw, indexContent, checkCampaign, FILES, ROOT };
+module.exports = { loadContent, loadSchemas, readRaw, indexContent, checkCampaign, checkCondition, FILES, ROOT };

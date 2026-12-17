@@ -7,6 +7,7 @@
 #include "TNWKLineDatabase.generated.h"
 
 class ITNWKLineChunkProvider;
+class ITNWKLineConditionSource;
 class ITNWKLineStoryView;
 struct FTNWKLineLoadState;
 
@@ -21,8 +22,8 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FTNWKOnLineChunkLoaded, FName /*ChunkId*/, 
  * lines loaded, US-AUD-02 criterion 3). Returned pointers stay valid until that chunk is unloaded or replaced;
  * callers never keep them across frames.
  *
- * Game thread only, except where noted. The database never writes story state: name variants and (later)
- * conditions read a const `ITNWKLineStoryView`.
+ * Game thread only, except where noted. The database never writes story state: name variants read a const
+ * `ITNWKLineStoryView`, and conditions compile and evaluate through a const `ITNWKLineConditionSource`.
  */
 UCLASS()
 class TNWKAUDIO_API UTNWKLineDatabase : public UObject
@@ -78,6 +79,27 @@ public:
     const FTNWKLineDbRecord* ResolveLine(uint64 IdHash, const ITNWKLineStoryView* Story) const;
     const FTNWKLineDbRecord* ResolveLine(FName LineId, const ITNWKLineStoryView* Story) const;
 
+    /**
+     * Sets the condition source and recompiles every loaded line's condition through it (and every later chunk on
+     * install). Null makes every conditioned line unavailable, with a warning. The source must outlive this
+     * database or be cleared first.
+     */
+    void SetConditionSource(const ITNWKLineConditionSource* InSource);
+    const ITNWKLineConditionSource* GetConditionSource() const { return ConditionSource; }
+
+    /**
+     * True when the line may play now: unconditioned lines always; conditioned lines only with a condition source,
+     * a condition that compiled, and `Evaluate` true. Missing source or a failed compile means unavailable.
+     */
+    bool IsLineAvailable(const FTNWKLineDbRecord& Record) const;
+
+    /** `ResolveLine`, then null when the resolved line is unavailable. What the director is served. */
+    const FTNWKLineDbRecord* ResolveAvailableLine(uint64 IdHash, const ITNWKLineStoryView* Story) const;
+
+    /** Writer phrase (`wages returned`) to world-state condition JSON, for lines without `ConditionJson`. */
+    void SetConditionAliases(const TMap<FString, FString>& InAliases);
+    const TMap<FString, FString>& GetConditionAliases() const { return ConditionAliases; }
+
     const TArray<FTNWKNameVariantRule>& GetNameVariantRules() const { return NameVariantRules; }
     void SetNameVariantRules(const TArray<FTNWKNameVariantRule>& InRules) { NameVariantRules = InRules; }
 
@@ -85,14 +107,28 @@ public:
     FTNWKOnLineChunkLoaded OnChunkLoaded;
 
 private:
-    void InstallChunk(TSharedPtr<const FTNWKLineChunk, ESPMode::ThreadSafe> Chunk);
+    void InstallChunk(TSharedPtr<FTNWKLineChunk, ESPMode::ThreadSafe> Chunk);
+    void CompileConditions(FTNWKLineChunk& Chunk);
+    void WarnNoConditionSourceOnce() const;
 
     /** Name-variant rules; default: `nell` reads `nell.surname`, established by C2_05. Tunable, never per-line code. */
     UPROPERTY(EditAnywhere, Category = "Lines")
     TArray<FTNWKNameVariantRule> NameVariantRules;
 
+    /**
+     * Writer phrase to condition JSON. Empty by default: the phrase-to-outcome mapping is narrative data (owned with
+     * world-state), not code. Lines whose phrase has no alias and no `ConditionJson` stay unavailable.
+     */
+    UPROPERTY(EditAnywhere, Category = "Lines")
+    TMap<FString, FString> ConditionAliases;
+
     TSharedPtr<ITNWKLineChunkProvider, ESPMode::ThreadSafe> Provider;
     TSharedPtr<FTNWKLineLoadState, ESPMode::ThreadSafe> LoadState;
-    TArray<TSharedPtr<const FTNWKLineChunk, ESPMode::ThreadSafe>> Chunks;
+    /** Mutable only for condition handles, which are written on the game thread. */
+    TArray<TSharedPtr<FTNWKLineChunk, ESPMode::ThreadSafe>> Chunks;
+    const ITNWKLineConditionSource* ConditionSource = nullptr;
+    /** Condition JSON to handle, for the current source. */
+    TMap<FString, int32> CompiledConditions;
+    mutable bool bWarnedNoConditionSource = false;
     uint32 ContentSerial = 0;
 };

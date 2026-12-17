@@ -2,6 +2,7 @@
 
 #include "Script/TNWKEncounterAsset.h"
 #include "Script/TNWKMissionScriptAsset.h"
+#include "Script/TNWKMissionTriggers.h"
 
 int32 UTNWKEncounterAsset::CountActors() const
 {
@@ -57,6 +58,40 @@ const FTNWKStageScript* UTNWKMissionScriptAsset::FindStage(FName StageId) const
 {
 	const int32 Index = FindStageIndex(StageId);
 	return Index == INDEX_NONE ? nullptr : &Stages[Index];
+}
+
+void UTNWKMissionScriptAsset::ForEachTrigger(TFunctionRef<void(const UTNWKMissionTrigger& Trigger, FName StageId)> Visit) const
+{
+	auto Offer = [&Visit](const UTNWKMissionTrigger* Trigger, FName StageId)
+	{
+		if (Trigger != nullptr)
+		{
+			Visit(*Trigger, StageId);
+		}
+	};
+	for (const FTNWKStageScript& Stage : Stages)
+	{
+		Offer(Stage.EnterWhen, Stage.StageId);
+		for (const FTNWKObjectiveScript& Objective : Stage.Objectives)
+		{
+			Offer(Objective.CompleteWhen, Stage.StageId);
+		}
+	}
+	for (const FTNWKApproachBinding& Binding : Approaches)
+	{
+		Offer(Binding.When, NAME_None);
+	}
+	for (const FTNWKChoiceBinding& Binding : Choices)
+	{
+		for (const FTNWKChoiceOptionBinding& Option : Binding.Options)
+		{
+			Offer(Option.When, Binding.StageId);
+		}
+	}
+	for (const FTNWKFailRule& Rule : FailRules)
+	{
+		Offer(Rule.Detector, NAME_None);
+	}
 }
 
 FPrimaryAssetId UTNWKMissionScriptAsset::GetPrimaryAssetId() const

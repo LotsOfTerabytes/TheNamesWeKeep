@@ -124,13 +124,24 @@ struct TNWKAUDIO_API FTNWKLineDbRecord
     bool bUnlistedSpeaker = false;
 
     /**
-     * Variant condition exactly as the writer wrote it (`wages returned`). Compiled to `ConditionId` by the
-     * condition language over `IStoryState` (not built yet); until then the director treats lines as unconditional.
+     * Variant condition exactly as the writer wrote it (`wages returned`). When `ConditionJson` is empty, the
+     * database's `ConditionAliases` maps this phrase to world-state condition JSON.
      */
     UPROPERTY(VisibleAnywhere, Category = "Line")
     FString VariantConditionText;
 
-    /** Compiled condition ID, None until the condition compiler lands. */
+    /** World-state condition JSON (`common.schema.json#/$defs/condition`). Wins over the writer's phrase. */
+    UPROPERTY(VisibleAnywhere, Category = "Line")
+    FString ConditionJson;
+
+    /**
+     * Handle from `ITNWKLineConditionSource::Compile`, set by `UTNWKLineDatabase` on the game thread when the chunk
+     * is installed or the source changes. INDEX_NONE for unconditioned lines and for conditions that failed.
+     */
+    UPROPERTY(Transient)
+    int32 ConditionHandle = INDEX_NONE;
+
+    /** Unused: availability is enforced by `UTNWKLineDatabase::IsLineAvailable`, so the director sees None. */
     UPROPERTY(VisibleAnywhere, Category = "Line")
     FName ConditionId;
 
@@ -165,6 +176,9 @@ struct TNWKAUDIO_API FTNWKLineDbRecord
     /** Line number in the source script, for reports. */
     UPROPERTY(VisibleAnywhere, Category = "Line")
     int32 SourceLine = 0;
+
+    /** True when the line plays only under a condition (JSON or the writer's phrase). */
+    bool HasCondition() const { return !ConditionJson.IsEmpty() || !VariantConditionText.IsEmpty(); }
 };
 
 /** One player choice in a scene. At most three options; no timer, colour, icon or score is ever stored. */

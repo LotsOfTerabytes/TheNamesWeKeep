@@ -67,10 +67,29 @@ public:
     bool GetProgress(FTNWKConversationHandle Handle, FTNWKConversationProgress& OutProgress) const;
     bool IsLive(FTNWKConversationHandle Handle) const;
 
-    /** ai-behaviour: a threat near these participants (empty: everyone) interrupts conversations it can. */
+    /**
+     * Moves a conversation to `LineId` when a scene is skipped (US-CIN-03: a choice is never skipped, so the
+     * conversation holding it is moved to its resume line instead of being stopped). The rules match resumption:
+     * - Forward only, along the beat path from the current beat (`NextBeat` links, else the following beat). A
+     *   completed beat is never replayed; any line of the current, unfinished beat may be the target.
+     * - Never past a choice: refused while a choice is offered or pending, or if a beat before the target on the
+     *   path carries a choice. The target beat's own choice is offered after its lines as usual.
+     * - The playing line stops at once with the stop fade (the skip happens under the scene's cut) and ends with
+     *   `ETNWKLineEndReason::Stopped`. A seek is not an interruption: no `OnInterrupted`, no source is added.
+     * - Skipped lines do not count as played; beats passed over set `LastCompletedBeat`.
+     * - No bridge is owed for what came before the seek, because the listener skipped it. Once a line after the
+     *   seek has been heard, a later interruption owes that speaker's own bridge as usual, and an unfinished target
+     *   beat replays from the seek line, not from the beat's first line, which was never heard.
+     * - Interruption sources still held stay held; the conversation continues at `LineId` once they clear.
+     * Returns false and changes nothing when the line is not reachable under these rules.
+     */
+    bool SeekToLine(FTNWKConversationHandle Handle, FName LineId);
+
+    /** See `ITNWKConversationDirector::BeginThreat` for the contract ai-behaviour follows. */
     void BeginThreat(FName ThreatId, TConstArrayView<FName> Participants);
-    /** The threat is gone; affected conversations resume after the threat clear hold plus the resume delay. */
+    /** See `ITNWKConversationDirector::EndThreat`. */
     void EndThreat(FName ThreatId);
+    bool IsThreatActive(FName ThreatId) const;
 
     /** DLG-08: an authored look always wins over system gaze for that participant until cleared. */
     void SetAuthoredGaze(FName Participant, FName LookAt);
@@ -124,6 +143,8 @@ private:
         int32 Serial = 0;
         int32 CurrentBeat = 0;
         int32 LineInBeat = 0;
+        /** Line the current beat was entered at: 0, or the seek target. An unfinished beat replays from here. */
+        int32 BeatEntryLine = 0;
         int32 LastCompletedBeat = INDEX_NONE;
         int32 ChoiceBeat = INDEX_NONE;
         int32 LinesPlayed = 0;
@@ -194,6 +215,8 @@ private:
     void RecomputeBlocking();
     void UpdateRanges();
     void EmitLineStarted(int32 SlotIndex, const FTNWKLineRecord& Line);
+    /** Stops the slot's voice now and, if it was audible, queues `OnLineEnded` with `Stopped`. */
+    void CutVoice(int32 SlotIndex);
     void FillProgress(int32 SlotIndex, FTNWKConversationProgress& OutProgress) const;
 
     template <typename EventType>

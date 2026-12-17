@@ -11,6 +11,7 @@
 
 #include "CoreMinimal.h"
 #include "Tickable.h"
+#include "UObject/ObjectKey.h"
 #include "TNWKGameInstanceSubsystem.h"
 #include "Script/TNWKMissionTypes.h"
 #include "Script/TNWKMissionServices.h"
@@ -213,6 +214,8 @@ private:
 	FName MakeWorkToken(const TCHAR* Kind);
 
 	// Reads
+	/** Compiles each story-condition trigger of a script once against the bound story state. */
+	void CompileConditions(const UTNWKMissionScriptAsset& Script);
 	void RereadChoices();
 	bool IsObjectiveApplicable(const FTNWKObjectiveScript& Objective) const;
 	bool IsCurrentStageRescue() const;
@@ -231,6 +234,9 @@ private:
 	FTNWKConductResult WriteConduct(const FTNWKConductReport& Report);
 
 	FTNWKMissionServices Services;
+
+	/** Compiled story conditions by trigger; cleared when the story state is rebound. */
+	TMap<FObjectKey, FTNWKConditionId> CompiledConditions;
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTNWKMissionScriptAsset>> Scripts;

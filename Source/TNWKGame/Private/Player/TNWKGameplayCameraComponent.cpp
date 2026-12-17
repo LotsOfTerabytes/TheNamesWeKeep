@@ -215,7 +215,7 @@ void UTNWKGameplayCameraComponent::SetCameraTarget(AActor* NewTarget)
     RebuildQueryParams();
 }
 
-void UTNWKGameplayCameraComponent::BeginCloseView(const FTNWKCloseViewFraming& Framing, USceneComponent* Subject)
+void UTNWKGameplayCameraComponent::BeginCloseView(const FTNWKCameraCloseFraming& Framing, USceneComponent* Subject)
 {
     if (!Framing.bValid || !Subject)
     {
@@ -231,7 +231,7 @@ void UTNWKGameplayCameraComponent::EndCloseView(float BlendTime)
 {
     SetModeActive(ETNWKCameraMode::Close, false, BlendTime);
     CloseSubject.Reset();
-    CloseFraming = FTNWKCloseViewFraming();
+    CloseFraming = FTNWKCameraCloseFraming();
 }
 
 void UTNWKGameplayCameraComponent::SetCarryPartner(AActor* Partner)
@@ -497,7 +497,19 @@ void UTNWKGameplayCameraComponent::GetCameraView(float DeltaTime, FMinimalViewIn
         return false;
     };
 
-    const FTNWKCameraView& View = Rig.Update(DeltaTime, Input, RigSettings, Sweep);
+    FTNWKCameraView View = Rig.Update(DeltaTime, Input, RigSettings, Sweep);
+
+    // An authored close view (pins, card, envelopes) blends over the live rig and back again.
+    if (FixedCloseAlpha > 0.0f || FixedCloseTarget > 0.0f)
+    {
+        const float Step = DeltaTime / FMath::Max(FixedCloseBlendTime, 0.01f);
+        FixedCloseAlpha = FMath::Clamp(FixedCloseAlpha + (FixedCloseTarget > FixedCloseAlpha ? Step : -Step), 0.0f, 1.0f);
+        if (FMath::Abs(FixedCloseAlpha - FixedCloseTarget) < Step)
+        {
+            FixedCloseAlpha = FixedCloseTarget;
+        }
+        View = FTNWKCameraView::Blend(View, FixedCloseView, FMath::SmoothStep(0.0f, 1.0f, FixedCloseAlpha));
+    }
 
     SetWorldLocationAndRotation(View.Location, View.Rotation);
     FieldOfView = View.FieldOfView;
@@ -542,4 +554,24 @@ void UTNWKGameplayCameraComponent::ResetToView(const FTNWKCameraView& View, floa
             Controller->SetControlRotation(Rig.GetViewRotation());
         }
     }
+}
+
+void UTNWKGameplayCameraComponent::BeginFixedCloseView(const FTransform& CameraWorld, float FieldOfViewDegrees, float BlendInSeconds)
+{
+    FixedCloseView.Location = CameraWorld.GetLocation();
+    FixedCloseView.Rotation = CameraWorld.Rotator();
+    FixedCloseView.Rotation.Roll = 0.0;
+    FixedCloseView.FieldOfView = FMath::Clamp(FieldOfViewDegrees, 5.0f, 110.0f);
+    FixedCloseBlendTime = FMath::Max(BlendInSeconds, 0.01f);
+    FixedCloseTarget = 1.0f;
+}
+
+void UTNWKGameplayCameraComponent::EndFixedCloseView(float BlendOutSeconds)
+{
+    if (FixedCloseTarget <= 0.0f)
+    {
+        return;
+    }
+    FixedCloseBlendTime = FMath::Max(BlendOutSeconds, 0.01f);
+    FixedCloseTarget = 0.0f;
 }
