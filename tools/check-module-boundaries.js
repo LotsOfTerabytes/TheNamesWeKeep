@@ -1,6 +1,6 @@
 'use strict';
 
-const { readFileSync, readdirSync } = require('node:fs');
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const path = require('node:path');
 
 const dependencyLists = [
@@ -29,9 +29,16 @@ function stripComments(source) {
 
 function dependencyNames(rules, moduleName, failures) {
   const names = new Set();
+  const withoutStrings = rules.replace(stringLiteral, literal => ' '.repeat(literal.length));
   for (const list of dependencyLists) {
     const uses = new RegExp(`\\b${list}\\s*\\.\\s*(\\w+)\\s*\\(([^;]*)\\)\\s*;`, 'g');
-    for (const [, method, argument] of rules.matchAll(uses)) {
+    const references = [...withoutStrings.matchAll(new RegExp(`\\b${list}\\b`, 'g'))];
+    const declarations = [...rules.matchAll(uses)].filter(match =>
+      withoutStrings.slice(match.index, match.index + list.length) === list);
+    if (references.length !== declarations.length) {
+      failures.push(`${moduleName}: use ${list} only in literal Add or AddRange declarations.`);
+    }
+    for (const [, method, argument] of declarations) {
       const literals = argument.match(stringLiteral) ?? [];
       const remainder = argument.replace(stringLiteral, '""');
       const literalArray = /^\s*(?:new\s*(?:string\s*)?\[\s*\]\s*)?\{\s*(?:""\s*,\s*)*(?:""\s*)?\}\s*$/;
@@ -44,7 +51,14 @@ function dependencyNames(rules, moduleName, failures) {
       if (list === 'CircularlyReferencedDependentModules' && literals.length) {
         failures.push(`${moduleName}: explicit circular dependencies are forbidden (${literals.join(', ')}).`);
       }
-      for (const literal of literals) names.add(literal.slice(1, -1).toLowerCase());
+      for (const literal of literals) {
+        const name = literal.slice(1, -1);
+        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+          names.add(name.toLowerCase());
+        } else {
+          failures.push(`${moduleName}: ${list} must name modules directly without escapes or interpolation.`);
+        }
+      }
     }
   }
   return names;
@@ -98,8 +112,14 @@ function checkPrivateHeaders(sourceDirectory, modules, failures) {
     for (const file of module.sources) {
       const lines = stripComments(readFileSync(file, 'utf8')).split(/\r?\n/);
       for (const [index, line] of lines.entries()) {
+        if (!/^\s*#\s*(?:include|import)\b/.test(line)) continue;
         const include = /^\s*#\s*(?:include|import)\s*[<"]([^>"]+)[>"]/.exec(line);
-        if (!include) continue;
+        if (!include) {
+          if (!/^\s*#\s*include\s+UE_INLINE_GENERATED_CPP_BY_NAME\(\w+\)\s*$/.test(line)) {
+            failures.push(`${path.relative(sourceDirectory, file)}:${index + 1}: ${module.name} must use a literal include path.`);
+          }
+          continue;
+        }
         const target = normalize(include[1]);
         const localPath = path.resolve(path.dirname(file), target);
         const directOwner = byPath.get(normalize(path.relative(sourceDirectory, localPath))) ??
@@ -126,6 +146,9 @@ function validate(sourceDirectory) {
   if (rulesFiles.length === 0) throw new Error(`No module Build.cs files in ${sourceDirectory}.`);
   const modules = new Map();
   const failures = [];
+  const descriptorPath = path.join(path.dirname(sourceDirectory), 'TheNamesWeKeep.uproject');
+  const moduleTypes = new Map(existsSync(descriptorPath) ?
+    JSON.parse(readFileSync(descriptorPath, 'utf8')).Modules.map(module => [module.Name.toLowerCase(), module.Type]) : []);
   for (const rulesFile of rulesFiles) {
     const name = path.basename(rulesFile, '.Build.cs');
     const key = name.toLowerCase();
@@ -143,6 +166,13 @@ function validate(sourceDirectory) {
     const dependencies = dependencyNames(module.rules, module.name, failures);
     const projectDependencies = [...dependencies].filter(dep => modules.has(dep));
     edges.set(key, projectDependencies);
+    if (moduleTypes.get(key)?.startsWith('Runtime')) {
+      for (const dependency of projectDependencies) {
+        if (/^(?:Editor|Developer|Program)/.test(moduleTypes.get(dependency) ?? '')) {
+          failures.push(`${module.name} is a runtime module and cannot depend on ${modules.get(dependency).name}.`);
+        }
+      }
+    }
     const includeCalls = /\b(?:Public|Private|PublicSystem)IncludePaths\s*\.\s*Add(?:Range)?\s*\(([^;]*)\)\s*;/g;
     for (const [, argument] of module.rules.matchAll(includeCalls)) {
       const parts = (argument.match(stringLiteral) ?? []).map(literal => literal.slice(1, -1)).join('/');

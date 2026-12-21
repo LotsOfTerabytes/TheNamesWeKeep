@@ -10,8 +10,11 @@ public class TNWKGame : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
+            "InputCore",
             "TNWKCore",
-            "TNWKPlatform"
+            "TNWKPlatform",
+            "TNWKStory",
+            "TNWKWorld"
         });
     }
 }

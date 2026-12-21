@@ -30,6 +30,7 @@ class World {
   // ---- reading ----
   state() { return this._state || (this._state = project(this.c, this.journal)); }
   stateAt(seq) { return project(this.c, this.journal, seq); }
+  beat() { return R.beat(this.c, this.state()); }
   facts() { return R.facts(this.c, this.state()); }
   knows(knower, fact) { return R.knows(this.c, this.state(), knower, fact); }
   flag(id) { return this.state().flags.get(id); }

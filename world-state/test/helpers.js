@@ -38,6 +38,7 @@ function playOne(w, id, opts = {}) {
   const approaches = { ...DEFAULT_APPROACHES, ...(opts.approaches || {}) };
   w.startMission(id);
   w.enterZone(m.location.zone);
+  opts.afterStart?.(w, id);
   if (m.approaches) w.chooseApproach(approaches[id] || m.approaches[0].id);
   for (const st of m.stages) {
     w.reachStage(st.id);
@@ -67,6 +68,7 @@ function runCampaign(c, opts = {}) {
         if (w.status(a) !== 'complete' && w.whyNotStart(a).length === 0) { playOne(w, a, opts); w.enterZone('mercy'); again = true; }
       }
     }
+    opts.after?.(w, id);
     if (id === opts.stopAfter) break;
   }
   return w;

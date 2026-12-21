@@ -157,7 +157,7 @@ namespace TNWKCameraDefaults
             break;
 
         case ETNWKCameraMode::Close:
-            return MakeClose(FTNWKCloseViewFraming());
+            return MakeClose(FTNWKPlayerCloseViewFraming());
 
         default:
             break;
@@ -165,7 +165,7 @@ namespace TNWKCameraDefaults
         return P;
     }
 
-    FTNWKCameraProfileData MakeClose(const FTNWKCloseViewFraming& Framing)
+    FTNWKCameraProfileData MakeClose(const FTNWKPlayerCloseViewFraming& Framing)
     {
         FTNWKCameraProfileData P;
         // The close pivot comes from the subject, so the pivot offset is applied by the component.

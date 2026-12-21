@@ -14,6 +14,12 @@ The technical-director and qa-performance have approved the Definition of Ready 
 - Local tools verify all 18 module boundaries and the Launcher engine pin. These are implementation checks, not acceptance sign-off; packaged-build and harness evidence and the other acceptance criteria remain pending.
 - CI server, build agents, remote and artifact storage, the High reference PC, distribution/input path and plugin choices remain open for their dependent stories. Git with LFS and the current reference laptop are settled; these later choices do not block US-ENG-01's approved bootstrap work.
 
+## US-NAR-01 implementation checkpoint 13 December 2026
+
+US-NAR-01 remains **in progress** on `us-nar-01-story-state`; zero acceptance criteria are signed off. The packaged Development snapshot backend previously passed the event sweep across 42 P01–C4_04 beat states in both directions, selector parity and yard-fixture checks. Node reference validation passes all 68 tests. The earlier packaged baseline measured 126.010 ms catalog load (121.685 ms file read/decode, 4.325 ms indexing), 0.523 ms initial selection and 5,749,280 bytes owned catalog/index memory. A separate Development capture measured 1,000 mixed queries at p50 0.1651 ms, p95 0.2501 ms and max 0.2981 ms. These are diagnostic runs, not the plugged-in, 15-minute reference-laptop QA sign-off; the load and p95 query figures miss the story budgets of 30 ms and 0.2 ms.
+
+The active change replaces the retained TCHAR catalog with a UTF-8 byte buffer and byte spans, avoiding a full UTF-16 copy. It now compiles in the focused M0 target after the reflected `FTNWKCloseViewFraming` name collision was resolved on the bootstrap side. The latest Development `TheNamesWeKeepM0` harness booted `L_MercyYardPreview` with no input-binding ensure and recorded 3.036 ms catalog load (0.971 ms read/decode, 2.066 ms indexing), 0.366 ms initial selection and 2,878,152 bytes owned catalog/index memory. All four Unreal story tests passed (exit code 0): `TNWK.Story.Events.Order`, `TNWK.Story.Stub.Parity`, `TNWK.Story.Stub.QueryTiming` and `TNWK.Story.Stub.YardFixture`; the 1,000-query diagnostic reported p50 0.037600 ms, p95 0.040700 ms and max 0.060800 ms. The separate `TNWK.Game.MercyPreview` test logged the P01 → C4_04 → P01 picker sequence and its authored object variants. A Shipping target also compiled successfully; raw-string scans found neither `tnwk.Story` nor `FSnapshotStoryBackend` in the binary. The first loose-file packaged smoke measured 264.175 ms cold catalog load, so the Development export is now staged as UFS in the cooked container; the replacement packaged run measured 3.458 ms total load (1.114 ms read/decode, 2.344 ms indexing), 0.740 ms selection and 2,877,984 bytes owned catalog/index memory, then booted P01 cleanly. These are NullRHI diagnostics, not plugged-in reference-laptop QA evidence; no acceptance criterion is signed off. The map starts in P01 and exposes the existing Tab/F1/F2 picker for P01/C4_04, with WASD and mouse movement. The expected missing `DA_SpanLayerCatalogue` warning remains until US-WLD-02 lands.
+
 ## Stories
 
 | ID | Title | Department | Milestone | State | Branch | Evidence |
@@ -24,7 +30,7 @@ The technical-director and qa-performance have approved the Definition of Ready 
 | US-ENG-04 | The M0 engine gate | engine-platform | M0 | not started | | |
 | US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |
-| US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | not started | | |
+| US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | in progress | us-nar-01-story-state | M0 harness + TNWK.Game.MercyPreview pass; 3.036 ms load / 2,878,152 bytes; QA acceptance pending |
 | US-NAR-02 | World-state core in C++ with golden parity | narrative-systems | M1 | not started | | |
 | US-NAR-03 | Save system format 1 | narrative-systems | M1 | not started | | |
 | US-NAR-04 | Mission runtime | narrative-systems | M2 | not started | | |
