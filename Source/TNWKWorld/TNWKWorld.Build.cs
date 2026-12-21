@@ -14,8 +14,10 @@ public class TNWKWorld : ModuleRules
         });
         PrivateDependencyModuleNames.AddRange(new[]
         {
+            "InputCore",
             "Json",
-            "TNWKCore"
+            "TNWKCore",
+            "TNWKPlatform"
         });
     }
 }
