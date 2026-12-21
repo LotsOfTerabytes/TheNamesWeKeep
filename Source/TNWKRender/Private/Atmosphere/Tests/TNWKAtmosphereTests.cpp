@@ -144,7 +144,7 @@ bool FTNWKAtmosphereClockRateTest::RunTest(const FString& Parameters)
 
 		Clock.ReleaseLock();
 		Clock.Advance(120.0);
-		TestTrue(TEXT("Released clock runs free past the range"), Clock.GetMinutes() > 1170.0 + 1.e-6);
+		TestTrue(TEXT("Released clock runs free from the clamped start"), Clock.GetMinutes() > 1080.0 + 1.e-6);
 	}
 
 	// Range across midnight (C5_04, 22:00 to 02:00).

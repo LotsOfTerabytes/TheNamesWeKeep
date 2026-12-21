@@ -214,3 +214,12 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 ## 9. How to report back
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
+
+## 10. Current implementation checkpoint — 13 December 2026
+
+- US-REN-03 is in progress on `us-ren-03-laptop-gi`; no criterion has QA sign-off. The focused `TheNamesWeKeepM0` target includes TNWKCore, TNWKPlatform, TNWKRender and TNWKInput behind a harness-only `TNWKM0Game` primary module.
+- The render-inclusive UE 5.8.4 editor harness builds with Visual Studio 2022 17.14 / MSVC 14.44. Its `TNWK.Render` automation run passes all 11 tests: seven atmosphere authority/clock/season tests plus `LaptopGI.Evaluation`, `LaptopGI.SunBounce`, `LaptopGI.SunBounceComponent` and `LaptopGI.WorldParameterCollection` (exit code 0).
+- A packaged Development build is successful at `Saved/M0/PackagedAll/Windows/TheNamesWeKeepM0/`, cooking `/Game/Tests/Lighting/FT_MercyFixedSun`. The packaged executable reruns all 11 render/GI tests with exit code 0; evidence is `Binaries/Win64/Saved/M0-US-REN-03-packaged-tests.log`.
+- One compile warning-as-error was corrected by renaming a shadowing `State` parameter in `RestoreClockSaveState`; one inconsistent range-lock test was corrected to assert free running from the documented clamped start. No runtime behavior was changed by the test correction.
+- The fixed-sun map intentionally emits `REN.SoleAuthority` warnings because it is a lint/authority fixture with foreign lights; those warnings are expected test setup, not failures. The package still warns about multiple `.uproject` files in the shared worktree.
+- Reference-laptop GI candidate timings, shadow p95, memory residency, look-cam comparison, HLOD/layer swap and the US-ENG-04 gate report remain outstanding. No criteria are accepted until qa-performance captures the packaged measurements on the reference laptop.

@@ -102,7 +102,7 @@ public:
 
 	const FTNWKAtmosphereClock& GetClock() const { return Clock; }
 	FTNWKAtmosphereClockSaveState GetClockSaveState() const { return Clock.GetSaveState(); }
-	void RestoreClockSaveState(const FTNWKAtmosphereClockSaveState& State) { Clock.RestoreSaveState(State); }
+	void RestoreClockSaveState(const FTNWKAtmosphereClockSaveState& SaveState) { Clock.RestoreSaveState(SaveState); }
 
 	// ---- Reads (ai-behaviour and audio-dialogue read the clock, weather and location) ------------
 

@@ -49,7 +49,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-WLD-06 | Weather Controller and surface accumulation | world-streaming | M1 | not started | | |
 | US-REN-01 | Atmosphere Director and MPC_World | rendering-lighting | M1 | not started | | |
 | US-REN-02 | Solar model, light units, exposure and the lamp library | rendering-lighting | M1 | not started | | |
-| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | not started | | |
+| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | in progress | us-ren-03-laptop-gi | Render-inclusive harness builds; editor and packaged Development runs pass all 11 TNWK.Render tests; laptop GI timings and gate report pending |
 | US-REN-04 | Grading stack and the look-override registry | rendering-lighting | M1 | not started | | |
 | US-REN-05 | Look-cam conformance and the colour-script report | rendering-lighting | M1 | not started | | |
 | US-REN-06 | Flash Governor | rendering-lighting | M3 | not started | | |
