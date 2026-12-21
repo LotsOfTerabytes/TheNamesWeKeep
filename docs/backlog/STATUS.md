@@ -101,7 +101,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | not started | | |
 | US-TLS-01 | World-state import and editor validation | tools-pipeline | M1 | not started | | |
 | US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | in progress | us-tls-02-pipeline | |
-| US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | not started | | |
+| US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | in progress | us-qa-01-laptop-performance | PresentMon and pacing-stress analyzers implemented; 12 Node tests pass; packaged reference-laptop evidence pending |
 | US-QA-02 | Beat × outcome sweep | qa-performance | M1 | not started | | |
 | US-QA-03 | Photosensitivity and accessibility certification | qa-performance | M3 | not started | | |
 | US-QA-04 | Playtest programme | qa-performance | M1 | not started | | |
