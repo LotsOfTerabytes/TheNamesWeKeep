@@ -1,10 +1,10 @@
 # Proof of concept: what a grey-box map needs
 
-The Names We Keep is an unofficial fan concept. This note covers the proof-of-concept wiring in `Source/TNWKGame/*/Wiring/` and the stand-in player in `Source/TNWKGame/*/Player/`. None of it has been compiled yet.
+The Names We Keep is an unofficial fan concept. This note covers the proof-of-concept wiring in `Source/TNWKGame/*/Wiring/` and the stand-in player in `Source/TNWKGame/*/Player/`. It first compiled and ran on 21 December 2026: `TNWK.Game.ProofMap` plays the generated map, walks the player, and checks that Mercy changes with the story at P01, C1_04 complete and C5_04, then returns to P01.
 
 ## Game mode
 
-In the map's World Settings, set **GameMode Override** to `TNWKProofGameMode`. It spawns the stand-in Amos with the TNWK controller and camera. At BeginPlay it connects these four things:
+In the map's World Settings, set **GameMode Override** to `TNWKProofGameMode`. It spawns the stand-in Amos with the TNWK controller and camera. At BeginPlay it connects these six things:
 
 1. The story date and running mission go from `UTNWKStorySubsystem` to the Atmosphere Director (REN-01's `ITNWKStoryDateSource`).
 2. The player's protagonist-swap check reads the Cover API's `IsCovered`.
@@ -39,9 +39,9 @@ It reads `world-state/fixtures/layers-golden.json` (run `node tools/layer-golden
   The map has no lighting of its own.
 - `/Game/Maps/Proof/DataLayers/L_Mercy_*`: one runtime Data Layer for each of the 11 `L_Mercy_*` catalogue rows. Each holds grey boxes for its state, so each state looks different. A row of text labels north of the start names the active layers.
 - `/Game/Maps/Proof/DA_SpanLayerCatalogue`: all 17 catalogue rows. The `L_Mercy_*` rows point at those Data Layers; the rest are "not built".
-- `/Game/Rendering/Atmosphere/MPC_World`: the nine scalars and the `WindDir` vector.
+- `/Game/Rendering/Atmosphere/MPC_World`: the nine scalars and the `WindDir` vector. An existing asset with all ten parameters is reused, not rewritten.
 
-Rerunning it deletes and rebuilds the map. The assets are replaced in place, keeping their references and MPC parameter IDs. The Director looks for its catalogue at `/Game/WorldState/DA_SpanLayerCatalogue`, so add this to `DefaultGame.ini` (an owner config change):
+Rerunning it deletes and rebuilds the map. The assets are replaced in place, keeping their references and MPC parameter IDs. The Director looks for its catalogue at `/Game/WorldState/DA_SpanLayerCatalogue` by default, so `DefaultGame.ini` points it at the proof one until US-WLD-02 has a real catalogue:
 
 ```
 [/Script/TNWKWorld.WorldStateDirector]

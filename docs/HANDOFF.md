@@ -198,7 +198,7 @@ The catalogue indexes each authored row in one scan and preserves both LF and CR
 - Reviews and procedures: `docs/backlog/REVIEW_READY_M1_M2.md` (9 ready, 35 ready with fixes, 4 not ready, 15 proposed decisions; its fixes were mostly applied before a usage limit stopped the agent) and `docs/qa/P01_TEST_PROCEDURES.md` (capture protocol, T1 to T10, M1 sign-off).
 - Toolchain pinned (section 6 item 3). GitHub remote: https://github.com/LotsOfTerabytes/TheNamesWeKeep, with one snapshot commit (`1cbfc26`) on `main`.
 
-**Written but not compiled or run (M1 code from department agents).** Each lives in its own folder. Nothing below has been built with UnrealBuildTool. By the evening of 11 December every folder below was reported code-complete (each header has its .cpp) and the module-boundary check passed for all 18 modules, but expect compile errors on the first pass:
+**M1 code from department agents, as written on 11 to 17 December.** It first compiled on 21 December, and its automation tests now pass; section 10 has the results. "Code-complete" below means written, not accepted. Each lives in its own folder. By the evening of 11 December every folder below was reported code-complete (each header has its .cpp) and the module-boundary check passed for all 18 modules:
 
 | Story | Folder under `Source/` | Size | Notes |
 |---|---|---|---|

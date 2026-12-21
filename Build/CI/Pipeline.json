@@ -4,7 +4,7 @@
   "editorTarget": "TheNamesWeKeepEditor",
   "gameTarget": "TheNamesWeKeep",
   "bundledDotnetVersion": "10.0",
-  "maps": ["/Game/Maps/L_Bootstrap"],
+  "maps": ["/Game/Maps/L_Bootstrap", "/Game/Maps/Proof/L_ProofMercy", "/Game/World/Debug/L_MercyYardPreview", "/Game/Performance/FT_PresetLookInvariance"],
   "worldStreaming": {
     "feature": "mercy-valley",
     "map": "/Game/World/Prototype/WP_MercyValley",
@@ -45,7 +45,6 @@
     "requireMains": true
   },
   "pending": [
-    {"id": "cpp-core-parity", "owner": "narrative-systems", "story": "US-NAR-02", "reason": "The C++ rules core and its golden-parity automation are not present in this bootstrap worktree."},
     {"id": "packaged-gauntlet", "owner": "qa-performance", "story": "US-QA-01", "reason": "The packaged performance runner, soak verification and evidence contract are not yet supplied."},
     {"id": "stable-pso-cache", "owner": "engine-platform", "story": "US-ENG-03", "reason": "No recorded stable PSO cache or route evidence exists; Package must block rather than synthesize one."},
     {"id": "hosted-enforcement", "owner": "producer", "story": "US-TLS-02", "reason": "CI provider, runner access, protected-branch policy, symbol store and artifact destination await owner decisions."}

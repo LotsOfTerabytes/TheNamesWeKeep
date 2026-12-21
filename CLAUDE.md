@@ -1,6 +1,6 @@
 # The Names We Keep: project instructions
 
-An original single-player Western narrative game, written as an unofficial fan concept set in Rockstar's Red Dead world. There is no game code yet: this folder holds the story, design and architecture documents that production will build from, plus the world-state reference implementation in `world-state/`.
+An original single-player Western narrative game, written as an unofficial fan concept set in Rockstar's Red Dead world. This folder holds the story, design and architecture documents, the world-state reference implementation in `world-state/`, and the Unreal Engine 5.8 project (`TheNamesWeKeep.uproject`, 18 game modules in `Source/`). The game code compiles and runs as a grey-box proof map; there is no finished art, audio or mission yet. `docs/HANDOFF.md` section 10 has the current state.
 
 Read `AGENTS.md` too: it holds the cross-document decision IDs (`D-CH-*`, `D-WS-*`), the requirement indexes and the rules for working alongside other sessions.
 

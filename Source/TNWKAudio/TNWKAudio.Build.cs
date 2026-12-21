@@ -20,5 +20,12 @@ public class TNWKAudio : ModuleRules
             "Json",
             "TNWKCore"
         });
+
+        // Until US-AUD-02 has a cooked line database, development packages carry the reference one that
+        // tools/import-screenplay.js writes. A wildcard, so a checkout without the file still builds.
+        if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+        {
+            RuntimeDependencies.Add("$(ProjectDir)/Saved/Dialogue/...", StagedFileType.UFS);
+        }
     }
 }
