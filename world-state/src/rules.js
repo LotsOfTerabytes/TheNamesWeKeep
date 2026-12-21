@@ -46,6 +46,18 @@ function missionStatus(c, s, id) {
   return m.prerequisites.every(p => s.missions.get(p) === 'complete') ? 'available' : 'locked';
 }
 
+// Required missions follow the authored order. Companion activity never advances that order.
+function beat(c, s) {
+  const required = c.missionList.filter(m => m.required);
+  let latest = null;
+  for (const [index, mission] of required.entries()) {
+    const id = mission.id;
+    if (s.active === id) return { mission: id, phase: 'Running', ordinal: 2 * index };
+    if (s.missions.get(id) === 'complete') latest = { mission: id, phase: 'After', ordinal: 2 * index + 1 };
+  }
+  return latest;
+}
+
 function chapterForDate(c, date) {
   let ch = c.calendar.chapters[0].id;
   for (const x of c.calendar.chapters) if (x.window.earliest <= date) ch = x.id;
@@ -244,6 +256,6 @@ function pendingAcks(c, s) {
 }
 
 module.exports = {
-  BANDS, VALUE_NAMES, expand, facts, knows, missionStatus, chapterForDate, protagonist, harmsActive,
+  BANDS, VALUE_NAMES, expand, facts, knows, missionStatus, beat, chapterForDate, protagonist, harmsActive,
   score, band, value, evalCond, evalFreeze, ceiling, acknowledged, pendingAcks
 };

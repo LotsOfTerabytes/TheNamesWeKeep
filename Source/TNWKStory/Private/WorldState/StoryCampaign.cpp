@@ -154,6 +154,16 @@ bool FStoryCampaign::ProfileByName(const FString& Name, FStoryCampaignProfile& O
 	if (Name == TEXT("generous")) { Out = Generous(); return true; }
 	if (Name == TEXT("middling")) { Out = Middling(); return true; }
 	if (Name == TEXT("careless")) { Out = Careless(); return true; }
+	if (Name == TEXT("qa.c4_04.low_fund"))
+	{
+		Out = Careless();
+		Out.Name = Name;
+		FStoryFundSpec Supplies;
+		Supplies.Kind = FName(TEXT("supplies"));
+		Supplies.Amount = -25;
+		Out.FundBefore.Add(FName(TEXT("C4_04")), Supplies);
+		return true;
+	}
 	return false;
 }
 
@@ -225,6 +235,15 @@ bool FStoryCampaign::Run(FStoryWorld& W, const FStoryCampaignProfile& Profile, T
 			if (!R.bOk)
 			{
 				OutError = FString::Printf(TEXT("advanceDays before %s: %s"), *Id.ToString(), *R.Error);
+				return false;
+			}
+		}
+		if (const FStoryFundSpec* Fund = Profile.FundBefore.Find(Id))
+		{
+			const FStoryCallResult R = W.AddFund(*Fund, FName(TEXT("qa_fixture")));
+			if (!R.bOk)
+			{
+				OutError = FString::Printf(TEXT("addFund before %s: %s"), *Id.ToString(), *R.Error);
 				return false;
 			}
 		}

@@ -35,6 +35,14 @@ node tools/bench.js
 
 The engine is Unreal Engine 5.8.x and the game is Windows PC only, with a laptop on integrated graphics as the minimum machine (D-CH-01 and D-CH-17 in `AGENTS.md`). On that laptop, `tools/bench.js` shows a full campaign replays in under 0.1 ms and a save loads in about 1.3 ms.
 
+## Development story snapshots
+
+Run `node tools/export-beats.js` to regenerate `exports/beat-snapshots.json` and `node tools/export-beats.js --check` to verify it against the current content and replay rules. The editor checks the source hashes at startup and logs the affected files and regeneration command if the export is stale.
+
+Each required mission gets a Running snapshot after arrival and an After snapshot after completion and any normal free-roam return. After uses the latest completed required mission even while a companion mission runs. The three canonical playthroughs each supply 72 snapshots. The seven outcome selections and the named `qa.c4_04.low_fund` replay have separate selector IDs. Those fixture IDs do not alter the playthroughs or shipped content.
+
+The export is JSON with one snapshot record per line so Unreal can index the file and parse only the selected view. The game no longer reads this file: US-NAR-02's core replays the same profiles itself. The export is the oracle for the automation test `TNWK.Story.State.SnapshotParity`. In Development or Test, `tnwk.Story.Picker` opens the picker, `tnwk.Story.Beat C4_04 Running qa.c4_04.low_fund` replays a profile or the QA fixture to a beat, and `tnwk.Story.Dump` logs the result.
+
 ## Rules for anyone changing content
 
 1. Run `node tools/validate.js` before committing. It checks the schemas and the campaign rules: fact ownership, calendar windows, jumps, variant defaults, reaction fallbacks and every condition reference.

@@ -8,6 +8,7 @@
 
 #if !UE_BUILD_SHIPPING
 
+#include "WorldState/StoryContent.h"
 #include "WorldState/StoryCoreTypes.h"
 
 class FStoryContent;
@@ -24,6 +25,8 @@ struct FStoryCampaignProfile
 	TMap<FName, FName> Approaches;
 	/** helpers.js `before` hooks that advance free-roam days before a mission (careless: C1_04, 30 days). */
 	TMap<FName, int32> AdvanceDaysBefore;
+	/** Fund entries added just before a mission starts (export-beats.js: qa.c4_04.low_fund). */
+	TMap<FName, FStoryFundSpec> FundBefore;
 	/** Stop after this required mission (helpers.js opts.stopAfter); None plays to the end. */
 	FName StopAfter;
 	/** Stop before this required mission, after its `before` hook (debug beat picker, phase Running). */
@@ -40,7 +43,10 @@ struct FStoryCampaign
 	static FStoryCampaignProfile Middling();
 	static FStoryCampaignProfile Careless();
 
-	/** A profile by name ("generous", "middling", "careless"); false for any other name. */
+	/**
+	 * A profile by name: "generous", "middling", "careless", or the QA fixture "qa.c4_04.low_fund" (careless with
+	 * $25 of supplies bought before C4_04, so the fund jar reads low). False for any other name.
+	 */
 	static bool ProfileByName(const FString& Name, FStoryCampaignProfile& Out);
 
 	/** helpers.js:playOne. Returns false with the first failing call's error. */
