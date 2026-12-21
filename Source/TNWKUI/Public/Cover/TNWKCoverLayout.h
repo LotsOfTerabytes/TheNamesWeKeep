@@ -20,7 +20,7 @@ namespace TNWKCoverLayout
     inline constexpr float MinTextPxAtReference = 20.0f;
     inline constexpr float MinTextPxAnywhere = 17.0f;
 
-    enum class ETextRole : uint8
+    enum class ETNWKTextRole : uint8
     {
         /** League Gothic 96 px. Not scaled by the player's text size. */
         DisplayHero,
@@ -41,10 +41,10 @@ namespace TNWKCoverLayout
     TNWKUI_API float TextScale(const FVector2f& PhysicalSize);
 
     /** The player's text-size multiplier for a role (DESIGN.md §8, Typography Scaling). */
-    TNWKUI_API float PlayerTextMultiplier(ETextRole Role, ETNWKTextSize Size);
+    TNWKUI_API float PlayerTextMultiplier(ETNWKTextRole Role, ETNWKTextSize Size);
 
     /** The size in physical pixels that a reference-pixel text size draws at. */
-    TNWKUI_API float EffectiveTextPx(float ReferencePx, ETextRole Role, ETNWKTextSize Size, const FVector2f& PhysicalSize);
+    TNWKUI_API float EffectiveTextPx(float ReferencePx, ETNWKTextRole Role, ETNWKTextSize Size, const FVector2f& PhysicalSize);
 
     /** Slate font sizes are points at 96 DPI: a CSS pixel size of 24 is a Slate size of 18. */
     TNWKUI_API float PxToSlateFontSize(float Px);

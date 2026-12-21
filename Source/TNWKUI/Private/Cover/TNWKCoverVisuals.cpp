@@ -19,7 +19,7 @@ void FTNWKCoverVisuals::InitFromStyle(const UTNWKCoverStyle& Style, const UObjec
     TextTypeface = Style.TextTypeface;
 }
 
-FSlateFontInfo FTNWKCoverVisuals::Font(ETNWKCoverFace Face, float ReferencePx, TNWKCoverLayout::ETextRole Role) const
+FSlateFontInfo FTNWKCoverVisuals::Font(ETNWKCoverFace Face, float ReferencePx, TNWKCoverLayout::ETNWKTextRole Role) const
 {
     using namespace TNWKCoverLayout;
 
@@ -48,7 +48,7 @@ FSlateFontInfo FTNWKCoverVisuals::Font(ETNWKCoverFace Face, float ReferencePx, T
 
     if (Face == ETNWKCoverFace::Display)
     {
-        Info.LetterSpacing = Role == ETextRole::Button ? ButtonLetterSpacing : DisplayLetterSpacing;
+        Info.LetterSpacing = Role == ETNWKTextRole::Button ? ButtonLetterSpacing : DisplayLetterSpacing;
     }
     return Info;
 }

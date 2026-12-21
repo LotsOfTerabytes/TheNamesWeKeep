@@ -426,14 +426,14 @@ namespace TNWK::DailyLife::Tests
         {
             static FCountingMalloc* Counter = new FCountingMalloc();
             Shared = Counter;
-            if (GMalloc == Counter)
+            if (UE::Private::GMalloc == Counter)
             {
                 return;
             }
-            Counter->Inner = GMalloc;
+            Counter->Inner = UE::Private::GMalloc;
             Counter->WatchedThread = FPlatformTLS::GetCurrentThreadId();
-            Previous = GMalloc;
-            GMalloc = Counter;
+            Previous = UE::Private::GMalloc;
+            UE::Private::GMalloc = Counter;
 
             // Calibrate: one deliberate allocation must be seen, or the counter is not live in this build.
             Counter->Count = 0;
@@ -448,7 +448,7 @@ namespace TNWK::DailyLife::Tests
             const int32 Seen = Shared != nullptr ? Shared->Count : 0;
             if (Previous != nullptr)
             {
-                GMalloc = Previous;
+                UE::Private::GMalloc = Previous;
                 Previous = nullptr;
             }
             return Seen;

@@ -78,22 +78,22 @@ void ATNWKPlayerController::ReleaseControlToScene()
 {
     bSceneHasControl = true;
     Frame.Reset();
-    if (ATNWKPlayerCharacter* Character = GetPlayerCharacter())
+    if (ATNWKPlayerCharacter* PlayerCharacter = GetPlayerCharacter())
     {
-        Character->SetAiming(false);
-        Character->ReleaseAllVerbs();
-        Character->StopLocomotion();
+        PlayerCharacter->SetAiming(false);
+        PlayerCharacter->ReleaseAllVerbs();
+        PlayerCharacter->StopLocomotion();
     }
 }
 
 void ATNWKPlayerController::ResumeControlFromScene(const FTNWKCameraView& FinalSceneView, float BlendBackSeconds)
 {
-    ATNWKPlayerCharacter* Character = GetPlayerCharacter();
-    if (Character)
+    ATNWKPlayerCharacter* PlayerCharacter = GetPlayerCharacter();
+    if (PlayerCharacter)
     {
         // Cut the view target back with no camera-manager blend: the gameplay camera starts on the scene's view.
-        SetViewTarget(Character);
-        Character->GetGameplayCamera()->ResetToView(FinalSceneView, BlendBackSeconds);
+        SetViewTarget(PlayerCharacter);
+        PlayerCharacter->GetGameplayCamera()->ResetToView(FinalSceneView, BlendBackSeconds);
     }
     bSceneHasControl = false;
     Frame.Reset();
@@ -113,17 +113,17 @@ void ATNWKPlayerController::PlayerTick(float DeltaTime)
         InputSource->SampleFrame(DeltaTime, Frame);
     }
 
-    ATNWKPlayerCharacter* Character = GetPlayerCharacter();
-    if (!Character || bSceneHasControl)
+    ATNWKPlayerCharacter* PlayerCharacter = GetPlayerCharacter();
+    if (!PlayerCharacter || bSceneHasControl)
     {
         return;
     }
-    UTNWKGameplayCameraComponent* Camera = Character->GetGameplayCamera();
+    UTNWKGameplayCameraComponent* Camera = PlayerCharacter->GetGameplayCamera();
 
-    Character->SetAiming(Frame.bAimActive);
+    PlayerCharacter->SetAiming(Frame.bAimActive);
     if (Frame.bCameraButtonPressed)
     {
-        if (Character->IsAiming())
+        if (PlayerCharacter->IsAiming())
         {
             Camera->SwapShoulder();
         }
@@ -138,7 +138,7 @@ void ATNWKPlayerController::PlayerTick(float DeltaTime)
     SetControlRotation(Camera->GetCameraFacing());
 
     // Presses and releases go to the focused interactable's verbs (US-ANI-02), then to mounts and the broadcast.
-    Character->UpdateVerbButtons(Frame);
+    PlayerCharacter->UpdateVerbButtons(Frame);
 
-    Character->ApplyInputFrame(Frame, static_cast<float>(Camera->GetCameraFacing().Yaw));
+    PlayerCharacter->ApplyInputFrame(Frame, static_cast<float>(Camera->GetCameraFacing().Yaw));
 }

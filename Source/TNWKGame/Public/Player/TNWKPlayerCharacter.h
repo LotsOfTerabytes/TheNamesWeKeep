@@ -106,7 +106,7 @@ public:
     /** Walk, jog or run from stick deflection; on keys, jog unless the walk toggle or run key says otherwise. */
     static ETNWKMoveGait ResolveGait(float Magnitude, bool bFromStick, bool bWalkToggled, bool bRunActive);
 
-    static ETNWKButtonRole ToButtonRole(ETNWKVerbRole Role);
+    static ETNWKButtonRole ToButtonRole(ETNWKVerbRole VerbRole);
 
     const FTNWKLocomotionIntent& GetLocomotionIntent() const { return Intent; }
 
@@ -129,7 +129,7 @@ public:
     // ---- Verbs and focus ----
 
     /** A role was pressed and no interactable verb took it: Mount toggles the stub; every role is broadcast. */
-    void RequestVerb(ETNWKVerbRole Role);
+    void RequestVerb(ETNWKVerbRole VerbRole);
 
     UPROPERTY(BlueprintAssignable, Category = "TNWK|Player")
     FTNWKOnVerbRequested OnVerbRequested;
@@ -174,8 +174,8 @@ protected:
 
     void HandleInteractionEvent(const FTNWKInteractionEvent& Event);
     void RefreshFocusedVerbs();
-    bool TryPressInteractable(ETNWKVerbRole Role);
-    void ReleaseHeldVerb(ETNWKVerbRole Role);
+    bool TryPressInteractable(ETNWKVerbRole VerbRole);
+    void ReleaseHeldVerb(ETNWKVerbRole VerbRole);
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player")
     TObjectPtr<UTNWKGameplayCameraComponent> GameplayCamera;

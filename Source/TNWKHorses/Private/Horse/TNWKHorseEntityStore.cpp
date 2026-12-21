@@ -47,7 +47,7 @@ bool FTNWKHorseMemoryEntityStore::FromJsonString(const FString& Text)
     {
         return false;
     }
-    for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : Root->Values)
+    for (const auto& Pair : Root->Values)
     {
         const TSharedPtr<FJsonObject>* Object = nullptr;
         if (!Pair.Value.IsValid() || !Pair.Value->TryGetObject(Object) || !Object || !Object->IsValid())
@@ -55,7 +55,7 @@ bool FTNWKHorseMemoryEntityStore::FromJsonString(const FString& Text)
             Entities.Reset();
             return false;
         }
-        Entities.Add(Pair.Key, Object->ToSharedRef());
+        Entities.Add(FString(*Pair.Key), Object->ToSharedRef());
     }
     return true;
 }

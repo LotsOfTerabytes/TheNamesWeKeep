@@ -18,20 +18,20 @@ namespace TNWKCoverLayout
         return FMath::Max(LayoutScale(PhysicalSize), TextScaleFloor);
     }
 
-    float PlayerTextMultiplier(ETextRole Role, ETNWKTextSize Size)
+    float PlayerTextMultiplier(ETNWKTextRole Role, ETNWKTextSize Size)
     {
         switch (Role)
         {
-        case ETextRole::Body:
+        case ETNWKTextRole::Body:
             return Size == ETNWKTextSize::Percent150 ? 1.5f : Size == ETNWKTextSize::Percent125 ? 1.25f : 1.0f;
-        case ETextRole::Small:
+        case ETNWKTextRole::Small:
             return Size == ETNWKTextSize::Percent150 ? 1.5f : Size == ETNWKTextSize::Percent125 ? 1.2f : 1.0f;
         default:
             return 1.0f;
         }
     }
 
-    float EffectiveTextPx(float ReferencePx, ETextRole Role, ETNWKTextSize Size, const FVector2f& PhysicalSize)
+    float EffectiveTextPx(float ReferencePx, ETNWKTextRole Role, ETNWKTextSize Size, const FVector2f& PhysicalSize)
     {
         return ReferencePx * PlayerTextMultiplier(Role, Size) * TextScale(PhysicalSize);
     }

@@ -182,8 +182,8 @@ namespace StoryParityPrivate
 	{
 		int32 Mismatches = 0;
 		TSet<FString> Keys;
-		for (const TPair<FString, FJsonValuePtr>& KV : Expected->Values) { Keys.Add(KV.Key); }
-		for (const TPair<FString, FJsonValuePtr>& KV : Actual->Values) { Keys.Add(KV.Key); }
+		for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Expected)) { Keys.Add(KV.Key); }
+		for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Actual)) { Keys.Add(KV.Key); }
 		for (const FString& Key : Keys)
 		{
 			const FJsonValuePtr E = Expected->TryGetField(Key);
@@ -194,8 +194,8 @@ namespace StoryParityPrivate
 				const FJsonObjectPtr Eo = E->AsObject();
 				const FJsonObjectPtr Ao = A->AsObject();
 				TSet<FString> Sub;
-				for (const TPair<FString, FJsonValuePtr>& KV : Eo->Values) { Sub.Add(KV.Key); }
-				for (const TPair<FString, FJsonValuePtr>& KV : Ao->Values) { Sub.Add(KV.Key); }
+				for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Eo)) { Sub.Add(KV.Key); }
+				for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Ao)) { Sub.Add(KV.Key); }
 				for (const FString& SubKey : Sub)
 				{
 					const FString Ev = FStoryJson::Canonical(Eo->TryGetField(SubKey));
@@ -385,7 +385,7 @@ bool FTNWKStoryCoreParityTest::RunTest(const FString& Parameters)
 	const FJsonObjectPtr Saves = Fixture->GetObjectField(TEXT("saves"));
 	if (Saves.IsValid())
 	{
-		for (const TPair<FString, FJsonValuePtr>& KV : Saves->Values)
+		for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Saves))
 		{
 			const FString SavePath = FPaths::Combine(WorldStateDir(), TEXT("fixtures"), TEXT("saves"), KV.Key);
 			FString Text;

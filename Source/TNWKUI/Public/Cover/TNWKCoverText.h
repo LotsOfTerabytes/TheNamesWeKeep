@@ -13,21 +13,21 @@ class UTNWKChapterTitles;
 namespace TNWKCoverText
 {
     /** "18 April 1903", or "Mercy, 18 April 1903" when a place is given. Empty for an invalid date. */
-    TNWKUI_API FText FormatDateline(const FTNWKStoryDate& Date, const FText& Place = FText::GetEmpty());
+    TNWKUI_API FText FormatDateline(const FTNWKCoverStoryDate& Date, const FText& Place = FText::GetEmpty());
 
     /** The full chapter card. Falls back to the class defaults when Titles is null. */
     TNWKUI_API FTNWKCoverCard MakeChapterCard(const UTNWKChapterTitles* Titles, FName ChapterId,
-        const FTNWKStoryDate& Date, const FText& Place = FText::GetEmpty());
+        const FTNWKCoverStoryDate& Date, const FText& Place = FText::GetEmpty());
 
     /** The small dated card (for example before C5_02). */
-    TNWKUI_API FTNWKCoverCard MakeDatedCard(const FTNWKStoryDate& Date, const FText& Place = FText::GetEmpty());
+    TNWKUI_API FTNWKCoverCard MakeDatedCard(const FTNWKCoverStoryDate& Date, const FText& Place = FText::GetEmpty());
 
     /** The C6_04 "months pass" card. Title defaults to "Months pass" (New detail: wording for the writers). */
-    TNWKUI_API FTNWKCoverCard MakeTimePassesCard(const FTNWKStoryDate& Date, const FText& Title = FText::GetEmpty(),
+    TNWKUI_API FTNWKCoverCard MakeTimePassesCard(const FTNWKCoverStoryDate& Date, const FText& Title = FText::GetEmpty(),
         const FText& Place = FText::GetEmpty());
 
     /** The sleep card: an optional short title such as "Morning", and the date. */
-    TNWKUI_API FTNWKCoverCard MakeSleepCard(const FTNWKStoryDate& Date, const FText& Title = FText::GetEmpty());
+    TNWKUI_API FTNWKCoverCard MakeSleepCard(const FTNWKCoverStoryDate& Date, const FText& Title = FText::GetEmpty());
 
     /** The restart cover with the mission's plain restart line, such as "Back to the yard". */
     TNWKUI_API FTNWKCoverCard MakeRestartCard(const FText& RestartLine);

@@ -82,7 +82,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildChapter(const FTNWKCoverCard& Card)
             .Justification(ETextJustify::Center)
             .LineHeightPercentage(PrintLineHeight)
             .ColorAndOpacity(FSlateColor(Ink600()))
-            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Print, BodyPx, ETextRole::Body); })
+            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Print, BodyPx, ETNWKTextRole::Body); })
         ]
         + SVerticalBox::Slot()
         .AutoHeight()
@@ -95,7 +95,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildChapter(const FTNWKCoverCard& Card)
             .LineHeightPercentage(DisplayLineHeight)
             .WrapTextAt(ReferenceWidth - 2.0f * 96.0f)
             .ColorAndOpacity(FSlateColor(Ink950()))
-            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayHeroPx, ETextRole::DisplayHero); })
+            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayHeroPx, ETNWKTextRole::DisplayHero); })
         ]
         + SVerticalBox::Slot()
         .AutoHeight()
@@ -114,7 +114,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildChapter(const FTNWKCoverCard& Card)
             .Justification(ETextJustify::Center)
             .LineHeightPercentage(PrintLineHeight)
             .ColorAndOpacity(FSlateColor(Ink800()))
-            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::PrintItalic, BodyPx, ETextRole::Body); })
+            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::PrintItalic, BodyPx, ETNWKTextRole::Body); })
         ];
 }
 
@@ -135,7 +135,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildSmall(const FTNWKCoverCard& Card)
             .Justification(ETextJustify::Center)
             .LineHeightPercentage(DisplayLineHeight)
             .ColorAndOpacity(FSlateColor(Ink950()))
-            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayLargePx, ETextRole::DisplayLarge); })
+            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayLargePx, ETNWKTextRole::DisplayLarge); })
         ]
         + SVerticalBox::Slot()
         .AutoHeight()
@@ -154,7 +154,7 @@ TSharedRef<SWidget> STNWKCoverCard::BuildSmall(const FTNWKCoverCard& Card)
             .Justification(ETextJustify::Center)
             .LineHeightPercentage(PrintLineHeight)
             .ColorAndOpacity(FSlateColor(Ink800()))
-            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::PrintItalic, BodyPx, ETextRole::Body); })
+            .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::PrintItalic, BodyPx, ETNWKTextRole::Body); })
         ];
 }
 
@@ -168,5 +168,5 @@ TSharedRef<SWidget> STNWKCoverCard::BuildRestart(const FTNWKCoverCard& Card)
         .WrapTextAt(TNWKCoverCardPrivate::MaxLineWidthPx)
         .LineHeightPercentage(BodyLineHeight)
         .ColorAndOpacity(FSlateColor(UiInk()))
-        .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Text, BodyPx, ETextRole::Body); });
+        .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Text, BodyPx, ETNWKTextRole::Body); });
 }

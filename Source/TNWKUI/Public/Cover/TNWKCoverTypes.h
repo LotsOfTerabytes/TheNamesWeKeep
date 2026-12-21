@@ -141,7 +141,7 @@ struct TNWKUI_API FTNWKCoverWorkHandle
 
 /** A story date (world-state/data/calendar.json). Supplied by the caller until IStoryState (US-NAR-01) is wired in. */
 USTRUCT(BlueprintType)
-struct TNWKUI_API FTNWKStoryDate
+struct TNWKUI_API FTNWKCoverStoryDate
 {
     GENERATED_BODY()
 

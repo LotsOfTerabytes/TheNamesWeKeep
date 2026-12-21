@@ -126,9 +126,9 @@ void ATNWKPlayerCharacter::ApplyDefinition(ETNWKPlayableCharacter Which)
     if (Definition)
     {
         // Loads happen under cover (swaps) or at start; never mid-play in view.
-        if (USkeletalMesh* Mesh = Definition->Mesh.LoadSynchronous())
+        if (USkeletalMesh* PlayableMesh = Definition->Mesh.LoadSynchronous())
         {
-            GetMesh()->SetSkeletalMeshAsset(Mesh);
+            GetMesh()->SetSkeletalMeshAsset(PlayableMesh);
             bHasMesh = true;
         }
         if (UClass* AnimClass = Definition->AnimClass.LoadSynchronous())
@@ -372,9 +372,9 @@ void ATNWKPlayerCharacter::SetAiming(bool bAim)
 // ---------------------------------------------------------------------------------------------------------------
 // Verbs
 
-ETNWKButtonRole ATNWKPlayerCharacter::ToButtonRole(ETNWKVerbRole Role)
+ETNWKButtonRole ATNWKPlayerCharacter::ToButtonRole(ETNWKVerbRole VerbRole)
 {
-    switch (Role)
+    switch (VerbRole)
     {
     case ETNWKVerbRole::Back:
         return ETNWKButtonRole::Back;
@@ -404,14 +404,14 @@ void ATNWKPlayerCharacter::RefreshFocusedVerbs()
     OnFocusVerbsChanged.Broadcast(Interactable, FocusedVerbs);
 }
 
-bool ATNWKPlayerCharacter::TryPressInteractable(ETNWKVerbRole Role)
+bool ATNWKPlayerCharacter::TryPressInteractable(ETNWKVerbRole VerbRole)
 {
     UTNWKInteractableComponent* Interactable = FocusedInteractable.Get();
     if (!Interactable || IsMounted())
     {
         return false;
     }
-    const ETNWKButtonRole ButtonRole = ToButtonRole(Role);
+    const ETNWKButtonRole ButtonRole = ToButtonRole(VerbRole);
     const FTNWKAvailableVerb* Verb = FocusedVerbs.FindByPredicate([ButtonRole](const FTNWKAvailableVerb& Candidate)
     {
         return Candidate.ButtonRole == ButtonRole;
@@ -428,7 +428,7 @@ bool ATNWKPlayerCharacter::TryPressInteractable(ETNWKVerbRole Role)
         return Result != ETNWKInteractionResult::Unavailable;
     }
 
-    const int32 Index = static_cast<int32>(Role);
+    const int32 Index = static_cast<int32>(VerbRole);
     HeldVerb[Index] = Verb->VerbId;
     HeldInteractable[Index] = Interactable;
 
@@ -442,9 +442,9 @@ bool ATNWKPlayerCharacter::TryPressInteractable(ETNWKVerbRole Role)
     return true;
 }
 
-void ATNWKPlayerCharacter::ReleaseHeldVerb(ETNWKVerbRole Role)
+void ATNWKPlayerCharacter::ReleaseHeldVerb(ETNWKVerbRole VerbRole)
 {
-    const int32 Index = static_cast<int32>(Role);
+    const int32 Index = static_cast<int32>(VerbRole);
     if (HeldVerb[Index].IsNone())
     {
         return;
@@ -477,14 +477,14 @@ void ATNWKPlayerCharacter::UpdateVerbButtons(const FTNWKPlayerInputFrame& Frame)
     const bool Down[RoleCount] = { Frame.bPrimaryDown, Frame.bBackDown, Frame.bAdjustDown, Frame.bMountDown };
     for (int32 Index = 0; Index < RoleCount; ++Index)
     {
-        const ETNWKVerbRole Role = static_cast<ETNWKVerbRole>(Index);
-        if (Pressed[Index] && !TryPressInteractable(Role))
+        const ETNWKVerbRole VerbRole = static_cast<ETNWKVerbRole>(Index);
+        if (Pressed[Index] && !TryPressInteractable(VerbRole))
         {
-            RequestVerb(Role);
+            RequestVerb(VerbRole);
         }
         if (bPrevDown[Index] && !Down[Index])
         {
-            ReleaseHeldVerb(Role);
+            ReleaseHeldVerb(VerbRole);
         }
         bPrevDown[Index] = Down[Index];
     }
@@ -524,9 +524,9 @@ void ATNWKPlayerCharacter::HandleInteractionEvent(const FTNWKInteractionEvent& E
     }
 }
 
-void ATNWKPlayerCharacter::RequestVerb(ETNWKVerbRole Role)
+void ATNWKPlayerCharacter::RequestVerb(ETNWKVerbRole VerbRole)
 {
-    if (Role == ETNWKVerbRole::Mount)
+    if (VerbRole == ETNWKVerbRole::Mount)
     {
         if (CurrentHorse.IsValid())
         {
@@ -552,7 +552,7 @@ void ATNWKPlayerCharacter::RequestVerb(ETNWKVerbRole Role)
             }
         }
     }
-    OnVerbRequested.Broadcast(Role, Focus ? Focus->GetFocusedComponent() : nullptr);
+    OnVerbRequested.Broadcast(VerbRole, Focus ? Focus->GetFocusedComponent() : nullptr);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -363,7 +363,7 @@ bool FTNWKWorldResolverGoldenTest::RunTest(const FString& Parameters)
         const TSharedPtr<FJsonObject>* Flags = nullptr;
         if (Row->TryGetObjectField(TEXT("flags"), Flags))
         {
-            for (const TPair<FString, TSharedPtr<FJsonValue>>& Flag : (*Flags)->Values)
+            for (const auto& Flag : (*Flags)->Values)
             {
                 FName Value;
                 const bool bSet = JsonScalarToName(Flag.Value, Value);
@@ -379,7 +379,7 @@ bool FTNWKWorldResolverGoldenTest::RunTest(const FString& Parameters)
         const TSharedPtr<FJsonObject>* Active = nullptr;
         if (Row->TryGetObjectField(TEXT("active"), Active))
         {
-            for (const TPair<FString, TSharedPtr<FJsonValue>>& Group : (*Active)->Values)
+            for (const auto& Group : (*Active)->Values)
             {
                 FString Names;
                 if (Group.Value.IsValid() && Group.Value->TryGetString(Names))

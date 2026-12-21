@@ -7,10 +7,10 @@ ATNWKCameraVolume::ATNWKCameraVolume(const FObjectInitializer& ObjectInitializer
     : Super(ObjectInitializer)
 {
     PrimaryActorTick.bCanEverTick = false;
-    if (UBrushComponent* Brush = GetBrushComponent())
+    if (UBrushComponent* BrushShape = GetBrushComponent())
     {
-        Brush->SetCollisionProfileName(TEXT("Trigger"));
-        Brush->SetGenerateOverlapEvents(true);
+        BrushShape->SetCollisionProfileName(TEXT("Trigger"));
+        BrushShape->SetGenerateOverlapEvents(true);
     }
 }
 

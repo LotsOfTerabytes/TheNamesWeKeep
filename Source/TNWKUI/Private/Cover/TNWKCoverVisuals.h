@@ -36,7 +36,7 @@ struct FTNWKCoverVisuals
         const UObject* TextObject);
 
     /** A font whose drawn size, after the overlay's layout scale, is the DESIGN.md size with the 0.85 floor and the player's setting. */
-    FSlateFontInfo Font(ETNWKCoverFace Face, float ReferencePx, TNWKCoverLayout::ETextRole Role) const;
+    FSlateFontInfo Font(ETNWKCoverFace Face, float ReferencePx, TNWKCoverLayout::ETNWKTextRole Role) const;
 
     float GetLayoutScale() const { return TNWKCoverLayout::LayoutScale(PhysicalSize); }
 

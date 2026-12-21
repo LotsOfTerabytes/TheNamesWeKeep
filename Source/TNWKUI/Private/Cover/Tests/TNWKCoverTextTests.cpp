@@ -16,7 +16,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKCoverTextTest, "TNWK.UI.Cover.Text", TNWKC
 
 bool FTNWKCoverTextTest::RunTest(const FString& Parameters)
 {
-    FTNWKStoryDate Date;
+    FTNWKCoverStoryDate Date;
     Date.Year = 1903;
     Date.Month = 4;
     Date.Day = 18;
@@ -24,7 +24,7 @@ bool FTNWKCoverTextTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Dateline with a place"),
         TNWKCoverText::FormatDateline(Date, FText::FromString(TEXT("Mercy"))).ToString(), FString(TEXT("Mercy, 18 April 1903")));
 
-    FTNWKStoryDate Bad;
+    FTNWKCoverStoryDate Bad;
     Bad.Year = 1903;
     Bad.Month = 2;
     Bad.Day = 30;
@@ -35,7 +35,7 @@ bool FTNWKCoverTextTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("E04 is in the epilogue"), UTNWKChapterTitles::ChapterIdForMission(TEXT("E04")), FName(TEXT("E")));
     TestEqual(TEXT("Unknown ids map to none"), UTNWKChapterTitles::ChapterIdForMission(TEXT("A_ROSA_1")), FName());
 
-    FTNWKStoryDate October;
+    FTNWKCoverStoryDate October;
     October.Year = 1903;
     October.Month = 10;
     October.Day = 1;
@@ -91,21 +91,21 @@ bool FTNWKCoverScaleTest::RunTest(const FString& Parameters)
     const FVector2f Ultrawide(3440.0f, 1440.0f);
 
     // US-UI-04 criterion 4 and DESIGN.md §8.
-    TestEqual(TEXT("Title 96 px at 1080p"), EffectiveTextPx(DisplayHeroPx, ETextRole::DisplayHero, ETNWKTextSize::Percent100, P1080), 96.0f);
-    TestEqual(TEXT("Dateline 24 px at 1080p"), EffectiveTextPx(BodyPx, ETextRole::Body, ETNWKTextSize::Percent100, P1080), 24.0f);
+    TestEqual(TEXT("Title 96 px at 1080p"), EffectiveTextPx(DisplayHeroPx, ETNWKTextRole::DisplayHero, ETNWKTextSize::Percent100, P1080), 96.0f);
+    TestEqual(TEXT("Dateline 24 px at 1080p"), EffectiveTextPx(BodyPx, ETNWKTextRole::Body, ETNWKTextSize::Percent100, P1080), 24.0f);
     TestTrue(TEXT("Dateline at least 20 px at 1366 x 768"),
-        EffectiveTextPx(BodyPx, ETextRole::Body, ETNWKTextSize::Percent100, P768) >= MinTextPxAtReference);
+        EffectiveTextPx(BodyPx, ETNWKTextRole::Body, ETNWKTextSize::Percent100, P768) >= MinTextPxAtReference);
     TestTrue(TEXT("Nothing below 17 px anywhere"),
-        EffectiveTextPx(MinTextPxAtReference, ETextRole::Small, ETNWKTextSize::Percent100, P768) >= MinTextPxAnywhere);
+        EffectiveTextPx(MinTextPxAtReference, ETNWKTextRole::Small, ETNWKTextSize::Percent100, P768) >= MinTextPxAnywhere);
     TestEqual(TEXT("Text floor at 768p"), TextScale(P768), TextScaleFloor);
     TestEqual(TEXT("1440p scales text by 1.33"), TextScale(P1440), 2560.0f / 1920.0f, 0.001f);
     TestEqual(TEXT("Ultrawide keeps the 16:9 height"), LayoutScale(Ultrawide), 1440.0f / 1080.0f, 0.001f);
 
     TestEqual(TEXT("Display Hero ignores the text-size setting"),
-        EffectiveTextPx(DisplayHeroPx, ETextRole::DisplayHero, ETNWKTextSize::Percent150, P1080), 96.0f);
-    TestEqual(TEXT("Body at 125%"), EffectiveTextPx(BodyPx, ETextRole::Body, ETNWKTextSize::Percent125, P1080), 30.0f);
-    TestEqual(TEXT("Body at 150%"), EffectiveTextPx(BodyPx, ETextRole::Body, ETNWKTextSize::Percent150, P1080), 36.0f);
-    TestEqual(TEXT("Small at 125%"), EffectiveTextPx(20.0f, ETextRole::Small, ETNWKTextSize::Percent125, P1080), 24.0f);
+        EffectiveTextPx(DisplayHeroPx, ETNWKTextRole::DisplayHero, ETNWKTextSize::Percent150, P1080), 96.0f);
+    TestEqual(TEXT("Body at 125%"), EffectiveTextPx(BodyPx, ETNWKTextRole::Body, ETNWKTextSize::Percent125, P1080), 30.0f);
+    TestEqual(TEXT("Body at 150%"), EffectiveTextPx(BodyPx, ETNWKTextRole::Body, ETNWKTextSize::Percent150, P1080), 36.0f);
+    TestEqual(TEXT("Small at 125%"), EffectiveTextPx(20.0f, ETNWKTextRole::Small, ETNWKTextSize::Percent125, P1080), 24.0f);
 
     TestEqual(TEXT("Slate size for 24 px"), PxToSlateFontSize(24.0f), 18.0f);
     TestEqual(TEXT("HUD margin"), HudMargin(false).Left, 48.0f);

@@ -29,7 +29,7 @@ namespace TNWKCoverTextPrivate
 
 namespace TNWKCoverText
 {
-    FText FormatDateline(const FTNWKStoryDate& Date, const FText& Place)
+    FText FormatDateline(const FTNWKCoverStoryDate& Date, const FText& Place)
     {
         if (!Date.IsValid())
         {
@@ -49,7 +49,7 @@ namespace TNWKCoverText
         return FText::Format(LOCTEXT("DatelineWithPlace", "{0}, {1}"), Place, DateText);
     }
 
-    FTNWKCoverCard MakeChapterCard(const UTNWKChapterTitles* Titles, FName ChapterId, const FTNWKStoryDate& Date,
+    FTNWKCoverCard MakeChapterCard(const UTNWKChapterTitles* Titles, FName ChapterId, const FTNWKCoverStoryDate& Date,
         const FText& Place)
     {
         const UTNWKChapterTitles* Source = Titles != nullptr ? Titles : GetDefault<UTNWKChapterTitles>();
@@ -65,7 +65,7 @@ namespace TNWKCoverText
         return Card;
     }
 
-    FTNWKCoverCard MakeDatedCard(const FTNWKStoryDate& Date, const FText& Place)
+    FTNWKCoverCard MakeDatedCard(const FTNWKCoverStoryDate& Date, const FText& Place)
     {
         FTNWKCoverCard Card;
         Card.Kind = ETNWKCoverCardKind::Dated;
@@ -73,7 +73,7 @@ namespace TNWKCoverText
         return Card;
     }
 
-    FTNWKCoverCard MakeTimePassesCard(const FTNWKStoryDate& Date, const FText& Title, const FText& Place)
+    FTNWKCoverCard MakeTimePassesCard(const FTNWKCoverStoryDate& Date, const FText& Title, const FText& Place)
     {
         FTNWKCoverCard Card;
         Card.Kind = ETNWKCoverCardKind::TimePasses;
@@ -83,7 +83,7 @@ namespace TNWKCoverText
         return Card;
     }
 
-    FTNWKCoverCard MakeSleepCard(const FTNWKStoryDate& Date, const FText& Title)
+    FTNWKCoverCard MakeSleepCard(const FTNWKCoverStoryDate& Date, const FText& Title)
     {
         FTNWKCoverCard Card;
         Card.Kind = ETNWKCoverCardKind::Sleep;

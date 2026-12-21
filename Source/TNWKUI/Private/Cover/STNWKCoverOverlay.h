@@ -20,9 +20,12 @@ class SBox;
 class STNWKCoverOverlay : public SCompoundWidget
 {
 public:
+    /** Named so the comma does not split SLATE_ARGUMENT's parameters. */
+    using FPresentStatePtr = TSharedPtr<FTNWKCoverPresentState, ESPMode::ThreadSafe>;
+
     SLATE_BEGIN_ARGS(STNWKCoverOverlay) {}
         SLATE_ARGUMENT(TSharedPtr<FTNWKCoverVisuals>, Visuals)
-        SLATE_ARGUMENT(TSharedPtr<FTNWKCoverPresentState, ESPMode::ThreadSafe>, PresentState)
+        SLATE_ARGUMENT(FPresentStatePtr, PresentState)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& InArgs);

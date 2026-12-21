@@ -12,6 +12,12 @@
 
 struct FStoryJson
 {
+	/**
+	 * An object's fields in insertion order, keyed by FString. Since UE 5.8 FJsonObject::Values is keyed by
+	 * UE::FSharedString, which does not convert to FString; going through here keeps callers free of either type.
+	 */
+	static TArray<TPair<FString, TSharedPtr<FJsonValue>>> Pairs(const TSharedPtr<FJsonObject>& Object);
+
 	/** save.js:canonical: JSON.stringify with object keys sorted (ordinal), no whitespace. */
 	static FString Canonical(const TSharedPtr<FJsonValue>& Value);
 	static FString Canonical(const TSharedPtr<FJsonObject>& Object);

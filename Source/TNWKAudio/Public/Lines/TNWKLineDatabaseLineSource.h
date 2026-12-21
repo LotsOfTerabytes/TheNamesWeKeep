@@ -30,6 +30,10 @@ public:
     explicit FTNWKLineDatabaseLineSource(const UTNWKLineDatabase* InDatabase, const ITNWKLineStoryView* InStory = nullptr);
     virtual ~FTNWKLineDatabaseLineSource() override;
 
+    // Exported classes instantiate every member, and the cache owns its records, so say plainly it cannot be copied.
+    FTNWKLineDatabaseLineSource(const FTNWKLineDatabaseLineSource&) = delete;
+    FTNWKLineDatabaseLineSource& operator=(const FTNWKLineDatabaseLineSource&) = delete;
+
     /** The story view must outlive this source, or be cleared first. Null disables name variants. */
     void SetStoryView(const ITNWKLineStoryView* InStory);
 

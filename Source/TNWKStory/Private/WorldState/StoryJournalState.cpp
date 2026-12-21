@@ -139,7 +139,7 @@ FStoryBeat FStoryJournalState::BeatOf(const FStoryWorld& InWorld)
 	{
 		Beat.Mission = Active;
 		Beat.Phase = EStoryBeatPhase::Running;
-		Beat.Ordinal = 2 * RequiredIndex(C, Active);
+		Beat.Ordinal = 2 * StoryJournalStatePrivate::RequiredIndex(C, Active);
 		return Beat;
 	}
 	// The latest completed required mission, in journal order.
@@ -156,7 +156,7 @@ FStoryBeat FStoryJournalState::BeatOf(const FStoryWorld& InWorld)
 		{
 			Beat.Mission = E.Mission;
 			Beat.Phase = EStoryBeatPhase::After;
-			Beat.Ordinal = 2 * RequiredIndex(C, E.Mission) + 1;
+			Beat.Ordinal = 2 * StoryJournalStatePrivate::RequiredIndex(C, E.Mission) + 1;
 			return Beat;
 		}
 	}

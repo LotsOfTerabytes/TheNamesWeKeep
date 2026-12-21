@@ -197,15 +197,13 @@ FStorySaveLoadResult FStorySaveCodec::Load(const TSharedRef<const FStoryContent>
 	{
 		R.Ext->Values = (*ExtPtr)->Values;
 	}
-	TArray<FString> TopKeys;
-	Save->Values.GetKeys(TopKeys);
-	for (const FString& Key : TopKeys)
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& Field : FStoryJson::Pairs(Save))
 	{
-		if (!IsKnownTop(Key))
+		if (!IsKnownTop(Field.Key))
 		{
-			R.Ext->SetField(Key, Save->Values.FindChecked(Key));
-			Save->RemoveField(Key);
-			R.Warnings.Add(FString::Printf(TEXT("kept unknown field '%s' aside"), *Key));
+			R.Ext->SetField(Field.Key, Field.Value);
+			Save->RemoveField(Field.Key);
+			R.Warnings.Add(FString::Printf(TEXT("kept unknown field '%s' aside"), *Field.Key));
 		}
 	}
 

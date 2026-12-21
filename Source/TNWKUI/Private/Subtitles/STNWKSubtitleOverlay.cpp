@@ -71,7 +71,7 @@ void STNWKChoiceRow::Construct(const FArguments& InArgs)
             .Font_Lambda([V]()
             {
                 return V.IsValid()
-                    ? V->Font(ETNWKCoverFace::Text, TNWKSubtitleOverlayPrivate::ChoicePx, ETextRole::DisplayLarge)
+                    ? V->Font(ETNWKCoverFace::Text, TNWKSubtitleOverlayPrivate::ChoicePx, ETNWKTextRole::DisplayLarge)
                     : FSlateFontInfo();
             })
         ]
@@ -218,7 +218,7 @@ void STNWKSubtitleOverlay::SetCards(const TArray<FTNWKSubtitleCardView>& Cards, 
                 .Text(Card.SpeakerName)
                 .ColorAndOpacity(FSlateColor(Card.SpeakerColour))
                 .LineHeightPercentage(TNWKSubtitleOverlayPrivate::SubtitleLineHeight)
-                .Font_Lambda([V, SubtitlePx]() { return V->Font(ETNWKCoverFace::Display, SubtitlePx, ETextRole::DisplayLarge); })
+                .Font_Lambda([V, SubtitlePx]() { return V->Font(ETNWKCoverFace::Display, SubtitlePx, ETNWKTextRole::DisplayLarge); })
             ];
         }
         Row->AddSlot()
@@ -230,7 +230,7 @@ void STNWKSubtitleOverlay::SetCards(const TArray<FTNWKSubtitleCardView>& Cards, 
             .ColorAndOpacity(FSlateColor(UiInk()))
             .LineHeightPercentage(TNWKSubtitleOverlayPrivate::SubtitleLineHeight)
             .Justification(ETextJustify::Left)
-            .Font_Lambda([V, SubtitlePx, TextFace]() { return V->Font(TextFace, SubtitlePx, ETextRole::DisplayLarge); })
+            .Font_Lambda([V, SubtitlePx, TextFace]() { return V->Font(TextFace, SubtitlePx, ETNWKTextRole::DisplayLarge); })
         ];
 
         CardBox->AddSlot()

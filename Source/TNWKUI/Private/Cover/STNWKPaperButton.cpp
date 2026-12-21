@@ -51,7 +51,7 @@ void STNWKInputGlyph::Construct(const FArguments& InArgs)
             .Font_Lambda([Visuals]()
             {
                 return Visuals.IsValid()
-                    ? Visuals->Font(ETNWKCoverFace::Display, KeyCapLabelPx, ETextRole::Button)
+                    ? Visuals->Font(ETNWKCoverFace::Display, KeyCapLabelPx, ETNWKTextRole::Button)
                     : FSlateFontInfo();
             })
             .Visibility_Lambda([this]()
@@ -157,7 +157,7 @@ void STNWKPaperButton::Construct(const FArguments& InArgs)
                 .Font_Lambda([Visuals]()
                 {
                     return Visuals.IsValid()
-                        ? Visuals->Font(ETNWKCoverFace::Display, PaperButtonPx, ETextRole::Button)
+                        ? Visuals->Font(ETNWKCoverFace::Display, PaperButtonPx, ETNWKTextRole::Button)
                         : FSlateFontInfo();
                 })
                 .ColorAndOpacity_Lambda([this]()

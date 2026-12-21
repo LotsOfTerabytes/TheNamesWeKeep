@@ -21,7 +21,7 @@ void STNWKNoticeScreen::Construct(const FArguments& InArgs)
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
     const float Column = V.IsValid() ? V->NoticeColumnWidth : 960.0f;
 
-    auto BodyFont = [V]() { return V->Font(ETNWKCoverFace::Text, BodyPx, ETextRole::Body); };
+    auto BodyFont = [V]() { return V->Font(ETNWKCoverFace::Text, BodyPx, ETNWKTextRole::Body); };
 
     TSharedRef<SVerticalBox> Stack = SNew(SVerticalBox);
 
@@ -33,7 +33,7 @@ void STNWKNoticeScreen::Construct(const FArguments& InArgs)
         .LineHeightPercentage(1.02f)
         .WrapTextAt(Column)
         .ColorAndOpacity(FSlateColor(Ink950()))
-        .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayLargePx, ETextRole::DisplayLarge); })
+        .Font_Lambda([V]() { return V->Font(ETNWKCoverFace::Display, DisplayLargePx, ETNWKTextRole::DisplayLarge); })
     ];
 
     if (!Request.Body.IsEmpty())

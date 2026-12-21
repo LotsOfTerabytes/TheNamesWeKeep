@@ -2,7 +2,7 @@
 
 #include "Misc/DateTime.h"
 
-bool FTNWKStoryDate::IsValid() const
+bool FTNWKCoverStoryDate::IsValid() const
 {
     if (Year < 1 || Month < 1 || Month > 12 || Day < 1)
     {

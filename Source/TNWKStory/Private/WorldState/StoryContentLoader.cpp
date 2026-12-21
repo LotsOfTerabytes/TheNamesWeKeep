@@ -4,6 +4,7 @@
 #include "WorldState/StoryContentLoader.h"
 
 #include "WorldState/StoryContent.h"
+#include "WorldState/StoryJson.h"
 #include "WorldState/StoryCondition.h"
 
 #include "Dom/JsonObject.h"
@@ -418,14 +419,14 @@ namespace StoryLoaderPrivate
 		const FJsonObjectPtr Aliases = ReqObject(C, J, TEXT("aliases"));
 		if (const FJsonObjectPtr MissionAliases = OptObject(Aliases, TEXT("missions")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : MissionAliases->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(MissionAliases))
 			{
 				Out.MissionAliases.Add(FName(*KV.Key), FName(*KV.Value->AsString()));
 			}
 		}
 		if (const FJsonObjectPtr FlagAliases = OptObject(Aliases, TEXT("flags")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : FlagAliases->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(FlagAliases))
 			{
 				Out.FlagAliases.Add(FName(*KV.Key), FName(*KV.Value->AsString()));
 			}
@@ -442,7 +443,7 @@ namespace StoryLoaderPrivate
 		const FJsonObjectPtr Groups = ReqObject(C, J, TEXT("groups"));
 		if (Groups.IsValid())
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : Groups->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Groups))
 			{
 				Out.Groups.Add(FName(*KV.Key), Names(C, KV.Value->AsArray(), *KV.Key));
 			}
@@ -493,7 +494,7 @@ namespace StoryLoaderPrivate
 			Track.bSubtractOutstandingConductHarm = OptBool(T, TEXT("subtractOutstandingConductHarm"), false);
 			if (const FJsonObjectPtr Caps = OptObject(T, TEXT("capPerChapter")))
 			{
-				for (const TPair<FString, FJsonValuePtr>& KV : Caps->Values)
+				for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Caps))
 				{
 					Track.CapPerChapter.Add(FName(*KV.Key), ToInt(TC, KV.Value, *KV.Key));
 				}
@@ -543,7 +544,7 @@ namespace StoryLoaderPrivate
 		Out.Calendar.StartDate = ReqDate(C, J, TEXT("startDate"));
 		if (const FJsonObjectPtr Seasons = ReqObject(C, J, TEXT("seasons")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : Seasons->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Seasons))
 			{
 				FStorySeason Season;
 				Season.Id = FName(*KV.Key);
@@ -592,10 +593,10 @@ namespace StoryLoaderPrivate
 		K.ProtectedClasses = ReqNames(C, J, TEXT("protectedClasses"));
 		if (const FJsonObjectPtr Sev = ReqObject(C, J, TEXT("severity")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& Act : Sev->Values)
+			for (const TPair<FString, FJsonValuePtr>& Act : FStoryJson::Pairs(Sev))
 			{
 				TMap<FName, int32>& Row = K.Severity.Add(FName(*Act.Key));
-				for (const TPair<FString, FJsonValuePtr>& Cls : Act.Value->AsObject()->Values)
+				for (const TPair<FString, FJsonValuePtr>& Cls : FStoryJson::Pairs(Act.Value->AsObject()))
 				{
 					Row.Add(FName(*Cls.Key), ToInt(C, Cls.Value, *Cls.Key));
 				}
@@ -605,7 +606,7 @@ namespace StoryLoaderPrivate
 		K.HarmClasses = ReqNames(C, Harm, TEXT("classes"));
 		if (const FJsonObjectPtr Values = ReqObject(C, Harm, TEXT("value")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : Values->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Values))
 			{
 				K.HarmValue.Add(FName(*KV.Key), ToInt(C, KV.Value, *KV.Key));
 			}
@@ -622,7 +623,7 @@ namespace StoryLoaderPrivate
 		K.WitnessTrustOffset = ReqInt(C, WT, TEXT("offset"));
 		if (const FJsonObjectPtr Exempt = ReqObject(C, WT, TEXT("exempt")))
 		{
-			for (const TPair<FString, FJsonValuePtr>& KV : Exempt->Values)
+			for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Exempt))
 			{
 				K.WitnessTrustExempt.Add(FName(*KV.Key), Names(C, KV.Value->AsArray(), *KV.Key));
 			}
@@ -695,7 +696,7 @@ namespace StoryLoaderPrivate
 					Term.Flag = ReqName(FC, T, TEXT("flag"));
 					if (const FJsonObjectPtr Pts = ReqObject(FC, T, TEXT("points")))
 					{
-						for (const TPair<FString, FJsonValuePtr>& KV : Pts->Values)
+						for (const TPair<FString, FJsonValuePtr>& KV : FStoryJson::Pairs(Pts))
 						{
 							Term.FlagPoints.Add(KV.Key, ToInt(FC, KV.Value, *KV.Key));
 						}

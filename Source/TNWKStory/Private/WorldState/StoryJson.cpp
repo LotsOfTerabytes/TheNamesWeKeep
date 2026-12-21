@@ -118,18 +118,17 @@ namespace StoryJsonPrivate
 			Out += TEXT("null");
 			return;
 		}
-		TArray<FString> Keys;
-		O->Values.GetKeys(Keys);
-		Algo::Sort(Keys, [](const FString& A, const FString& B) { return A.Compare(B, ESearchCase::CaseSensitive) < 0; });
+		TArray<TPair<FString, FJsonValuePtr>> Fields = FStoryJson::Pairs(O);
+		Algo::Sort(Fields, [](const TPair<FString, FJsonValuePtr>& A, const TPair<FString, FJsonValuePtr>& B) { return A.Key.Compare(B.Key, ESearchCase::CaseSensitive) < 0; });
 		Out += TEXT("{");
 		bool bFirst = true;
-		for (const FString& K : Keys)
+		for (const TPair<FString, FJsonValuePtr>& Field : Fields)
 		{
 			if (!bFirst) { Out += TEXT(","); }
 			bFirst = false;
-			Out += FStoryJson::QuoteString(K);
+			Out += FStoryJson::QuoteString(Field.Key);
 			Out += TEXT(":");
-			Write(O->Values.FindChecked(K), Out);
+			Write(Field.Value, Out);
 		}
 		Out += TEXT("}");
 	}
@@ -266,7 +265,7 @@ namespace StoryJsonPrivate
 	{
 		if (V.IsValid() && V->Type == EJson::Object && V->AsObject().IsValid())
 		{
-			const TMap<FString, FJsonValuePtr>& Values = V->AsObject()->Values;
+			const TArray<TPair<FString, FJsonValuePtr>> Values = FStoryJson::Pairs(V->AsObject());
 			if (Values.Num() == 0)
 			{
 				Out += TEXT("{}");
@@ -633,4 +632,18 @@ void FStoryJson::ApplyAliases(TArray<FStoryEvent>& Events, const TMap<FName, FNa
 			E.Flag = *To;
 		}
 	}
+}
+
+TArray<TPair<FString, TSharedPtr<FJsonValue>>> FStoryJson::Pairs(const TSharedPtr<FJsonObject>& Object)
+{
+	TArray<TPair<FString, TSharedPtr<FJsonValue>>> Out;
+	if (Object.IsValid())
+	{
+		Out.Reserve(Object->Values.Num());
+		for (const auto& Field : Object->Values)
+		{
+			Out.Emplace(FString(*Field.Key), Field.Value);
+		}
+	}
+	return Out;
 }
