@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {"id": "BlueprintGlue", "owner": "engine-platform", "backend": "TNWKBlueprintGlue", "status": "active", "fix": "Move loops and game logic to C++; keep Blueprint functions at 40 nodes or fewer."},
+    {"id": "FactOwnership", "owner": "narrative-systems", "backend": "world-state-validator", "status": "active", "fix": "Establish each fixed fact only in its owning required mission."},
+    {"id": "TempAssets", "owner": "tools-pipeline", "backend": "TNWKLint", "status": "active", "fix": "Remove the TEMP_ asset from the Shipping root dependency chain."},
+    {"id": "MeshLods", "owner": "world-streaming", "status": "inactive", "waitingFor": "US-WLD-01", "fix": "Supply LOD0 through LOD3 and the agreed HLOD participation."},
+    {"id": "OneSpanLayer", "owner": "world-streaming", "status": "inactive", "waitingFor": "US-WLD-02", "fix": "Assign the actor to exactly one span layer."},
+    {"id": "ExclusiveGroups", "owner": "world-streaming", "status": "inactive", "waitingFor": "US-WLD-02", "fix": "Remove overlapping members of the exclusivity group."},
+    {"id": "SpanLayerLimits", "owner": "world-streaming", "status": "inactive", "waitingFor": "US-WLD-02", "fix": "Reduce the span layer to its registered content limits."},
+    {"id": "TextureSize", "owner": "engine-platform", "status": "inactive", "waitingFor": "US-ENG-02", "fix": "Use 2K textures by default and register any High-only 4K hero texture."},
+    {"id": "EmberLights", "owner": "rendering-lighting", "status": "inactive", "waitingFor": "US-REN-02", "fix": "Only the Fire System may emit a light in the ember range."},
+    {"id": "OverrideRegistry", "owner": "rendering-lighting", "status": "inactive", "waitingFor": "US-REN-04", "fix": "Use an approved look override in its registered mission only."},
+    {"id": "InteractableData", "owner": "character-animation", "status": "inactive", "waitingFor": "US-ANI-02", "fix": "Add the required handles, approach points and verbs."},
+    {"id": "DialogueLines", "owner": "audio-dialogue", "status": "inactive", "waitingFor": "US-AUD-02", "fix": "Supply stable line IDs and subtitles for the imported dialogue."}
+  ]
+}

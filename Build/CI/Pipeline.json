@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "project": "TheNamesWeKeep.uproject",
+  "editorTarget": "TheNamesWeKeepEditor",
+  "gameTarget": "TheNamesWeKeep",
+  "bundledDotnetVersion": "10.0",
+  "maps": ["/Game/Maps/L_Bootstrap"],
+  "worldStreaming": {
+    "feature": "mercy-valley",
+    "map": "/Game/World/Prototype/WP_MercyValley",
+    "dataLayer": "/Game/World/Prototype/L_Test_Toggle.L_Test_Toggle",
+    "requiredAssets": [
+      "Content/World/Prototype/WP_MercyValley.umap",
+      "Content/World/Prototype/L_Test_Toggle.uasset",
+      "Content/World/Prototype/DA_StreamingSettings.uasset"
+    ],
+    "routes": [{"id": "Straight", "distanceMeters": 3000}, {"id": "Curve", "distanceMeters": 2500}],
+    "repetitions": 10,
+    "commandedSpeedMetersPerSecond": 20,
+    "streamingProfile": "Lowest",
+    "streamingRangeMeters": 256,
+    "sampleSpacingMeters": 32,
+    "detailArrivalRadiusMeters": 150,
+    "routeTimeoutSeconds": 360
+  },
+  "localTimeoutSeconds": 180,
+  "buildTimeoutSeconds": 2700,
+  "automationTimeoutSeconds": 900,
+  "psoManifest": "Saved/PSO/StableCacheManifest.json",
+  "nightlyPolicy": "Build/CI/NightlyPolicy.json",
+  "documentRenderers": [
+    {"script": "tools/render-design.js", "outputs": ["docs/DESIGN.html"]},
+    {"script": "tools/render-dialogue.js", "outputs": ["docs/DIALOGUE_DRAFT.html"]},
+    {"script": "tools/render-world.js", "outputs": ["docs/WORLD_STREAMING_ARCHITECTURE.html"]},
+    {"script": "tools/render_pipeline.js", "outputs": ["docs/CHARACTER_PIPELINE_REQUIREMENTS.html"]},
+    {"script": "world-state/tools/build-doc.js", "outputs": ["docs/WORLD_STATE.html"]},
+    {"script": "tools/render-backlog.js", "outputs": ["docs/BACKLOG.html", "docs/BACKLOG.csv"]}
+  ],
+  "referenceMachine": {
+    "model": "Latitude 5540",
+    "processorContains": "i7-1370P",
+    "adapterContains": "Iris(R) Xe",
+    "driverVersion": "32.0.101.7077",
+    "minimumSoakMinutes": 15,
+    "requireMains": true
+  },
+  "pending": [
+    {"id": "cpp-core-parity", "owner": "narrative-systems", "story": "US-NAR-02", "reason": "The C++ rules core and its golden-parity automation are not present in this bootstrap worktree."},
+    {"id": "packaged-gauntlet", "owner": "qa-performance", "story": "US-QA-01", "reason": "The packaged performance runner, soak verification and evidence contract are not yet supplied."},
+    {"id": "stable-pso-cache", "owner": "engine-platform", "story": "US-ENG-03", "reason": "No recorded stable PSO cache or route evidence exists; Package must block rather than synthesize one."},
+    {"id": "hosted-enforcement", "owner": "producer", "story": "US-TLS-02", "reason": "CI provider, runner access, protected-branch policy, symbol store and artifact destination await owner decisions."}
+  ]
+}

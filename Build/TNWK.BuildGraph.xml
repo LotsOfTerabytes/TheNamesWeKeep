@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<BuildGraph xmlns="http://www.epicgames.com/BuildGraph">
+  <Option Name="ProjectRoot" DefaultValue="" Description="Absolute project checkout; required." />
+  <Option Name="EngineRoot" DefaultValue="$(RootDir)" Description="Pinned UE 5.8.4 installation." />
+  <Option Name="NodeExe" DefaultValue="node" Description="Node 20 or later executable." />
+  <Option Name="RunId" DefaultValue="" Description="Unique CI build identifier; required and shared by all nodes." />
+  <Option Name="ChangeBase" DefaultValue="" Description="Optional full ancestor commit hash supplied by CI; absent means full asset lint." />
+  <Option Name="WithValley" DefaultValue="false" Restrict="true|false" Description="Explicit Development-only US-WLD-01 cook and structural checks; requires authored assets." />
+  <Property Name="ValleyArgument" Value="" />
+  <Property Name="ValleyArgument" Value="--with-valley" If="'$(WithValley)' == 'true'" />
+  <Property Name="NightlyInput" Value="Package" />
+  <Property Name="NightlyInput" Value="WorldStreamingChecks" If="'$(WithValley)' == 'true'" />
+  <Agent Name="Windows build agent" Type="Win64">
+    <Node Name="LocalChecks">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode local --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot;" WorkingDir="$(ProjectRoot)" />
+    </Node>
+    <Node Name="Gate">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode gate --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot; --change-base &quot;$(ChangeBase)&quot;" WorkingDir="$(ProjectRoot)" />
+    </Node>
+    <Node Name="PsoSeedGate">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode gate --for-pso-seed --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot; --change-base &quot;$(ChangeBase)&quot;" WorkingDir="$(ProjectRoot)" />
+    </Node>
+    <Node Name="PsoSeedPackage" Requires="PsoSeedGate">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode pso-seed-package --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot; $(ValleyArgument)" WorkingDir="$(ProjectRoot)" />
+    </Node>
+    <Node Name="Package" Requires="Gate">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode package --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot; $(ValleyArgument)" WorkingDir="$(ProjectRoot)" />
+    </Node>
+  </Agent>
+  <Agent Name="Reference laptop" Type="TNWKReferenceLaptop">
+    <Node Name="WorldStreamingChecks" Requires="Package" If="'$(WithValley)' == 'true'">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode world-streaming --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot; --with-valley" WorkingDir="$(ProjectRoot)" />
+    </Node>
+    <Node Name="Nightly" Requires="$(NightlyInput)">
+      <Spawn Exe="$(NodeExe)" Arguments="&quot;$(ProjectRoot)/tools/ci/run.js&quot; --mode nightly --engine-root &quot;$(EngineRoot)&quot; --run-id &quot;$(RunId)&quot;" WorkingDir="$(ProjectRoot)" />
+    </Node>
+  </Agent>
+</BuildGraph>
