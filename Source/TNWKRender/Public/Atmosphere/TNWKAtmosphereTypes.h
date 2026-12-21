@@ -282,7 +282,7 @@ struct TNWKRENDER_API FTNWKMissionLockSpec
 	ETNWKAtmosphereWeather Weather = ETNWKAtmosphereWeather::Clear;
 
 	/** For rows such as C3_03 "Haze, then clear": switch to ThenWeather once the clock passes ThenAtClockMinutes. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock|Weather", meta = (EditCondition = "bLockWeather"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock|Weather", meta = (EditCondition = "bLockWeather", ScriptName = "HasThenWeather"))
 	bool bThenWeather = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lock|Weather", meta = (EditCondition = "bThenWeather"))

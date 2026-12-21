@@ -71,6 +71,8 @@ bool FTNWKCoverTextTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("Rosa's tariff book"), Open[0].ToString(), FString(TEXT("Rosa's tariff book")));
         TestEqual(TEXT("The Price house"), Open[1].ToString(), FString(TEXT("The Price house")));
     }
+    Resolved.Remove(FName(TEXT("arc.headstones")));
+    Arcs.SetResolvedArcs(Resolved);
     TestEqual(TEXT("The headstones arc expires before E02, not C5_04"), Arcs.GetOpenArcTitlesBefore(TEXT("E02")).Num(), 1);
 
     const FTNWKNoticeRequest Notice = TNWKCoverText::MakeContinuousSequenceNotice(TEXT("C5_04"), Open);

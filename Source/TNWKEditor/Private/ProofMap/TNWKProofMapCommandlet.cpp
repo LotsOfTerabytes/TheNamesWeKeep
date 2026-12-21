@@ -262,15 +262,13 @@ namespace TNWKProofMap
         return Asset;
     }
 
-    /** MPC_World: the ten parameters US-REN-01's writer expects (TNWKWorldParameters::GetName), defaults from its state. */
+    /**
+     * MPC_World: the ten parameters US-REN-01's writer expects (TNWKWorldParameters::GetName), defaults from its state.
+     * rendering-lighting owns the asset (tools/generate-world-parameter-collection.py), and Git LFS keeps it read-only
+     * until it is locked, so a complete one is used as it is. It is built here only when missing or incomplete.
+     */
     bool BuildWorldParameterCollection(TArray<UPackage*>& OutPackages)
     {
-        UMaterialParameterCollection* Collection = FindOrCreateAsset<UMaterialParameterCollection>(CollectionPackage, OutPackages);
-        if (!Collection)
-        {
-            return false;
-        }
-
         struct FScalar
         {
             const TCHAR* Name;
@@ -281,6 +279,28 @@ namespace TNWKProofMap
             { TEXT("WindStrength"), 0.f }, { TEXT("Temperature"), 15.f }, { TEXT("FoliageSeason"), 0.f },
             { TEXT("AspenGold"), 0.f }, { TEXT("DustAmount"), 0.f }, { TEXT("FireGlow"), 0.f }
         };
+
+        const UMaterialParameterCollection* Existing = FPackageName::DoesPackageExist(CollectionPackage)
+            ? LoadObject<UMaterialParameterCollection>(nullptr, *FString::Printf(TEXT("%s.MPC_World"), CollectionPackage)) : nullptr;
+        if (Existing && Existing->GetVectorParameterByName(FName(TEXT("WindDir"))))
+        {
+            bool bComplete = true;
+            for (const FScalar& Scalar : Scalars)
+            {
+                bComplete &= Existing->GetScalarParameterByName(FName(Scalar.Name)) != nullptr;
+            }
+            if (bComplete)
+            {
+                UE_LOG(LogTNWKProofMap, Display, TEXT("%s already has all ten parameters; using it as it is."), CollectionPackage);
+                return true;
+            }
+        }
+
+        UMaterialParameterCollection* Collection = FindOrCreateAsset<UMaterialParameterCollection>(CollectionPackage, OutPackages);
+        if (!Collection)
+        {
+            return false;
+        }
 
         // Keep each existing parameter's ID so materials that read it stay bound.
         TArray<FCollectionScalarParameter> NewScalars;

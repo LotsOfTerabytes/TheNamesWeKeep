@@ -1006,9 +1006,12 @@ bool FStoryContentLoader::ParseCondition(const FString& Json, FTNWKConditionTree
 {
 	using namespace StoryLoaderPrivate;
 	Out.Nodes.Reset();
-	FJsonValuePtr Value;
-	const TSharedRef<TJsonReader<TCHAR>> Reader = TJsonReaderFactory<TCHAR>::Create(Json);
-	if (!FJsonSerializer::Deserialize(Reader, Value) || !Value.IsValid())
+	// Unreal's reader accepts only an object or array at the root, and `true` is a valid condition, so wrap it.
+	FJsonObjectPtr Root;
+	const TSharedRef<TJsonReader<TCHAR>> Reader = TJsonReaderFactory<TCHAR>::Create(FString::Printf(TEXT("{\"cond\":%s}"), *Json));
+	const bool bRead = FJsonSerializer::Deserialize(Reader, Root) && Root.IsValid() && Root->Values.Num() == 1;
+	const FJsonValuePtr Value = bRead ? Root->TryGetField(TEXT("cond")) : FJsonValuePtr();
+	if (!Value.IsValid())
 	{
 		OutError = TEXT("not valid JSON");
 		return false;

@@ -44,7 +44,7 @@ bool FTNWKCameraCollisionSweepTest::RunTest(const FString& Parameters)
         const FTNWKCameraProfileData Carry = TNWKCameraDefaults::MakeDefault(ETNWKPlayableCharacter::Amos, ETNWKCameraMode::Carry);
         FTNWKCameraRig Rig;
         FTNWKCameraRigInput Input;
-        Input.TargetPivot = FVector(0.0, 0.0, 90.0);
+        Input.TargetPivot = FVector(-150.0, 0.0, 90.0); // Where the walk below starts, so pose 0 is not a teleport.
         Input.PartnerSide = 0.0f;
         Rig.Reset(Carry, Input.TargetPivot, 0.0f, Carry.DefaultPitch);
 
@@ -52,6 +52,8 @@ bool FTNWKCameraCollisionSweepTest::RunTest(const FString& Parameters)
         float WorstClearance = TNumericLimits<float>::Max();
         float LargestJump = 0.0f;
         float LargestTurn = 0.0f;
+        FString JumpDetail;
+        FTNWKCameraRigDebug Before = Rig.GetDebug();
         for (int32 Pose = 0; Pose < 1000; ++Pose)
         {
             // 0.36 degrees of yaw per frame, with a slow pitch sweep; the character edges forward through the door.
@@ -64,12 +66,20 @@ bool FTNWKCameraCollisionSweepTest::RunTest(const FString& Parameters)
             float Jump = 0.0f;
             float Turn = 0.0f;
             FTNWKCameraView::Difference(Previous, View, Jump, Turn);
-            LargestJump = FMath::Max(LargestJump, Jump);
+            const FTNWKCameraRigDebug& After = Rig.GetDebug();
+            if (Jump > LargestJump)
+            {
+                LargestJump = Jump;
+                JumpDetail = FString::Printf(TEXT("pose %d yaw %.1f pivot x %.0f, arm %.1f to %.1f, hard %.1f to %.1f, soft %.1f to %.1f, shoulder %s to %s"),
+                    Pose, View.Rotation.Yaw, Input.TargetPivot.X, Before.CurrentArm, After.CurrentArm, Before.HardArm, After.HardArm,
+                    Before.SoftArm, After.SoftArm, *Before.ShoulderPoint.ToCompactString(), *After.ShoulderPoint.ToCompactString());
+            }
+            Before = After;
             LargestTurn = FMath::Max(LargestTurn, Turn);
             Previous = View;
         }
         TestTrue(FString::Printf(TEXT("Lens never closer than the probe radius to collision (worst %.2f cm)"), WorstClearance), WorstClearance >= MinClearance);
-        TestTrue(FString::Printf(TEXT("No jump above 50 cm between frames (largest %.2f cm)"), LargestJump), LargestJump <= 50.0f);
+        TestTrue(FString::Printf(TEXT("No jump above 50 cm between frames (largest %.2f cm: %s)"), LargestJump, *JumpDetail), LargestJump <= 50.0f);
         TestTrue(FString::Printf(TEXT("No turn above 15 degrees between frames (largest %.2f)"), LargestTurn), LargestTurn <= 15.0f);
     }
 

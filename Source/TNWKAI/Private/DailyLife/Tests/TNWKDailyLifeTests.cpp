@@ -396,7 +396,8 @@ bool FTNWKDailyLifeOutOfSightTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("Out of view, she leaves the roster"), BeaAgent.bPresent);
     TestFalse(TEXT("The roster agrees"), Rig.Director.IsOnRoster(FName(TEXT("bea"))));
 
-    // Cover applies a change even in view.
+    // Cover applies a change even in view. Tom needs his stove: without objects he falls back to the prep bench.
+    Rig.Director.SetObjectProvider(Rig.Objects);
     FFakeAgent TomAgent(Tom(), FVector(5000.0, 100.0, 0.0));
     Rig.Director.SetViewer(MakeViewer(FVector::ZeroVector, FVector::ForwardVector));
     Rig.Director.RegisterAgent(&TomAgent);

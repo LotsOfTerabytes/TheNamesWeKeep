@@ -336,9 +336,10 @@ const FTNWKLineDbRecord* UTNWKLineDatabase::ResolveLine(FName LineId, const ITNW
 void UTNWKLineDatabase::SetConditionSource(const ITNWKLineConditionSource* InSource)
 {
     check(IsInGameThread());
+    // Clearing a source that was set is teardown, not a missing source, so it does not warn.
+    bWarnedNoConditionSource = InSource == nullptr && ConditionSource != nullptr;
     ConditionSource = InSource;
     CompiledConditions.Reset();
-    bWarnedNoConditionSource = false;
     for (const TSharedPtr<FTNWKLineChunk, ESPMode::ThreadSafe>& Chunk : Chunks)
     {
         CompileConditions(*Chunk);

@@ -480,6 +480,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKMissionStoryConditionTest, "TNWK.Missions.
 
 bool FTNWKMissionStoryConditionTest::RunTest(const FString& Parameters)
 {
+	AddExpectedError(TEXT("story condition does not compile: unknown name")); // The bad condition is deliberate.
 	FHarness H;
 	const FTNWKMissionRecordView Record = ClerkRecord();
 	UTNWKMissionScriptAsset* Script = ClerkScript(Record);

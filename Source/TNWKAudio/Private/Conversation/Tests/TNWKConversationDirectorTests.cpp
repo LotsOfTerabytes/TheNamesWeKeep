@@ -323,7 +323,8 @@ bool FTNWKDirectorThreatTest::RunTest(const FString& Parameters)
     const FTNWKConversationHandle Scene = Rig.Director.Start(MakeSimple(Rig, TEXT("conv_test_scene"), ETNWKPriorityClass::Scene,
         { Tom(), Bertha() }, { { TEXT("test_tom_300"), Tom() }, { TEXT("test_bertha_301"), Bertha() } }, 4.f), FTNWKConversationStartParams());
 
-    TestTrue(TEXT("Bicker is playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_010")), 0.5f, 5.f));
+    // The mark is at 1.0 s and the stop window is 0.3 s (DLG-02), so ask from inside the window.
+    TestTrue(TEXT("Bicker is playing"), Rig.RunUntilPlaying(FName(TEXT("test_nell_010")), 0.75f, 5.f));
 
     // A threat near Rosa's riders only leaves the bicker alone.
     Rig.Director.BeginThreat(FName(TEXT("test_threat_far")), { RiderA() });
@@ -387,6 +388,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKDirectorChoiceTest, "TNWK.Dialogue.Directo
 
 bool FTNWKDirectorChoiceTest::RunTest(const FString& Parameters)
 {
+    AddExpectedError(TEXT("offers 4 options; at most 3 are allowed")); // Refusing it is what this test checks.
     auto MakeChoiceConversation = [](FRig& Rig, FName MissionId, int32 OptionCount)
     {
         TSharedRef<FTNWKConversationDefinition> Definition = MakeShared<FTNWKConversationDefinition>();
@@ -500,12 +502,12 @@ bool FTNWKDirectorRangeTest::RunTest(const FString& Parameters)
     Rig.Run(0.2f);
     TestEqual(TEXT("Out of range interrupts"), CountInterrupts(Rig, Handle, ETNWKInterruptSource::OutOfRange), 1);
 
-    Rig.Locator.Positions.Add(Amos(), FVector(1250.f, 0.f, 0.f)); // 11.5 m: inside the 2 m hysteresis, still held
+    Rig.Locator.Positions.Add(Amos(), FVector(1400.f, 0.f, 0.f)); // 13 m: inside the 12 to 14 m hold band, still held
     Rig.Run(2.f);
     FTNWKConversationProgress Progress;
     Rig.Director.GetProgress(Handle, Progress);
     TestTrue(TEXT("Hysteresis keeps it paused until inside 12 m"),
-        (Progress.ActiveSourceMask & TNWKInterruptBit(ETNWKInterruptSource::OutOfRange)) == 0 || Progress.State == ETNWKConversationState::Interrupted);
+        (Progress.ActiveSourceMask & TNWKInterruptBit(ETNWKInterruptSource::OutOfRange)) != 0 && Progress.State == ETNWKConversationState::Interrupted);
 
     const int32 StartedBefore = Rig.Started.Num();
     Rig.Locator.Positions.Add(Amos(), FVector(1000.f, 0.f, 0.f)); // 9 m
