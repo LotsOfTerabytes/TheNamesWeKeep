@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "slots": [
+    {"id": "T1", "owner": "character-animation", "story": "US-ANI-05", "enabled": false},
+    {"id": "T2", "owner": "character-animation", "story": "US-ANI-05", "enabled": false},
+    {"id": "T3", "owner": "character-animation", "story": "US-ANI-05", "enabled": false},
+    {"id": "T4", "owner": "character-animation", "story": "US-ANI-04", "enabled": false},
+    {"id": "T5", "owner": "audio-dialogue", "story": "US-AUD-03", "enabled": false},
+    {"id": "T6", "owner": "cinematics", "story": "US-CIN-02", "enabled": false},
+    {"id": "T7", "owner": "ui-ux", "story": "US-UI-01", "enabled": false},
+    {"id": "T8", "owner": "engine-platform", "story": "US-ENG-05", "enabled": false},
+    {"id": "T9", "owner": "qa-performance", "story": "US-QA-04", "enabled": false, "humanPlaytest": true},
+    {"id": "T10", "owner": "qa-performance", "story": "US-QA-01", "enabled": false}
+  ]
+}

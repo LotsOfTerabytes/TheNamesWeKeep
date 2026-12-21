@@ -47,3 +47,31 @@ test('rejects a private include and a private include-path override', t => {
   assert.match(outcome, /TNWKPlatform adds TNWKCore\/Private/);
   assert.match(outcome, /TNWKPlatform includes private header .*TNWKSecrets\.h from TNWKCore/);
 });
+
+test('rejects dependency lists mutated outside the supported declaration syntax', t => {
+  const repo = fixture(t);
+  repo.write('TNWKCore/TNWKCore.Build.cs', 'PrivateDependencyModuleNames = new List<string> { "TNWKPlatform" };');
+  repo.write('TNWKPlatform/TNWKPlatform.Build.cs', 'PrivateDependencyModuleNames.Add("TNWKCore");');
+  assert.match(validate(repo.root).failures.join('\n'), /TNWKCore: use PrivateDependencyModuleNames only in literal/);
+});
+
+test('rejects a macro include while allowing Unreal generated code macros', t => {
+  const repo = fixture(t);
+  repo.write('TNWKPlatform/TNWKPlatform.Build.cs', '');
+  repo.write('TNWKPlatform/Private/Platform.cpp',
+    '#define HEADER "../../TNWKCore/Private/Secrets.h"\n#include HEADER\n#include UE_INLINE_GENERATED_CPP_BY_NAME(Platform)');
+  const { failures } = validate(repo.root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /:2: TNWKPlatform must use a literal include path/);
+});
+
+test('rejects a runtime dependency on an editor module', t => {
+  const repo = fixture(t);
+  repo.write('TheNamesWeKeep.uproject', JSON.stringify({ Modules: [
+    { Name: 'TNWKPlatform', Type: 'Runtime' }, { Name: 'TNWKEditor', Type: 'Editor' },
+  ] }));
+  repo.write('Source/TNWKPlatform/TNWKPlatform.Build.cs', 'PrivateDependencyModuleNames.Add("TNWKEditor");');
+  repo.write('Source/TNWKEditor/TNWKEditor.Build.cs', '');
+  const output = validate(path.join(repo.root, 'Source')).failures.join('\n');
+  assert.match(output, /TNWKPlatform is a runtime module and cannot depend on TNWKEditor/);
+});

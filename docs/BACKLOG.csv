@@ -232,7 +232,7 @@ Scope.
 
 Acceptance criteria.
 1. Given a non-Steam packaged build on the reference laptop with no keyboard input, when a first-model and a second-model DualShock 4 are each used over USB and then Bluetooth on the test map `FT_InputMatrix`, then every action fires, and unplugging or switching the controller off and on resumes input within 2 s without a restart.
-2. Given a Steam build with Steam Input on, when the same controllers are used, then each is reported as a DualShock 4 and every press produces exactly one action event.
+2. Given a Steam build with Steam Input on (a Steamworks test app until the owner decides the store), when the same controllers are used, then each is reported as a DualShock 4 and every press produces exactly one action event.
 3. Given no controller connected, when `FT_InputMatrix` and the P01 prototype map are played on keyboard, mouse and the laptop touchpad, then every action is reachable, every hold uses a held key, and the journal, map and a document open, scroll and close with the touchpad alone.
 4. Given any action on either device, when it is rebound, saved and the game restarted, then the new binding holds, a conflicting binding is reported with both actions named, and reset to default restores the default layout exactly.
 5. Given hold time set anywhere from 0.3 to 2.0 s or toggle mode on, when every held action in `FT_InputMatrix` is used, then it completes at the set time or toggles on one press and off on the next, and content lint rejects any input action whose trigger needs more than one press within 1 s (D-CH-08).
@@ -249,7 +249,7 @@ Technical approach.
 - Bindings and input settings live in `UTNWKGameUserSettings` beside the preset; story saves never hold them.
 
 Budgets and headroom.
-- Budget: at most 0.12 ms of the 20 ms game thread (85% of a 0.15 ms allocation proposed to technical-director); the HID thread on an efficiency core at most 0.2 ms per poll; under 8 MB of the 0.6 GB gameplay, script and interface line; no more than one frame between a report arriving and its action firing.
+- Budget: at most 0.12 ms of the 20 ms game thread (85% of a 0.15 ms allocation inside platform's 0.25 ms share, WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); the HID thread on an efficiency core at most 0.2 ms per poll; under 8 MB of the 0.6 GB gameplay, script and interface line; no more than one frame between a report arriving and its action firing.
 - Capacity headroom: built for 128 actions, 16 mapping contexts and 32 rumble patterns, at least twice what P01 to C5_04 need today; remap profiles per device have no fixed count.
 - Extension headroom: a PS5 DualSense or Xbox controller adds a device class behind the same interface; the DualShock 4 touch surface can be exposed to menus later; a second local player needs no interface change because the services are per local player; the Enhanced Input data carries to a UE6 port.
 - Schedule headroom: the high estimate of 9 covers both Steam paths in the week-one spike, Bluetooth differences between the two controller models, and third-party tools that hide or wrap the controller.
@@ -535,7 +535,7 @@ Out of scope.
 Risks and open questions.
 - Risk: the port finds a bug in Node. Mitigation: fix Node first, with `node world-state/tools/validate.js` and the Node tests passing, regenerate the exports, then port; the two never diverge.
 - Risk: double arithmetic in Node differs from integer arithmetic in C++. Mitigation: amounts are whole numbers by validation; the port uses 32-bit integers with overflow checks and the fuzz job compares every value.
-- Question for `technical-director`: the per-zone frozen views change memory, not answers; is that acceptable inside the parity rule?"
+- Answered by `technical-director`, 10 December 2026: per-zone frozen views are acceptable, because parity is judged on answers and digests (D-WS-03), not memory layout; criterion 7's 4 MB ceiling still binds."
 "US-NAR-03","US-NAR-03: Save system format 1","Story","EP-02 Story state and persistence","Narrative systems and world state","M1","Must","3","5","7","US-NAR-02","D-WS-01, D-WS-02, D-WS-04, D-WS-06, D-WS-07, HRS-01; WORLD_STREAMING_ARCHITECTURE.md §1; WORLD_STREAMING_ARCHITECTURE.md, Load times; WORLD_STREAMING_ARCHITECTURE.md, First deliverable; WORLD_STATE.html, Decisions","all","Story.
 As a player, I want to save and load and find Mercy exactly as I left it, and to have an old or damaged save either load or explain itself in plain words, so that months of choices survive a laptop that sleeps, crashes or runs out of battery.
 
@@ -554,7 +554,7 @@ Acceptance criteria.
 1. Given `v1/slice-wages-kept.json`, when the packaged build loads it, then `c1_01.wage_packets` is `kept`, `mercy.strongbox` is `packets_name_up`, `warrants.count` is 1, `fund.balance` is 121, the player knows `bc1891.amos_barred_exit`, `horse.amos` has coat `bay`, and there are no warnings.
 2. Given the three playthroughs saved by C++ with a fixed `savedAt` and `build`, when Node's `checksumOf` reads the same file, then the checksums are identical, Node's `loadSave` accepts the C++ file and the C++ build accepts Node's.
 3. Given a resealed save carrying a `facts` field, a forged `FactSet` event or a summary dated 1910-08-02, when it loads, then `nell.surname` stays `Duarte`, the date comes from the journal, and no layer, variant, fact or band is read from the file.
-4. Given the yard at C4_04 in rain with `Wetness` 0.7 at 18:40 game time, when it is saved and loaded in the packaged build on the reference laptop, then the same span layers, variants, weather state, `Wetness`, `SnowAmount` and clock (to the game minute) return, and the horse's coat, markings and tack are unchanged.
+4. Given the yard at C4_04 in rain with `Wetness` 0.7 at 18:40 game time, when it is saved and loaded in the packaged build on the reference laptop, then the same span layers, variants, weather state, `Wetness`, `SnowAmount` and clock (to the game minute) return, and a test horse contributor's coat, markings and tack are unchanged; US-HOR-01 criterion 1 proves real horses in M2.
 5. Given a save with one byte changed, a truncated file or format 2, when it loads, then it is refused with Node's plain message, the backup and previous autosave are offered, and nothing crashes; given the process killed during 100 writes, then the previous save always loads.
 6. Given a test migration from 1 to 2 registered, when the golden save loads, then it migrates one step with the warning ""migrated save format 1 to 2""; a gap is refused as `migration`; a mission renamed through `aliases` still loads complete.
 7. Given the generous save (53 KB, 488 events) on the reference laptop plugged in after 15 minutes, then the world-state work of a load is at most 1.1 ms and saving costs at most 1 ms of game thread; and given a save made in the first deliverable's 2 km valley slice, then load to playable takes at most 12.75 s against the 15 s line.
@@ -583,8 +583,8 @@ Out of scope.
 - Restart from a mission checkpoint (US-NAR-04).
 
 Risks and open questions.
-- Risk: autosave at cover points needs the Cover API from US-UI-04, which the story map does not list as a dependency; both are M1. Until it lands, autosave hooks the runtime's mission events directly.
-- Risk: US-WLD-06 and US-HOR-01 deliver their contributors after this story. Mitigation: test contributors stand in, and criterion 4 is signed off when US-WLD-06 lands.
+- Risk: autosave at cover points needs the Cover API from US-UI-04, which the story map does not list as a dependency; both are M1, and the producer is asked to add it. Until it lands, autosave hooks the runtime's mission events directly.
+- Risk: US-WLD-06 and US-HOR-01 deliver their contributors after this story. Mitigation: test contributors stand in, and criterion 4 is signed off with test contributors; US-WLD-06 criterion 2 proves the real weather contributor, so the two stories never wait on each other.
 - Question for the owner: are cloud saves through a storefront wanted, and are 12 manual slots right?"
 "US-NAR-04","US-NAR-04: Mission runtime","Story","EP-02 Story state and persistence","Narrative systems and world state","M2","Must","3","5","8","US-NAR-02 US-TLS-01","D-WS-01, D-WS-02, D-WS-03, D-WS-07, D-CH-14, PHY-09; STORY_BIBLE.md, Mission data contract; STORY_BIBLE.md, Game structure and mission rules; STORY_BIBLE.md, Optional companion stories; WORLD_STATE.html, Decisions","all","Story.
 As a mission designer working through gameplay-missions' toolkit, I want one runtime that starts, advances, branches, fails and completes every mission exactly as its record says, so that all 36 required and 16 companion missions play in the bible's order, choices stay irreversible, and nothing done in free roam can skip past the story.
@@ -593,7 +593,7 @@ Context.
 The bible's mission data contract asks for one record per mission; `world-state/schema/mission.schema.json` is that contract and `world-state/data/missions.json` holds 52 records with 135 stages, 16 checkpoint stages, 12 irreversible choices and approaches in P02, C1_01, C2_04, C4_02 and E03. Five freeze points read the tracks once (`c4_03.injuries`, `c5_02.cargo_slots`, `c6_02.mercy_status`, `c6_05.visit_tone`, `e03.silas`); one promise, the press day, is judged when C1_04 starts. C5_04 carries `warnBefore`, C5_04 and C5_05 are continuous, eight missions close free roam, and three authored jumps move the date (C5_05 to 1904-01-18, C6_04 to 1904-07-14, C6_05 to 1910-08-02). US-NAR-02 computes all of this; this story makes it the engine's only write path for gameplay, as the contracts table's mission runtime API.
 
 Scope.
-- `IMissionRuntime` on `UTNWKMissionRuntimeSubsystem`: `StartMission`, `ReachStage`, `Choose`, `ChooseApproach`, `CompleteMission`, `FailMission`, `AddLedger`, `AddFund` and `AdvanceDays`, each returning `FStoryResult` (success, or an error code with Node's message), never asserting in Shipping.
+- `IMissionRuntime` on `UTNWKMissionRuntimeSubsystem`: `StartMission`, `ReachStage`, `Choose`, `ChooseApproach`, `CompleteMission`, `FailMission`, `AddLedger`, `AddFund`, `AdvanceDays`, `EnterZone` (called only from world-streaming's zone volumes) and `AbandonMission` (companion missions only, matching `abandonMission` in `world-state/src/world.js`), each returning `FStoryResult` (success, or an error code with Node's message), never asserting in Shipping.
 - `WhyNotStart` with reason codes beside Node's text: `AlreadyComplete`, `Expired`, `MissionRunning`, `NeedsPrerequisites`, `FreeRoamClosed`, `WindowClosed` and `WouldPassCeiling`, each with its ids or dates; `Available` for the map and journals (US-UI-03).
 - The continuous-sequence gate: for a record with `warnBefore`, `RequestStart` raises `OnStartNeedsWarning` with `ExpiringArcs`; the mission starts only on `ConfirmStart` from US-UI-04's warning, and declining changes nothing.
 - Failure and restart: `FailMission(reason)` checks the reason against the record's `failure.conditions`, truncates the journal to the latest checkpoint and raises `OnStateReplaced` with the restart stage; US-GPL-01 restores physical state there. Essential characters' escapes (D-CH-14, PHY-09) end in this call when an escort fails.
@@ -635,7 +635,7 @@ Out of scope.
 
 Risks and open questions.
 - Open question for the owner and writers: Node restarts from the latest checkpoint reached, but each record also names `failure.restartFrom`, and they differ in P01 (`carry` against `supper`), P02 (`roadside` against `ride`) and C4_03 (`gate` against `reroute`). The port follows Node until this is decided, and any change lands in Node first.
-- Risk: the contracts table's mission runtime API omits `enterZone`, which reveals `nextEntry` variants and plays owed reactions. Question for `technical-director`: add it, called by gameplay-missions' zone volumes.
+- Resolved 10 December 2026: the mission runtime API now carries `enterZone`, called only from world-streaming's zone volumes, and `abandonMission` for companion missions, which answers US-GPL-08's question.
 - Risk: US-UI-04 builds the C5_04 warning in M1, before this M2 story. Mitigation: `ExpiringArcs` is a read in US-NAR-02's core and in US-NAR-01's snapshots, so the screen can be built early; only the gate lands here."
 "US-NAR-05","US-NAR-05: Conduct, witnesses and owed acknowledgements","Story","EP-02 Story state and persistence","Narrative systems and world state","M2","Must","2","4","6","US-NAR-04","D-WS-05, D-WS-01, D-WS-02, D-CH-10, D-CH-14, PHY-04, PHY-09; STORY_BIBLE.md, Game structure and mission rules; STORY_BIBLE.md, Choices the game remembers; WORLD_STATE.html, Decisions","all","Story.
 As a player, I want every violent or criminal act to count the same whether a mission asked for it or not, and to be answered by the people of Mercy, so that Amos can never become an unacknowledged serial murderer between scenes and nobody is shown a morality meter.
@@ -653,7 +653,7 @@ Scope.
 
 Acceptance criteria.
 1. Given the same civilian killing in the valley, witnessed and named by Rosa, recorded during C1_01 and again in free roam after it, when both are assessed, then the results are identical (severity 4, warrant, Rosa's trust -3), and an exhaustive Node export of every act, class, identification and witness combination matches C++ exactly.
-2. Given an assault on Nell in free roam, when it is reported, then nothing is journaled and the game returns to the last-safe save within the 15 s load line; given a killing of June during C1_02, then the mission restarts from its checkpoint.
+2. Given an assault on Nell in free roam, when it is reported, then nothing is journaled and the game returns to the last-safe save within 12.75 s, 85% of the 15 s load line; given a killing of June during C1_02, then the mission restarts from its checkpoint.
 3. Given a civilian killing witnessed by Nell and an unwitnessed worker assault after C1_01, when Amos next arrives in Mercy, then `ack.nell.names_it` and then `ack.mercy.talk` are raised, `PendingAcks` is empty and Nell's trust score is -3; given an assault and no visit to Mercy, starting C1_02 raises `ack.companion.remark`.
 4. Given a severity-3 killing during C1_01, when C1_01 completes, then one item stays pending beyond the mission's own limit of 2 and `ack.supper.refusal` plays on arrival in Mercy.
 5. Given the C1_01 robbery reported by US-AI-02 with `coach_guard` as witness and `description`, when C1_03 is reached, then `warrants.count` is 1 and the warrant board resolves to `mercy_descriptions`; the same act in `memory_1891` or `high_country` raises no warrant.
@@ -682,9 +682,9 @@ Out of scope.
 - Perception and identification rules (US-AI-02); detecting acts in combat (US-GPL-02); playing acknowledgement scenes (US-AUD-03, US-CIN-01); last-safe save mechanics (US-NAR-03).
 
 Risks and open questions.
-- Risk: the contracts table lists only gameplay-missions as a writer, but ai-behaviour reports witnessed acts. Question for `technical-director`: split `recordConduct` into the narrow `IConductSink` and add ai-behaviour as its consumer.
+- Resolved 10 December 2026: the contracts table lists ai-behaviour as a consumer of the mission runtime API for `recordConduct` only, so witnessed acts arrive through this story's sink; `IConductSink` stays the narrow C++ interface behind that call.
 - Open question for the writers: Node records an acknowledgement when the trigger fires; if the player rides away before the scene plays, should the scene wait for the next arrival? Until decided, consumers must play it during that arrival.
-- Risk: this story uses US-NAR-03's last-safe save, which the story map does not list as a dependency; it is M1, so the order holds."
+- Risk: this story uses US-NAR-03's last-safe save, which the story map does not list as a dependency; it is M1, so the order holds, and the producer is asked to add it."
 "US-WLD-01","US-WLD-01: World Partition, HLOD and predictive streaming","Story","EP-03 Living world: layers, seasons and weather","World and streaming","M0","Must","4","6","9","US-ENG-01","D-CH-01, D-CH-16, D-CH-17, HRS-10, CIN-05; WORLD_STREAMING_ARCHITECTURE.md §8; WORLD_STREAMING_ARCHITECTURE.md, Content limits; WORLD_STREAMING_ARCHITECTURE.md, Memory plan; WORLD_STREAMING_ARCHITECTURE.md, Load times; WORLD_STREAMING_ARCHITECTURE.md, Risks; MAP_DESIGN.html, ride-time targets","all","Story.
 As an engineer in any department, I want the valley on one World Partition map with a 128 m runtime grid, per-preset loading ranges, two HLOD levels and a predictive streaming source, so that a gallop or a 20 m/s train never outruns streaming on the reference laptop and every later layer, variant and season sits on a measured base.
 
@@ -752,7 +752,7 @@ Acceptance criteria.
 1. Given the catalogue, when automation walks every beat from P01 to E04, each between-missions beat, and each value of `c6_02.mercy_status`, then the resolved sets match a golden table generated from the architecture catalogue, and no exclusivity group ever has two active layers.
 2. Given a seeded catalogue with two overlapping `Mercy.Build` layers, when it is resolved, then the assertion fires with both layer names and the overlapping beats.
 3. Given the beat picker in a packaged Development build on the reference laptop, when the beat moves from P01 to C4_04 and back 20 times, then the layer states read back from `UDataLayerManager`, not the Director's own records, are exactly the three and four layers listed above each time.
-4. Given a dedicated-server session with one client, when the beat changes, then only the server sets layer state, a client-side call fails an `ensure`, and the client matches the server within 1 s.
+4. Given a layer-state write from any object other than the Director in a Development build, when it runs, then an `ensure` fires naming the caller, and the layer state is unchanged.
 5. Given content lint, when an actor sits in two runtime Data Layers, or a span layer exceeds 3,000 actors or 150 MB of cooked resident data, then the change fails with the layer, actor and count.
 6. Given a save at C4_04, when it is loaded, then the same layers are active before the load screen ends and the save contains no layer state.
 7. Given every completed-mission position (`M+`) in the golden playthroughs, when the parity check runs, then the layer named by the `mercy.layer` variant that the C++ core resolves is in the active set.
@@ -770,14 +770,14 @@ Technical approach.
 - **Debug.** `tnwk.World.Layers` draws active layers by group with the reason and time of the last change; `tnwk.World.Beat C4_04` or `tnwk.World.Beat C1_04+` moves the position in Development builds through the same change policy.
 
 Budgets and headroom.
-- Budget: a full resolve at most 0.2 ms of game thread on the laptop; Director memory at most 2 MB; layer residency counts inside US-WLD-01's 1.275 GB world line; each span layer lands at or under 2,550 actors and 127.5 MB.
+- Budget: a full resolve at most 0.2 ms of game thread on the laptop, on beat changes only and inside world-streaming's 2.0 ms share; Director memory at most 2 MB; layer residency counts inside US-WLD-01's 1.275 GB world line, where span layers, season layers, mission sets and prefetch together are capped at 700 MB, landing at or under 595 MB at the worst beat, which this story lints per beat (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); each span layer lands at or under 2,550 actors and 127.5 MB.
 - Capacity headroom: the resolver and lint are tested with a 34-row catalogue and 20 exclusivity groups, twice today's.
 - Extension headroom: a new layer is one catalogue row and one Data Layer; new outcome predicates need no code; co-op works because authority is already enforced; a UE6 port touches only the apply step.
 - Schedule headroom: the high estimate of 9 covers UE-294749 workarounds if packaged-build layer state diverges from the editor.
 
 Test plan.
 - Automation `TNWK.World.Resolver.Golden` runs the beat × outcome table headless; `TNWK.World.Resolver.Exclusivity` runs the seeded bad catalogue.
-- A packaged functional test drives the beat picker and reads `UDataLayerManager`; a dedicated-server automation test covers authority.
+- A packaged functional test drives the beat picker and reads `UDataLayerManager`; a seeded foreign write proves criterion 4. A dedicated-server session with one client runs as a nightly extension test that does not gate this story, so co-op authority stays proven without becoming M1 exit work.
 - The parity check runs on the `world-state/fixtures` playthroughs per change.
 - US-QA-02's beat × outcome sweep consumes the resolver contract.
 
@@ -807,7 +807,7 @@ Scope.
 - A lint rule: no span-layer or mission-set boundary may fall on a beat that starts without cover; today that is C5_05.
 
 Acceptance criteria.
-1. Given a packaged build on the reference laptop, when the beat changes from P01 to C4_04 and back behind a mission fade 20 times each way, then every pending change applies and the cover releases within 1.5 s every time.
+1. Given a packaged build on the reference laptop, when the beat changes from P01 to C4_04 and back behind a mission fade 20 times each way, then every pending change applies and the cover releases within 1.5 s every time, measured from the first fully opaque presented frame to the first reveal frame (WORLD_STREAMING_ARCHITECTURE.md, Load times).
 2. Given a scripted ten-minute walk through Mercy's yard while the beat picker switches every 30 s, with and without cover, when the run ends, then the violation log is empty.
 3. Given ten seeded faults that force an immediate in-view apply, when they run, then all ten appear in the log and the overlay draws each in red.
 4. Given an outcome set in free roam with an affected object 20 m ahead, when the player keeps looking at it for 60 s, then it does not change; when the player turns away for 2 s or walks beyond 60 m for 2 s, then it changes within the next 0.5 s.
@@ -823,7 +823,7 @@ Technical approach.
 - The monitor stays compiled into Test builds so QA's packaged runs prove the rule; it is compiled out of Shipping.
 
 Budgets and headroom.
-- Budget: the Out of sight tracker at most 0.15 ms of game thread per frame with 256 pending changes; the monitor at most 0.1 ms in Test builds; cover swaps targeted at 1.275 s, 85% of 1.5 s; prefetched data at most 120 MB inside US-WLD-01's world line.
+- Budget: the Out of sight tracker at most 0.15 ms of game thread per frame with 256 pending changes; the monitor at most 0.1 ms in Test builds; cover swaps targeted at 1.24 s, so that with US-UI-04's one-frame reveal the cover lands at or under 1.275 s, 85% of 1.5 s; prefetched data at most 120 MB inside US-WLD-01's world line.
 - Capacity headroom: the queue and tracker are sized for 512 pending changes and four simultaneous views, twice the worst case of the 1910 swap plus a split screen that is not planned.
 - Extension headroom: a fourth policy, for example a fast-travel load screen, is one more trigger tag; new cover kinds come from the Cover API without changes here.
 - Schedule headroom: the high estimate of 8 covers a second pass if the boost under cover hitches the cover card's own animation.
@@ -873,7 +873,7 @@ Technical approach.
 - Mission sets reuse US-WLD-02's apply step and US-WLD-03's policies; the owning mission is checked against `CurrentBeat`.
 
 Budgets and headroom.
-- Budget: a full refresh of 48 components at most 0.3 ms of game thread, zero per-frame cost when idle; variant assets resident at most 20 MB; each mission set at most 2,550 actors and 127.5 MB, with at most two sets resident.
+- Budget: a full refresh of 48 components at most 0.3 ms of game thread, zero per-frame cost when idle; variant assets resident at most 20 MB; each mission set at most 2,550 actors and 127.5 MB, with at most two sets resident, inside US-WLD-01's 1.275 GB world line and the 700 MB resident-layer cap (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits).
 - Capacity headroom: built for 48 objects with up to 16 variants each, twice today's 24 objects, and mission sets for all 36 required and 16 companion missions.
 - Extension headroom: new variant actions (decal, light preset, Niagara toggle) are new action types; the Amos's coat garment variants under CLO-03 reuse the component through character-animation's garment slots.
 - Schedule headroom: the high estimate of 6 covers a second pass on the P01 hold and release with character-animation's interactables.
@@ -888,8 +888,8 @@ Out of scope.
 - Variants for M4 content, such as the wage packets, the stove and Archie's drawing.
 
 Risks and open questions.
-- Open question for the technical director: something must append `ZoneEntered` for `nextEntry` to work, but the mission runtime API lists no zone call. Proposal: narrative-systems owns zone volumes, and this department lints that every `nextEntry` object is at least 60 m inside its zone's edge.
-- Open question for the producer: the architecture describes the fund jar as a material parameter, but `objects.json` (authoritative) has three meshes; this story follows `objects.json`."
+- Resolved 10 December 2026: `enterZone` is in the mission runtime API, and this department's zone volumes are its only caller; this department also lints that every `nextEntry` object sits at least 60 m inside its zone's edge.
+- Answered: `objects.json` decides which variant shows (CLAUDE.md), so the fund jar is three meshes. This department, as owner of WORLD_STREAMING_ARCHITECTURE.md, corrects its ""material parameter"" wording and rebuilds the page."
 "US-WLD-05","US-WLD-05: Season Controller and baked seasonal foliage","Story","EP-03 Living world: layers, seasons and weather","World and streaming","M2","Must","5","7","10","US-WLD-02 US-REN-01 US-NAR-02","D-WS-04, D-CH-17; WORLD_STREAMING_ARCHITECTURE.md §4; WORLD_STREAMING_ARCHITECTURE.md §6; WORLD_STREAMING_ARCHITECTURE.md, Content limits; WORLD_STREAMING_ARCHITECTURE.md, Load times","all","Story.
 As a player, I want the valley to move from spring green to aspen gold to first snow exactly as the story's dates say, changing only while the screen is covered, so that the seasons mark time in Amos's last year without ever popping in front of me.
 
@@ -973,7 +973,7 @@ Technical approach.
 - `UDeformationStampComponent` is offered to character-animation and horses-wagons as a new resolver-contract call, which the technical director should review.
 
 Budgets and headroom.
-- Budget: weather GPU work (particles, splashes, drips, occlusion, deformation) at most 1.2 ms of the 3.0 ms translucency line, landing at or under 1.0 ms, so fire keeps 1.8 ms for C5_04; the controller at most 0.1 ms of game thread; particle buffers at most 24 MB of the 0.1 GB effects line; terrain snow texture at most 64 MB of the texture pool, agreed with rendering.
+- Budget: weather GPU work (particles, splashes, drips and occlusion) allocated 1.2 ms of the 3.0 ms translucency line, landing at or under 1.0 ms; under any lock with an active Fire System zone (C5_04) weather is capped at 0.5 ms, landing at or under 0.42 ms, so fire keeps 2.5 ms (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); the controller at most 0.1 ms of game thread inside world-streaming's 2.0 ms share; particle buffers allocated 24 MB of the 0.1 GB effects line, landing at or under 20.4 MB; terrain snow texture at most 64 MB of the texture pool, agreed with rendering, reserved for the M2 snow story.
 - Capacity headroom: tables, states and regions are data, tested at 20 states and 6 regions, twice today's.
 - Extension headroom: new weather, ash fall for C5_05 on the snow system, new regions, and lightning hooks for the Flash Governor (US-REN-06) need no controller changes.
 - Schedule headroom: the high estimate of 12 covers snow blending and deformation tuning on Iris Xe in M2; the seam for a split is rain and wetness (M1) against snow and deformation (M2).
@@ -1053,6 +1053,7 @@ Scope.
 - Physical units: sun and moon in lux, local lights in candela, sky light from the captured sky; `UTNWKExposureProfile` with EV100 clamps per location type, as starting values for art review: exterior day 9 to 15, exterior night −3 to 5, interior lamplit 0 to 8; adaptation at most 1.5 EV per second brightening and 1.0 darkening.
 - Sky-light slices: the real-time capture time-sliced so a full refresh completes every 12 frames (0.4 s) on the laptop, with a forced full capture under cover.
 - The lamp library, `UTNWKLampPreset` assets: `LP_KeroseneTable` (1,950 K, 12 cd), `LP_BarnLantern` (1,900 K, 4 cd), `LP_StoveGlow` (2,000 K, 3 cd, slow breathing under 1.5 Hz), `LP_Candle` (1,850 K, 1 cd), `LP_CountySeatBulb` (carbon filament, 2,100 K, 16 cd, steady) and `LP_FireSource` (spawnable only by the Fire System). Each sets radius, source size, flicker curve, specular scale and shadow priority.
+- `LP_SpeakerFill`: an unshadowed, non-flickering fill preset that cinematics requests through the Scene API for lamp-lit faces; only this department sets its values, and it counts inside the unshadowed local-light share.
 - `UTNWKLampComponent`, the only local light allowed in content; a raw point or spot light fails lint `REN.LampPreset`.
 - Lint rule `REN.EmberRange` and `UTNWKLocalLightBudget`, which arbitrates shadowed and total local lights per preset: Lowest 2 shadowed (24 total, a proposal), Laptop 4 shadowed and 48 total, High MegaLights up to 120.
 
@@ -1072,7 +1073,7 @@ Technical approach.
 - Flicker curves are data on the preset; the photosensitivity limits on them are checked by US-REN-06's lint.
 
 Budgets and headroom.
-- Budget: unshadowed local lights at or under 1.27 ms (85% of 1.5 ms); shadowed local lights at or under 1.4 ms, which with US-REN-03's 2.85 ms for cascades keeps shadows at 4.25 ms, 85% of 5.0; sky-light slices inside US-REN-01's 2.1 ms sky share; clock and solar model under 0.05 ms of game thread.
+- Budget: unshadowed local lights at or under 1.27 ms (85% of 1.5 ms); shadowed local lights at or under 1.4 ms, which with US-REN-03's 2.85 ms for cascades keeps shadows at 4.25 ms, 85% of 5.0; Fire System `LP_FireSource` shadow casters take slots from the same pool of four on the Laptop preset and are costed inside this 1.4 ms shadowed share (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); `LP_SpeakerFill` is unshadowed and counts inside the 1.27 ms; sky-light slices inside US-REN-01's 2.1 ms sky share; clock and solar model under 0.05 ms of game thread, inside rendering's 0.3 ms share.
 - Capacity headroom: the library is built for 24 presets against today's six; arbitration is tested with 96 candidate lights in view, twice the Laptop cap; the clock and solar model accept any date from 1891 to 1910 and any latitude.
 - Extension headroom: new presets such as railway signal lamps for C4_02 are data; new location types (an interior-daylight clamp) are data; a slower clock inside Mercy is a rate change in the clock asset.
 - Schedule headroom: the high estimate of 9 covers calibrating the grey-card lint against art review and two rounds of exposure-range tuning.
@@ -1087,7 +1088,7 @@ Out of scope.
 
 Risks and open questions.
 - Risk: a physically correct 1,950 K kerosene light may land in the ember range even as rendered. Mitigation: art direction chooses between a lamp colour filter and the interior grade; the lamp keeps its 1,950 K temperature either way.
-- Open question for the owner (architecture open question 2): is the 48-minute day right for suppers at the table? The clock supports a slower rate inside Mercy.
+- Answered: the owner fixed 48 real minutes per game day (CLAUDE.md, decided item 5); missions lock or script the clock, as P01 does.
 - Open question for `engine-platform`: the Lowest total-light cap of 24 is a proposal."
 "US-REN-03","US-REN-03: Laptop global illumination path and sun-bounce fill","Story","EP-04 Light and look","Rendering and lighting","M0","Must","4","6","9","US-ENG-02 US-WLD-01","D-CH-01, D-CH-17; WORLD_STREAMING_ARCHITECTURE.md §4; WORLD_STREAMING_ARCHITECTURE.md §2; WORLD_STREAMING_ARCHITECTURE.md, Findings that shaped this design; WORLD_STREAMING_ARCHITECTURE.md, Performance targets; WORLD_STREAMING_ARCHITECTURE.md, Milestones; WORLD_STREAMING_ARCHITECTURE.md, Risks","all","Story.
 As the technical director, I want the three laptop GI candidates measured on the reference laptop with shadows and the sun-bounce fill in place, so that the M0 engine gate (US-ENG-04) decides on real numbers, and whichever path wins still lights Mercy the way the colour script asks.
@@ -1168,7 +1169,7 @@ Technical approach.
 - HDR output takes the same LUT before the output transform, so SDR and HDR share one grade.
 
 Budgets and headroom.
-- Budget: tone mapping and LUT at or under 0.3 ms of the 4.0 ms post line (a share proposed here; the rest belongs to XeSS, the Flash Governor and engine post); composition at or under 0.05 ms when it runs; all LUTs about 2 MB inside the render-target line.
+- Budget: tone mapping and LUT allocated 0.35 ms of the 4.0 ms post line, landing at or under 0.3 ms (the rest belongs to XeSS, the Flash Governor and engine post; WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); composition at or under 0.05 ms when it runs; all LUTs about 2 MB inside the render-target line.
 - Capacity headroom: the blender takes 10 season and 20 weather LUTs, twice today's; the registry accepts any number of entries and mission lists covering all 52 mission records, though policy allows only one today.
 - Extension headroom: a newly approved override is a registry entry with an approved mission list and art-direction sign-off, no code; an accessibility colour filter would sit after the grade as a setting, not an override; a UE6 port keeps the assets.
 - Schedule headroom: the high estimate of 6 covers an engine patch if UE's post path won't accept a runtime-composed LUT texture.
@@ -1179,11 +1180,11 @@ Test plan.
 - Captures of the placeholder override on the test map measure grey chroma for criterion 3; QA reads US-REN-05's nightly report for criterion 6.
 
 Out of scope.
-- Final `LO_Memory1891` values and the 1891 memory set (M3, with the memory map); the memory's camera lock at Amos's height (US-CIN-03, CIN-06); look-cam comparison (US-REN-05); the HDR output mode itself.
+- Interim `LO_Memory1891` values approved by art direction for the M2 slice (US-GPL-18); final values and the 1891 memory set in M3 (owner to be named by the producer); the memory's camera lock at Amos's height (US-CIN-03, CIN-06); look-cam comparison (US-REN-05); the HDR output mode itself.
 
 Risks and open questions.
 - Risk: the C2_01 insert drifts from P02's frames if either mission's state differs. Mitigation: the override fixes clock, weather and exposure, so both render the same values.
-- Open question for the producer: no M3 story owns tuning `LO_Memory1891`'s final values; should it join US-CIN-03 or a new rendering story?"
+- Open question for the producer: US-GPL-18 now runs the M2 slice on interim values, but no M3 story owns tuning `LO_Memory1891`'s final values; should it join US-CIN-03 or a new rendering story?"
 "US-REN-05","US-REN-05: Look-cam conformance and the colour-script report","Story","EP-04 Light and look","Rendering and lighting","M1","Must","4","5","8","US-REN-01 US-TLS-02 US-QA-01","D-CH-17, D-WS-04; WORLD_STREAMING_ARCHITECTURE.md §4; WORLD_STREAMING_ARCHITECTURE.md §7; WORLD_STREAMING_ARCHITECTURE.md, First deliverable; WORLD_STREAMING_ARCHITECTURE.md, Milestones; VISUAL_REQUIREMENTS.html, Colour script","all","Story.
 As an art director, I want every mission's look cam captured each night on the Laptop preset and compared in OKLab with its three colour-script targets, so that drift from the colour script shows up the morning after it happens, on the machine players actually have.
 
@@ -1200,13 +1201,13 @@ Scope.
 - The report, built as a CI artefact: 36 tiles beside captures in mission order, distance per band, state (pass, miss, no content yet) and a 30-night trend.
 
 Acceptance criteria.
-1. Given the nightly packaged Test build on the reference laptop at the Laptop preset, when the job runs, then it captures all 36 look cams at 1920 × 1080 SDR after tone mapping with the interface hidden, and publishes the report with 36 tiles in the bible's order from P01 to E04.
+1. Given the nightly packaged Test build on the reference laptop at the Laptop preset, when the job runs, then it captures every look cam whose map exists (P01 and C4_04 in M1) at 1920 × 1080 SDR after tone mapping with the interface hidden, marks the rest not built, and publishes the report with 36 tiles in the bible's order from P01 to E04.
 2. Given P01's cam at 17:00 clear in spring and C4_04's at 18:30 in rain under full overcast, when compared, then every band of both captures is within OKLab 0.10 of its target and the override slot is empty.
-3. Given the same 36 cams on the High test PC, when compared band by band with that night's Laptop captures, then any band farther than 0.05 is flagged as a preset-consistency miss naming the mission and band.
-4. Given a capture that misses a target, when the report is built, then the mission is flagged for art review with capture, target and distance per band and the build stays green; a crash, black frame or missing cam turns the nightly red.
+3. Given the same built cams on the High test PC, when compared band by band with that night's Laptop captures, then any band farther than 0.05 is flagged as a preset-consistency miss naming the mission and band.
+4. Given a capture that misses a target, when the report is built, then the mission is flagged for art review with capture, target and distance per band and the build stays green; a crash, a black frame or a missing cam in a map that exists turns the nightly red.
 5. Given a change to a mission's colours in `docs/VISUAL_REQUIREMENTS.html`, when CI runs, then the import detects the difference and fails until `DA_ColourScriptTargets` is regenerated.
 6. Given a synthetic frame of three flat bands in known sRGB colours, when the comparison runs, then its OKLab averages match a reference implementation within 0.001 per channel; two captures of the same build differ by at most 0.005 per band.
-7. Given the job on the reference laptop, when it runs nightly, then all 36 Laptop captures finish within 51 minutes.
+7. Given the job on the reference laptop, when it runs nightly, then each built cam's capture and comparison finishes within 85 s, so all 36 Laptop captures will fit within 51 minutes once their maps exist.
 
 Technical approach.
 - Convergence: wait until exposure changes by less than 0.02 EV over 30 frames and 60 frames of upscaler history have accumulated, with a 15 s ceiling; a cam that never converges is logged as a failed capture.
@@ -1227,6 +1228,7 @@ Test plan.
 - QA signs criteria 1, 2 and 7 from the nightly report on the reference laptop, and criterion 3 from the High test PC's run.
 
 Out of scope.
+- Passing the other 34 cams: each joins the nightly run with no code change as its map is built, P02 and C1_01 with US-GPL-18 in M2 and the chapter and epilogue missions with US-GPL-09 to US-GPL-15 in M5, and its pass is signed in that story.
 - The nightly scheduler and packaged builds (US-TLS-02); the laptop harness (US-QA-01); the beat × outcome sweep (US-QA-02); the hero-readability content and fire-leak key light (US-GPL-04, co-owned); photosensitivity captures and certification (US-REN-06, US-QA-03).
 
 Risks and open questions.
@@ -1309,7 +1311,7 @@ Technical approach.
 - Physics assets are generated, so a change to `DA_JointLimits` reaches all 15 bodies in one rebuild.
 
 Budgets and headroom.
-- Budget: at most 34 MB resident, 85% of a 40 MB share proposed inside the 0.5 GB animation and 0.4 GB physics lines of WORLD_STREAMING_ARCHITECTURE.md (memory plan); no runtime retarget cost on the laptop, because profiles act through translation retargeting and IK budgeted in US-ANI-03.
+- Budget: at most 34 MB resident, 85% of a 40 MB share: 24 MB in the 0.5 GB animation line and 16 MB in the 0.4 GB physics line (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits); no runtime retarget cost on the laptop, because profiles act through translation retargeting and IK budgeted in US-ANI-03.
 - Capacity headroom: the profile and builder handle 26 human profiles and 6 horse types (2× today) and 14 grip poses with no schema change.
 - Extension headroom: new grips, new principals, secondary residents on generic body-type profiles, and a UE6 port (data assets and IK Rig only, no Blueprint logic) need no rework.
 - Schedule headroom: the high estimate of 9 covers a second pass on Archie's baked retarget and a re-cut of finger joints if the first grip review fails.
@@ -1327,7 +1329,7 @@ Out of scope.
 Risks and open questions.
 - Risk: translation retargeting leaves Tom's arms short of the table's handles. Mitigation: test his IK offsets first.
 - Risk: `TEMP_` library motion uses a different finger layout. Mitigation: `RTG_Human_FromCapture` maps it on import; nothing downstream sees the source skeleton.
-- Open question for art: confirm the table and doorway sizes (38 in top, 34 in) from the P01 sketch, since the test props are built to them."
+- Open question for art: confirm the 38 in table top from the P01 sketch, since the test props are built to it; the 34 in doorway is already fixed by CAP-02."
 "US-ANI-02","US-ANI-02: Interactable data model and authoring tools","Story","EP-05 Hands and bodies","Character, animation and physics","M1","Must","4","6","8","US-ANI-01","D-CH-04, D-CH-08, INT-01, INT-11, INT-12, INT-14, CAP-02, CAP-03, INP-02, INP-04; CHARACTER_PIPELINE_REQUIREMENTS.md §4, §10, §11; DESIGN.md (context prompt)","all","Story.
 As a designer, I want every usable object to describe its own handles, approach points, verbs, hold timings, carrier slots, mass and constraints as data, edited and validated in the editor, so that P01, C5_04 and E04 reuse one carry, door and set-down behaviour and I can add a new object without asking for code.
 
@@ -1406,7 +1408,7 @@ Technical approach.
 - Update rate optimisation (URO) reduces distant characters' evaluation; the rate tiers are set by US-ANI-07's detail director.
 
 Budgets and headroom.
-- Budget: at most 1.7 ms worker and 0.42 ms game thread, 85% of a proposed 2.0 ms and 0.5 ms allocation inside WORLD_STREAMING_ARCHITECTURE.md's 20 ms game-thread line; databases within 120 MB of the 0.5 GB animation line.
+- Budget: at most 1.7 ms worker and 0.42 ms game thread, 85% of a 2.0 ms worker share and a 0.5 ms share of animation's 1.8 ms game-thread line (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); databases at most 93.5 MB, 85% of a 110 MB share of the 0.5 GB animation line (Shared-line splits).
 - Capacity headroom: profiled with 36 animated characters, 2× the about 18 expected in Mercy's yard at once; databases hold 2× the M1 clip count without a schema change.
 - Extension headroom: injury gaits (US-ANI-06), new load classes, ice and snow terrain tags for C5_02, and horse rider sync (US-HOR-01) plug in as databases and modifiers.
 - Schedule headroom: the high estimate of 10 covers a second tuning pass with real capture replacing `TEMP_` clips, which changes database coverage.
@@ -1520,7 +1522,7 @@ Out of scope.
 
 Risks and open questions.
 - Risk: the 0.3 s reaction feels late in play. Mitigation: predicted contact starts the reaction before contact.
-- Open question for the producer: the rest of INT-09 (envelopes, type, the gun on Dane's table, the cup) has no story owner yet."
+- Resolved 10 December 2026: US-ANI-08 (M2) owns the rest of INT-09 (envelopes, type, the gun on Dane's table, the cup)."
 "US-ANI-06","US-ANI-06: Body carry and assisted walking","Story","EP-05 Hands and bodies","Character, animation and physics","M3","Must","4","6","9","US-ANI-04 US-ANI-05","INT-07, INT-08, INT-10, INT-13, PHY-02, PHY-06, D-CH-08, D-CH-13, CAP-03; CHARACTER_PIPELINE_REQUIREMENTS.md §4, §5, §10; WORLD_STREAMING_ARCHITECTURE.md §7","C4_03, C4_04, C5_04","Story.
 As a player, I want to help a limping survivor walk, carry someone who cannot stand, and carry an unconscious person out through a doorway and down two steps, with their head and limbs held, so that the C5_04 rescue is about care and effort, and no person is ever handled like a sack.
 
@@ -1552,7 +1554,7 @@ Technical approach.
 - Injury states are inputs, never story reads: this department does not read story state; mission scripts set the state.
 
 Budgets and headroom.
-- Budget: at most 0.25 ms game thread, 85% of a proposed 0.3 ms allocation; physics within US-ANI-04's six slots; injury databases within 40 MB of the animation line.
+- Budget: at most 0.25 ms game thread, 85% of a proposed 0.3 ms allocation; physics within US-ANI-04's six slots; injury databases at most 27.2 MB, 85% of a 32 MB share of the 0.5 GB animation line (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits).
 - Capacity headroom: tested with 12 people needing help in one space, 2× the largest planned C5_04 count.
 - Extension headroom: new carry types (a child carried by hand for Archie), stretchers and wagon loading for C5_02 are data.
 - Schedule headroom: the high estimate of 9 covers retuning strength floors after the real C5_04 capture.
@@ -1596,7 +1598,7 @@ Technical approach.
 - Garment states are named on the character's data asset; the world-state variant id is applied through the variant system, never chosen here.
 
 Budgets and headroom.
-- Budget: cloth at most 1.28 ms worker, faces at most 0.85 ms worker, character skinning at most 1.02 ms GPU, each 85% of proposed allocations of 1.5 ms, 1.0 ms and 1.2 ms inside WORLD_STREAMING_ARCHITECTURE.md's thread lines and 7.0 ms base pass.
+- Budget: cloth at most 1.28 ms worker, faces at most 0.85 ms worker, human character skinning at most 1.02 ms GPU (horses are costed in US-HOR-01), each 85% of allocations of 1.5 ms, 1.0 ms and 1.2 ms in WORLD_STREAMING_ARCHITECTURE.md's worker line and 7.0 ms base pass (CPU allocation and base-pass split); 1.2 ms is the dense-scene figure for the supper, and at the gallop characters get 0.45 ms, landing at or under 0.38 ms.
 - Capacity headroom: the 48-character stress variant is 2× the supper test; 8 simulated garments, 2× the expected peak.
 - Extension headroom: new tiers, presets, garments and cloth props are data; riding setups (CLO-02) reuse the runtime.
 - Schedule headroom: the high estimate of 10 covers a D-CH-12 rig change if the proposal is rejected.
@@ -1609,7 +1611,7 @@ Out of scope.
 
 Risks and open questions.
 - Open question for the writers: how many residents are at the C2_03 supper; 24 is a planning figure.
-- Open question for `technical-director`: add `character-animation` as a consumer of the conversation director API and the variant resolver."
+- Resolved 10 December 2026: the conversation director API and the layer and variant resolver both list character-animation as a consumer."
 "US-ANI-08","US-ANI-08: Small hand work: envelopes, type, cups and tabletop objects","Story","EP-05 Hands and bodies","Character, animation and physics","M2","Must","4","6","8","US-ANI-02 US-ANI-03","INT-02, INT-09, INT-10, INT-11, INT-14, RIG-03, CAP-02, CAP-04, DLG-14, PHY-10, CIN-02, D-CH-04, D-CH-08, D-CH-16; CHARACTER_PIPELINE_REQUIREMENTS.md §4, §10","P01, P02, C1_01, C1_04, C3_02, C3_05, C4_04, C5_05, E02, E04","Story.
 As a player, I want Amos's fingers to close on a wage envelope, a piece of type, Bea's spoon, a pencil and his gun exactly where they are, and everything set on a table to rest on it, not in it, so that the story's small acts hold up at full screen on the reference laptop.
 
@@ -1643,7 +1645,7 @@ Technical approach.
 - No story-state reads: missions and scenes say which seats to set.
 
 Budgets and headroom.
-- Budget: at most 0.25 ms game thread and 0.42 ms worker, 85% of a proposed 0.3 ms and 0.5 ms allocation inside WORLD_STREAMING_ARCHITECTURE.md's thread lines; clips and grips at most 34 MB of the 0.5 GB animation line.
+- Budget: at most 0.25 ms game thread and 0.42 ms worker, 85% of a proposed 0.3 ms and 0.5 ms allocation inside WORLD_STREAMING_ARCHITECTURE.md's thread lines; clips and grips at most 34 MB, 85% of a 40 MB share of the 0.5 GB animation line (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits).
 - Capacity headroom: eight full solvers and 48 grip-only holders tested, 2× today's peak; surfaces hold 64 slots and 128 free objects.
 - Extension headroom: the C2_03 cards, C6_04 belonging tags and new small props are data, not code.
 - Schedule headroom: the high estimate of 8 covers a second contact pass once captured clips replace `TEMP_` ones, and re-tuning the settle after the C5_05 bake.
@@ -1657,7 +1659,7 @@ Out of scope.
 
 Risks and open questions.
 - Risk: small props shimmer at 720p internal in close cameras. Mitigation: `rendering-lighting` reviews `CloseView` framings at the first capture.
-- Open question for the writers: in C3_05, does the player write ""Measure the doorway first"" or watch it written?"
+- Answered from the bible (AGENTS.md, 10 December 2026): in C3_05 the player, as Amos, writes ""Measure the doorway first"" while Nell watches."
 "US-HOR-01","US-HOR-01: Horse identity, locomotion and rider sync","Story","EP-06 Horses and wagons","Horses and wagons","M2","Must","6","8","12","US-ANI-01 US-ANI-03 US-NAR-02","HRS-01, HRS-02, HRS-03, HRS-06, HRS-09, HRS-10, CLO-02, CLO-05, RIG-02, CAP-05, INP-05, INP-08, D-CH-03, D-CH-09, D-CH-16, D-CH-17; CHARACTER_PIPELINE_REQUIREMENTS.md §8; WORLD_STREAMING_ARCHITECTURE.md §8; MAP_DESIGN.html, ride-time targets","P02, C1_01, C3_01, C3_03, C5_01, C5_02, C5_04, C5_05","Story.
 As a player, I want Amos's and Nell's horses to stay the same animals, moving on four real feet over the valley's slopes with their riders seated, so that P02 and C3_01 feel like riding with someone, not a vehicle, at 30 fps on the reference laptop.
 
@@ -1691,7 +1693,7 @@ Technical approach.
 - Until CAP-05 is decided, `TEMP_` library clips (D-CH-16) fill the same database, so the swap is data only.
 
 Budgets and headroom.
-- Budget: proposed for technical-director review, for two ridden horses with riders at full update: 1.0 ms game thread, 1.5 ms animation workers, 0.9 ms GPU, 80 MB of the animation line and 96 MB of texture pool, designed to land at 85%. Horses beyond 40 m update at quarter rate; riding cloth obeys CLO-05.
+- Budget: for two ridden horses with riders at full update, from WORLD_STREAMING_ARCHITECTURE.md's CPU allocation and shared-line splits (proposed by technical-director): 1.0 ms of horses' 1.3 ms game-thread line, 1.5 ms of the worker line, 0.9 ms GPU in the 7.0 ms base pass, 64 MB of the 0.5 GB animation line and 96 MB of texture pool, each landing at or under 85% (0.85 ms, 1.28 ms, 0.77 ms, 54.4 MB and 81.6 MB). Horses beyond 40 m update at quarter rate; riding cloth obeys CLO-05.
 - Capacity headroom: registry and records sized for 32 named horses, over twice the 14 planned; the database for twice today's clips.
 - Extension headroom: gaits, tack, coats and horses are data; a UE6 port touches C++ and data assets only; records key on owner, leaving room for co-op.
 - Schedule headroom: the high of 12 covers a late CAP-05 decision forcing a second database build and a second riding-cloth pass.
@@ -1708,7 +1710,7 @@ Risks and open questions.
 - Risk: Nell's chestnut and Rosa's sorrel read alike at 20 m. Mitigation: tack silhouette carries ownership; art may revisit one coat.
 - Risk: the likely estimate sits at the split limit. Seam: identity and tack, then locomotion and rider.
 - Open questions: real horse capture or hand-keyed (CAP-05), for the owner; horse names and the coat and tack new details, for the writers.
-- For the producer: saving records needs US-NAR-03 and riding input US-ENG-05, neither in the map's dependencies."
+- For the producer: saving records needs US-NAR-03 and riding input US-ENG-05 (both M1); both are requested in the map, and the critical path does not change."
 "US-HOR-02","US-HOR-02: Horse behaviour: bond, fear, whistle and riding in formation","Story","EP-06 Horses and wagons","Horses and wagons","M2","Must","4","6","9","US-HOR-01","HRS-04, HRS-05, HRS-08, DLG-06, D-CH-08, D-CH-10, D-CH-14, INP-04, INP-05, PHY-09, INT-12; CHARACTER_PIPELINE_REQUIREMENTS.md §8; CHARACTER_PIPELINE_REQUIREMENTS.md §6; WORLD_STREAMING_ARCHITECTURE.md §7","P02, C1_01, C3_01, C3_03, C4_05, C5_04","Story.
 As a player, I want a horse I have groomed, fed and calmed to come from farther and stand steadier, and my companion to ride close enough to talk, so that bond and roadside conversation are things I see and hear, never a number.
 
@@ -1742,7 +1744,7 @@ Technical approach.
 - Formation predicts the leader 0.5 s ahead and may go one gait faster to close a gap; narrow trails switch to single file. Range events carry distance and both gaits so the director can pause, resume and set voice effort (DLG-06).
 
 Budgets and headroom.
-- Budget: proposed 0.3 ms game thread for bond, fear and formation across eight horses, designed to land at 0.25 ms; no GPU cost beyond US-HOR-01; under 1 KB per horse in the save.
+- Budget: 0.3 ms of horses' 1.3 ms game-thread line (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation) for bond, fear and formation across eight horses, designed to land at 0.25 ms; no GPU cost beyond US-HOR-01; under 1 KB per horse in the save.
 - Capacity headroom: 64 simultaneous stimulus sources, four times C3_03's ambush; formation for eight riders, twice C1_01's four.
 - Extension headroom: stimuli (thunder, a train whistle), bond actions, formation shapes and temperament are data; co-op could add a leader.
 - Schedule headroom: the high of 9 covers formation tuning on valley roads and a pass after the M3 fire lands.
@@ -1792,7 +1794,7 @@ Technical approach.
 - Proposed defaults for the input layer: DualShock 4 left stick steers, R2 depth sets pace, L2 brakes, Circle held stops; keyboard A and D steer, W and S change pace one gait per press, Space held brakes. Rumble carries wheel jolts only (INP-04).
 
 Budgets and headroom.
-- Budget: proposed 2.0 ms of game thread and worker time for wagons, harness and teams in the C5_02 convoy, landing at 1.7 ms; draught horses beyond 25 m at half-rate update; seated people on a pose layer, not motion matching; 0.6 ms GPU, landing at 0.5 ms; 40 MB for wagon and harness meshes.
+- Budget: for wagons, harness and teams in the C5_02 convoy, 0.8 ms of game thread (horses' line rises to 2.1 ms in the convoy), landing at or under 0.68 ms, and 1.2 ms of the worker line for animation and physics, landing at or under 1.02 ms (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); draught horses beyond 25 m at half-rate update; seated people on a pose layer, not motion matching; 0.6 ms GPU in the 7.0 ms base pass, landing at or under 0.5 ms; 40 MB of the 0.8 GB geometry line for wagon and harness meshes, landing at or under 34 MB.
 - Capacity headroom: loadout and convoy table sized for six wagons and 48 seats, over twice the 20 today's data allows; teams of up to six horses.
 - Extension headroom: the 1910 company wagon, C2_04's records wagon, new cargo piles, surfaces and a buggy are data; co-op could seat a second driver.
 - Schedule headroom: the high of 10 covers a week-one switch away from Chaos Vehicles and tuning snow resistance on the real road.
@@ -1803,13 +1805,13 @@ Test plan.
 - A screen audit of every wagon mission (criterion 4); the P02 ride with formation logs (criterion 5); device passes (criterion 6); US-QA-01's harness (criterion 7).
 
 Out of scope.
-- C5_02's script, roster and cargo choices (US-GPL-01, US-GPL-03); the slate (US-UI-03); snow accumulation and deformation (US-WLD-06); the conversation (US-AUD-04).
+- C5_02's script, roster and cargo choices (US-GPL-01, US-GPL-03); the slate (US-UI-03); snow accumulation and deformation (the M2 snow story split from US-WLD-06, ID from the producer); the conversation (US-AUD-04).
 
 Risks and open questions.
 - Risk: Lark Siding's 5-minute target is at a canter; a loaded convoy in snow at about 2 m/s takes around 15 minutes. Open question for the owner: keep that drive, shorten the road, or allow a ride cut in C5_02?
-- Risk: `IStoryState` lists no query for computed values such as `readiness.seats`. Mitigation: ask narrative-systems for a value query the slate also needs.
+- Resolved 10 December 2026: `IStoryState` now has `Value(name)`, so seat counts read `Value(""readiness.seats"")`, as the slate does.
 - Open question for the writers: how many wagons Rosa owns and her bay pair (New detail, pipeline §8).
-- Note for the producer: snow driving needs US-WLD-06 and driving input needs US-ENG-05; neither is in the map's dependencies."
+- Note for the producer: criteria 2 and 7 need snow accumulation and deformation, which move from US-WLD-06 to a new M2 snow story; this story should depend on that story and on US-ENG-05 (driving input). Until both are in the map, criteria 2 and 7 run on `TM_Wagon_Snow` with a scripted `SnowAmount` and a stub deformation target."
 "US-AI-01","US-AI-01: Mercy daily life: schedules and routines on shared interactables","Story","EP-07 People: behaviour and conversation","AI and behaviour","M2","Must","5","7","10","US-ANI-02 US-NAR-02 US-WLD-02 US-ANI-08","INT-09, INT-10, INT-11, CLO-03, RIG-06, DLG-05, D-CH-04, D-WS-04; STORY_BIBLE.md ""How attachment is earned""; STORY_BIBLE.md ""Choices the game remembers""; WORLD_STREAMING_ARCHITECTURE.md, Performance targets; `world-state/data/reactions.json`; `world-state/data/objects.json`","P01, C1_01, C2_03, C2_05, C3_02, C4_04, C5_02, E01, E04","Story.
 As a player, I want Mercy's residents to keep their own work, meals and moods through the days and seasons, on the same benches, tubs, stove, press and trough I use, so that ordinary life in Mercy becomes something I want to come back to.
 
@@ -1827,7 +1829,7 @@ Scope.
 Acceptance criteria.
 1. Given any beat from P01 to C5_02 and one game day (48 real minutes) in a packaged build, when the routine log is read, then every rostered resident performs every block on a Smart Object bound to interactable data, with no slot claimed twice and nobody off the roster present.
 2. Given the player using an interactable a resident's block needs, when the block starts, then the resident takes its fallback within 2 s without pushing or clipping; an interrupted resident sets down what it holds and resumes later (INT-10).
-3. Given C2_03's supper on the reference laptop, plugged in after 15 minutes, with nine at the table, the three Haddons in the yard as a worst case and four conversations running, when it plays to cards, then it holds 30 fps, AI stays at or under 2.55 ms of game thread at p99, and seats match `Resolve`.
+3. Given C2_03's supper on the reference laptop, plugged in after 15 minutes, with nine at the table, three extra agents in the yard as a worst case (the Haddons at C2_03: New detail for the writers to approve) and four conversations running, when it plays to cards, then it holds 30 fps, residents stay at or under 1.7 ms and all AI at or under 2.55 ms of game thread at p99, and seats match `Resolve`.
 4. Given a golden save where `ack.supper.refusal` plays on entering Mercy, when supper is next called, then exactly one resident eats standing apart from Amos, and loading the save twice gives the same resident and place.
 5. Given beats either side of `bea.died`, when a meeting is called, then Bea taps the spoon before C4_03, residents gather and nobody begins until C4_04's meeting stage, and Tom taps Bea's cup after C4_04.
 6. Given dates across 1903, when residents are watched for a game day, then each wears its season's set, Nell wears Amos's coat exactly while `Resolve` on `npc.nell.coat` says so, and the never-in-view log shows no garment change in view (D-WS-04).
@@ -1840,7 +1842,7 @@ Technical approach.
 - Conversations come from the director (US-AUD-03, US-AUD-04); this story decides who stands near whom, and `ack.mercy.talk` pauses ambient talk within 6 m of Amos. Detail per tier is US-ANI-07's.
 
 Budgets and headroom.
-- Budget: a proposed department allocation of 3.0 ms of the 20 ms game thread for all AI and navigation, for `technical-director` to confirm; this story lands at or under 2.55 ms (85%) at the supper, companions included. Navigation and Smart Object data stay at or under 0.1 GB of a proposed 0.12 GB share of the 0.4 GB physics and navigation line.
+- Budget: the department's 3.0 ms of the 20 ms game thread covers all AI and navigation, companions and wildlife included (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director): residents get 2.0 ms, landing at or under 1.7 ms, a share they hold only when no fight runs (in a fight inside Mercy residents shelter at their far tier and combat takes the 2.0 ms); with companions (US-AI-03) and wildlife (US-AI-04) the department lands at or under 2.55 ms (85%) at the supper. Navigation and Smart Object data stay at or under 0.1 GB of a proposed 0.12 GB share of the 0.4 GB physics and navigation line.
 - Capacity headroom: 40 scheduled agents per settlement, 24 seats at one meal and 400 Smart Object slots, at least twice today's plan.
 - Extension headroom: Lark Siding and 1910 Mercy reuse the assets; rain routines slot in once a weather contract exists; new activities are new Smart Objects.
 - Schedule headroom: the high estimate of 10 covers Smart Object maturity in 5.8 and a second optimisation pass on the supper.
@@ -1858,7 +1860,7 @@ Risks and open questions.
 - Risk: the supper exceeds the laptop's CPU. Mitigation: listeners outside the focused conversation drop a tier.
 - Risk: routines read as clockwork. Mitigation: the date seed varies them.
 - Open question for the writers: are the Haddons at C2_03's supper (New detail), and who refuses the meal in `ack.supper.refusal`?
-- Open question for `technical-director`: the contracts table gives this department no time-of-day clock and no event for played acknowledgements; both are needed."
+- Resolved 10 December 2026: the clock comes through the Atmosphere inputs, which now list ai-behaviour as a consumer, and pending acknowledgements through `IStoryState`'s `PendingAcks`. Proposed by the technical director, not yet in the contract: an `OnAckRaised(ackId)` event, so residents need not poll; until then they read `PendingAcks` on zone entry."
 "US-AI-02","US-AI-02: Combat AI, surrender and witnesses","Story","EP-07 People: behaviour and conversation","AI and behaviour","M2","Must","5","7","10","US-ANI-04 US-NAR-05 US-GPL-02","PHY-03, PHY-04, PHY-05, PHY-08, PHY-11, DLG-12, D-CH-10, D-CH-13, D-WS-01, D-WS-05; STORY_BIBLE.md ""Game structure and mission rules""; `world-state/data/conduct.json`; `world-state/data/reactions.json`","P02, C1_01, C2_04, C3_03, C4_02, C4_03, C4_05, C5_04, E03","Story.
 As a player, I want opponents who read my threat and my restraint, back down, surrender or run as readily as they fight, and stay surrendered, so that I can finish a fight without killing and the story accounts for everyone I faced.
 
@@ -1880,7 +1882,7 @@ Acceptance criteria.
 4. Given the same act with the same witnesses in free roam and in a mission, when the reports are compared, then `witnesses` and `identified` are identical and no mission data enters the witness computation (D-WS-05).
 5. Given a civilian robbed in Mercy by day, seen by Nell at 25 m and an unnamed traveller at 30 m, when it is reported, then the witnesses are `nell` and one encounter-scoped ID, `identified` is `named`, and `ack.nell.names_it` plays on the next entry to Mercy; harming the traveller later adds an act and never removes the first.
 6. Given `TM_AI_ThreeGroups` (planning case: 6 security, 4 crew, 10 workers), when the player opens the service gate, then workers move toward it within 3 s, no agent fires on a line passing within 1 m of a worker, and playtesters name each group from movement alone at 20 m in 9 of 10 trials.
-7. Given 16 agents engaged on the reference laptop, plugged in after 15 minutes, when the fight runs, then AI and navigation stay at or under 2.55 ms of game thread at p99, at most 6 bodies run full physical animation (PHY-11), and every systemic death is an authored fall under 3 s with no slow motion (D-CH-13).
+7. Given 16 agents engaged on the reference laptop, plugged in after 15 minutes, when the fight runs, then combat agents stay at or under 1.7 ms and all AI and navigation, companions and wildlife included, at or under 2.55 ms of game thread at p99, at most 6 bodies run full physical animation (PHY-11), and every systemic death is an authored fall under 3 s with no slow motion (D-CH-13).
 
 Technical approach.
 - UE AI Perception with time-sliced queries capped at 24 line traces a frame; EQS for cover and retreat on US-GPL-02's cover points; StateTree for decisions.
@@ -1889,7 +1891,7 @@ Technical approach.
 - Until narrative-systems decides on a dedicated record, a surrender is written as `threaten` against the person's class at that moment, so every surrendered person exists in the journal (D-WS-01). Hit reactions and falls come from US-ANI-04.
 
 Budgets and headroom.
-- Budget: inside the proposed 3.0 ms department allocation, combat lands at or under 2.55 ms (85%) with 16 agents; perception and EQS under 0.8 ms; data under 4 MB in the gameplay memory line.
+- Budget: inside the 3.0 ms AI allocation (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director), combat gets 2.0 ms and lands at or under 1.7 ms with 16 agents, perception and EQS under 0.8 ms of that; combat, companions (US-AI-03) and wildlife (US-AI-04) together land at or under 2.55 ms, with animals within 150 m of combat dropped to their far tier; data under 4 MB inside AI's 14 MB share of the gameplay, script and interface line.
 - Capacity headroom: 32 combatants per encounter, twice C4_03's planning case; 64 surrendered people tracked per encounter; witness lists of 16.
 - Extension headroom: roles, groups and lethal rules are data; the rail corridor (US-GPL-05) and C5_04 reuse the profiles; a dedicated surrender act needs only a reporter change.
 - Schedule headroom: the high estimate of 10 covers playtest tuning of the threat read and a second pass on perception cost.
@@ -1938,7 +1940,7 @@ Technical approach.
 - Nobody despawns in view (D-WS-04). The rules key on the person ID `archie`, so they hold at 13 in 1910.
 
 Budgets and headroom.
-- Budget: inside the proposed 3.0 ms department allocation, this story lands at or under 0.4 ms of game thread at p99 with four companions, under 85% of a 0.5 ms share; data under 4 MB.
+- Budget: a 0.5 ms share of the 3.0 ms AI allocation (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director), landing at or under 0.4 ms of game thread at p99 with four companions (80%); it runs beside residents or combat, never instead of them; data under 4 MB inside AI's 14 MB share of the gameplay, script and interface line.
 - Capacity headroom: eight companions at once, twice C4_03's four; 40 essential IDs against 18 named people; 16 concurrent combat spaces.
 - Extension headroom: new essential people come from protection classes; new escapes (by wagon, US-HOR-03) are data; Nell's 1910 companions reuse everything.
 - Schedule headroom: the high estimate of 9 covers escape routes in confined spaces (the payroll train, the archive) and follow tuning.
@@ -1955,7 +1957,7 @@ Out of scope.
 Risks and open questions.
 - Risk: repeated escapes read as invulnerability. Mitigation: an escaped character stays out; a second lethal state restarts.
 - Risk: confined maps lack escape routes. Mitigation: checkpoint restarts there.
-- Open question for the producer: this story needs US-AI-02's combat profiles, and gameplay needs an AI behaviour API (combat spaces, the essential set, encounter roles) missing from the contracts table."
+- Resolved 10 December 2026: the AI behaviour API (combat spaces, the essential set, encounter roles, surrender state, follow orders, Archie's exclusion) is in the contracts table. US-AI-02 publishes its combat-profile interface in its first week, and this story builds against it with a test provider; US-AI-02 is an integration dependency that gates sign-off of criterion 7, not the start, so it stays out of the map's start dependencies."
 "US-AI-04","US-AI-04: Valley wildlife: animals, seasons and reactions","Story","EP-07 People: behaviour and conversation","AI and behaviour","M2","Must","4","6","9","US-HOR-01 US-WLD-01 US-WLD-05","D-CH-03, D-CH-13, D-CH-17, HRS-05, HRS-10, PHY-11; WORLD_STREAMING_ARCHITECTURE.md §2; MAP_DESIGN.html, Mercy valley zones; STORY_BIBLE.md, after the epilogue","all; named C2_03, C5_02, E01, E04","Story.
 As a player riding the valley, I want birds lifting off the creek, deer at the tree line at dusk and the odd coyote that makes my horse shy, changing with the season, so that the valley is alive between missions and hunting after the epilogue has something to find.
 
@@ -1972,7 +1974,7 @@ Scope.
 - Authored deaths for huntable species, used by US-GPL-17 (D-CH-13).
 
 Acceptance criteria.
-1. Given a 15-minute gallop on the golden valley path, plugged in after 15 minutes in a packaged build on the reference laptop, then the frame holds 30 fps with p99 within 33.3 ms, and wildlife uses at or under 0.3 ms of game thread at p99 and at or under 0.4 ms of GPU.
+1. Given a 15-minute gallop on the golden valley path, plugged in after 15 minutes in a packaged build on the reference laptop, then the frame holds 30 fps with p99 within 33.3 ms, and wildlife uses at or under 0.29 ms of game thread at p99 and at or under 0.38 ms of GPU.
 2. Given the same meadow at 1903-06-15 and at 1903-12-01, when the director resolves its table, then the species and herd sizes differ as the table says, and no summer-only species appears after C5_02's first snow.
 3. Given a coyote or mountain lion within 30 m of the player's horse, then the horse reacts through US-HOR-02's fear rules (HRS-05) and the predator retreats within 10 s without attacking any person or horse.
 4. Given a gunshot, then every animal within 150 m flees away from the sound within 1 s, and birds take off as a flock rather than one by one.
@@ -1988,7 +1990,7 @@ Technical approach.
 - Deer and coyote locomotion reuses US-HOR-01's quadruped motion-matching databases with their own clips (D-CH-03); birds and rabbits use baked animation.
 
 Budgets and headroom.
-- Budget: a 0.35 ms share of the proposed 3.0 ms AI allocation, landing at or under 0.3 ms; GPU 0.45 ms allocated, landing at or under 0.4 ms on the Laptop preset; 60 MB of memory for meshes, animation and tables, landing at or under 51 MB.
+- Budget: a 0.35 ms share of the 3.0 ms AI allocation (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed by technical-director), landing at or under 0.29 ms, and in a fight at or under 0.15 ms because animals within 150 m of combat drop to their far tier; GPU 0.45 ms of the 7.0 ms base pass, landing at or under 0.38 ms on the Laptop preset; 60 MB of memory split as 24 MB of the animation line, 30 MB of the geometry line and 6 MB of AI's gameplay-line share, each landing at 85% (20.4, 25.5 and 5.1 MB).
 - Capacity headroom: tables and spawn data built for 24 species and 400 tracked animals, twice today's plan.
 - Extension headroom: new species, habitats, a fishing simulation's fish shadows and seasonal migrations are table rows; a High-preset density boost changes counts, never the look.
 - Schedule headroom: the high estimate of 9 covers retargeting quadruped clips if US-HOR-01's skeleton does not fit deer cleanly, and a second Mass profiling pass on Iris Xe.
@@ -2003,7 +2005,7 @@ Out of scope.
 Risks and open questions.
 - Risk: Mass and StateTree together exceed the share on Iris Xe. Mitigation: the far tier falls back to vertex-animated instances with no simulation.
 - New detail for the writers to approve: the species list and whether a mountain lion belongs in this valley at all.
-- Open question for technical-director: confirm the 3.0 ms AI allocation can hold this 0.35 ms share alongside US-AI-01 in free roam, where residents are mostly out of range."
+- Answered by the technical director: yes in free roam, where residents are mostly out of range; in a fight, animals within 150 m of combat drop to their far tier so the department stays at or under 2.55 ms (WORLD_STREAMING_ARCHITECTURE.md, CPU allocation, proposed and awaiting the owner)."
 "US-GPL-01","US-GPL-01: Mission scripting toolkit and checkpoints","Story","EP-08 Missions and set-piece systems","Gameplay and missions","M2","Must","5","7","10","US-NAR-04 US-WLD-04 US-UI-04","D-WS-02, D-WS-04, D-WS-05, D-CH-04, D-CH-14, D-CH-15, PHY-09, INT-13, DLG-11; STORY_BIBLE.md, Game structure and mission rules; STORY_BIBLE.md, Mission data contract; WORLD_STREAMING_ARCHITECTURE.md §2","all","Story.
 As a mission designer, I want one data-driven toolkit of objectives, triggers, encounters, approaches, checkpoints, mission sets and fail rules on top of the mission runtime, so that all 36 required and 16 companion missions are built from the bible's reusable activities without per-mission code, and no mission can write a fact or strand the player.
 
@@ -2088,7 +2090,7 @@ Technical approach.
 - `UTNWKTimeGuard` asserts time dilation each frame in Development builds; shipping builds clamp it. Witnesses come through `IWitnessProvider`, stubbed until US-AI-02.
 
 Budgets and headroom.
-- Budget: 0.5 ms of the 20 ms game thread allocated, landing at or under 0.4 ms (80%); active ragdoll inside PHY-11's six-body budget held by US-ANI-04; combat animation data at or under 40 MB of a 48 MB share of the 0.5 GB animation line.
+- Budget: 0.5 ms of the 20 ms game thread allocated, landing at or under 0.4 ms (80%); active ragdoll inside PHY-11's six-body budget held by US-ANI-04; combat animation data at or under 34 MB, 85% of a 40 MB share of the 0.5 GB animation line (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits).
 - Capacity headroom: 12 simultaneous combatants and twelve move types, twice C3_03's planned ambush and today's six moves.
 - Extension headroom: new moves, weapons and Nell's set for C3_01 and E03 are data on the same component; new conduct acts need a `conduct.json` entry and a mapping; other controllers slot into US-ENG-05's roles.
 - Schedule headroom: the high estimate of 10 covers a second readability pass after the first panel and integration churn with the in-house balance layer.
@@ -2172,7 +2174,7 @@ Acceptance criteria.
 4. Given C5_04's look cams on Lowest, Laptop and High, then the strap hinges, stirrups and bar hold at least 3:1 contrast against the door leaf; Laptop shows at most one shadowed fire light per burning zone in view and four in total, Lowest at most two.
 5. Given the content check, then any ember-range light not created by the Fire System fails, and no character ever carries a fire effect or stands inside a zone when it becomes burning.
 6. Given C5_04 captures in SDR and HDR on Laptop and High, when US-REN-06's analyser runs, then all pass, with large-area fire light below 3 Hz and below the 20 cd/m² swing.
-7. Given the worst C5_04 view on the reference laptop plugged in after 15 minutes, then flames, embers and smoke cost at or under 2.1 ms GPU, fire shadows at or under 1.7 ms, simulation at or under 0.3 ms game thread, and the frame holds 30 fps with p99 within 33.3 ms.
+7. Given the worst C5_04 view on the reference laptop plugged in after 15 minutes, then flames, embers and smoke cost at or under 2.1 ms GPU, shadowed local lights (fire keys included) stay at or under US-REN-02's 1.4 ms, particle memory is at or under 51 MB, simulation at or under 0.3 ms game thread, and the frame holds 30 fps with p99 within 33.3 ms.
 8. Given the densest smoke, then carried and walking rescued people move at no less than 60% of clear-air speed.
 
 Technical approach.
@@ -2184,7 +2186,7 @@ Technical approach.
 - Captions for voices behind the door and the bar dropping go to US-UI-02 (DLG-14).
 
 Budgets and headroom.
-- Budget: 2.5 ms of the 3.0 ms translucency line allocated to fire and smoke (light snow keeps 0.5 ms), landing at or under 2.1 ms (84%); 2.0 ms of the 5.0 ms shadow line allocated, landing at or under 1.7 ms (85%); 0.35 ms game thread allocated, landing at or under 0.3 ms; particle memory inside 85% of the 0.1 GB effects line.
+- Budget: under the C5_04 Fire System lock, 2.5 ms of the 3.0 ms translucency line allocated to fire and smoke (light snow keeps 0.5 ms and nothing else runs), landing at or under 2.1 ms (84%); fire's shadowed lights take slots from US-REN-02's pool of four on the Laptop preset and are costed inside its 1.4 ms shadowed share, so this story claims no separate shadow time; 0.35 ms game thread allocated inside gameplay's 2.0 ms share, landing at or under 0.3 ms; particle memory 60 MB of the 0.1 GB effects line, landing at or under 51 MB, beside weather's 24 MB and ambient effects' 16 MB (WORLD_STREAMING_ARCHITECTURE.md, Shared-line splits).
 - Capacity headroom: 48 burn zones and 96 spread links per building, twice the archive's planned 24 zones, and 16 fire lights before culling.
 - Extension headroom: new burning buildings, free-roam fires and new fuel classes are data; High-only volumetrics add detail without changing the look.
 - Schedule headroom: the high estimate of 11 covers two lighting passes with `rendering-lighting` to reach 3:1 on Lowest and a Flash Governor tuning loop before the M3 exit.
@@ -3177,7 +3179,7 @@ Technical approach.
 - Prestream starts when the mission script arms a scene and aims to finish 2 s before the earliest trigger.
 
 Budgets and headroom.
-- Budget: scene director and Sequencer evaluation at most 1.25 ms of the 20 ms game thread with eight bound characters (83% of a proposed 1.5 ms allocation); no GPU pass of its own; at most two scene sets resident, 64 MB of animation and face data each, 128 MB in all, 85% of a proposed 150 MB share of the 0.5 GB animation line.
+- Budget: scene director and Sequencer evaluation at most 1.25 ms of the 20 ms game thread with eight bound characters (83% of a 1.5 ms share of cinematics' 1.8 ms game-thread line, WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); no GPU pass of its own; at most two scene sets resident, 51 MB of animation and face data each, 102 MB in all, 85% of a 120 MB share of the 0.5 GB animation line (Shared-line splits), with US-CIN-03's baked caches inside each set.
 - Capacity headroom: definitions, snapshot and bindings sized for 250 scenes (about 100 planned), 16 bound characters per scene (the largest planned is about 10) and 1,000 line gates per scene.
 - Extension headroom: new missions add a definition asset; new outcome keys and objects need no code; companion missions use the same Scene API; a UE6 port touches only the Sequencer adaptor class.
 - Schedule headroom: the high estimate of 10 covers binding overrides misbehaving with motion-matched pawns on 5.8.x and a second prestream pass after the first laptop profile.
@@ -3192,9 +3194,9 @@ Out of scope.
 - Face detail scaling (US-ANI-07); cover screens (US-UI-04); layer swaps (US-WLD-03).
 
 Risks and open questions.
-- Risk: without per-scene lights, lamp-lit faces go flat on integrated graphics. Mitigation: ask `rendering-lighting` for a speaker fill inside the Atmosphere Director, like the sun-bounce fill.
+- Risk: without per-scene lights, lamp-lit faces go flat on integrated graphics. Mitigation: use `LP_SpeakerFill` from US-REN-02's lamp library, requested through the Scene API; it is unshadowed and rendering-lighting sets its values.
 - Risk: the minimal face path diverges from US-ANI-07. Mitigation: same speaker-set interface; deleted when US-ANI-07 lands.
-- Note for the producer: this story also uses US-UI-04, US-WLD-03 and US-REN-01 (all M1), missing from its map dependencies."
+- Resolved 10 December 2026: US-UI-04, US-WLD-03 and US-REN-01 are in the map's dependencies."
 "US-CIN-02","US-CIN-02: Seamless handoffs between play and scene","Story","EP-09 Story scenes","Cinematics","M1","Must","4","6","9","US-CIN-01 US-ANI-03","CIN-02, CIN-05, PHY-01, D-CH-07, D-CH-18, P01 test T7, P01 test T10; CHARACTER_PIPELINE_REQUIREMENTS.md §7; CHARACTER_PIPELINE_REQUIREMENTS.md §9; CHARACTER_PIPELINE_REQUIREMENTS.md §11","P01, C5_05, C6_05, E04","Story.
 As a player, I want control to pass into a story scene and back without a load screen, fade or camera cut, so that P01's shim flows straight into supper, Amos's walk in C5_05 stays one unbroken act, the folded cloth in C6_05 leads into the end of his story, and the E04 meal keeps going while the credits roll.
 
@@ -3273,7 +3275,7 @@ Technical approach.
 - The full CIN-08 profile of every signature mission's grey-box scene runs here, with US-ANI-07's detail scaling.
 
 Budgets and headroom.
-- Budget: walk verb and runtime rules at most 0.25 ms of game thread (83% of a proposed 0.3 ms); baked caches at most 8 MB per scene inside US-CIN-01's 64 MB set; seeded bodies count against PHY-11's six full-physics bodies.
+- Budget: walk verb and runtime rules at most 0.25 ms of game thread (83% of a 0.3 ms share inside US-CIN-01's 1.5 ms, WORLD_STREAMING_ARCHITECTURE.md, CPU allocation); baked caches at most 8 MB per scene inside US-CIN-01's 51 MB set; seeded bodies count against PHY-11's six full-physics bodies.
 - Capacity headroom: rule assets for 250 scenes; variant conditions on any outcome key, with up to five values per key where today's largest has three.
 - Extension headroom: new verbs (carry, look at) join the playable-scene component; new camera rule types plug into the validator without changing existing rules.
 - Schedule headroom: the high estimate of 12 covers Sequencer conditions maturing late on 5.8.x and Chaos cache determinism work with `character-animation`.

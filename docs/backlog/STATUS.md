@@ -88,7 +88,7 @@ The technical-director and qa-performance have approved the Definition of Ready 
 | US-UI-04 | Cover screens: chapter cards, fades and the continuous-sequence warning | ui-ux | M1 | not started | | |
 | US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | not started | | |
 | US-TLS-01 | World-state import and editor validation | tools-pipeline | M1 | not started | | |
-| US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | not started | | |
+| US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | in progress | us-tls-02-pipeline | Native exceptions, changed-asset selection and opt-in WLD CI wiring saved. 40 CI/contract tests pass; log Saved/CI/wld-contract-20261211/contract-tests.log. Prior isolated lint baseline: 106 build actions, 64.85 s and 1 NullRHI test passed. New valley editor/package matrix, infrastructure, real PSO cache, thermal/PresentMon evidence and all acceptance sign-offs remain pending. Handoff: Build/CI/README.md. |
 | US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | not started | | |
 | US-QA-02 | Beat × outcome sweep | qa-performance | M1 | not started | | |
 | US-QA-03 | Photosensitivity and accessibility certification | qa-performance | M3 | not started | | |

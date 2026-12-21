@@ -7,7 +7,14 @@ public class TNWKLint : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new[]
         {
-            "Core"
+            "AssetRegistry",
+            "Core",
+            "CoreUObject",
+            "CookMetadata",
+            "Engine",
+            "Json",
+            "RenderCore",
+            "UnrealEd"
         });
     }
 }

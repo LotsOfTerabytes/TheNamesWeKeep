@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "ownerApproved": false,
+  "ciProvider": null,
+  "referenceRunnerId": null,
+  "artifactStore": null,
+  "symbolStore": null,
+  "retainNightlies": 30,
+  "retainMilestoneBuilds": true,
+  "qaRunner": null,
+  "reason": "Pending owner infrastructure decisions and the US-QA-01 runner. No deployment or scheduled task is installed by this file."
+}
