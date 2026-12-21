@@ -119,3 +119,12 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 ## 9. How to report back
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
+
+## 10. Current implementation checkpoint — 13 December 2026
+
+- US-ENG-02 is in progress on `us-eng-02-presets`; no criterion has QA sign-off. The focused `TheNamesWeKeepM0` target now isolates TNWKCore, TNWKPlatform and TNWKInput behind a harness-only `TNWKM0Game` primary module so the packaged target links without pulling unfinished game modules.
+- A UE 5.8.4 Development editor build succeeds. The automation run on `/Game/Performance/FT_PresetLookInvariance` found and passed all four tests: `TNWK.Platform.FT_PresetLookInvariance`, `TNWK.Platform.PresetLookGuard`, `TNWK.Platform.PresetPicker` and `TNWK.Platform.SettingsMigration` (exit code 0).
+- Shared bootstrap blockers were cleared in this branch: the gameplay-side reflected close-view struct is now `FTNWKPlayerCloseViewFraming`, and the missing `UTNWKFocusTargetComponent` used by the mount stub is present. These are compile-enabling changes, not acceptance sign-off.
+- A packaged Development build is now successful at `Saved/M0/PackagedAll/Windows/TheNamesWeKeepM0/`. It cooks both `/Game/Performance/L_Bench_FirstLaunch` and `/Game/Performance/FT_PresetLookInvariance`; the staged executable runs all four `TNWK.Platform` tests and exits 0. `FT_PresetLookInvariance`, `PresetLookGuard`, `PresetPicker` and `SettingsMigration` each report Success in `Binaries/Win64/Saved/M0-US-ENG-02-packaged-all-tests.log`.
+- The package warning that UAT found multiple `.uproject` files is benign for this worktree because the explicit `-project=...TheNamesWeKeepM0.uproject` target and archive are correct; remove the duplicate-project ambiguity before making this the shared packaging path. Reference-laptop runs, battery transitions, benchmark timing and memory-switch QA remain outstanding.
+- Next: run the staged benchmark on the plugged-in reference laptop after warm-up, capture the five-run Laptop pick and battery-offer evidence, and have qa-performance review the packaged logs. No criteria are accepted until that evidence exists.

@@ -87,7 +87,7 @@ struct TNWKGAME_API FTNWKCameraView
  * Until US-ANI-02 and US-ANI-08 land, focus targets carry this struct directly.
  */
 USTRUCT(BlueprintType)
-struct TNWKGAME_API FTNWKCloseViewFraming
+struct TNWKGAME_API FTNWKPlayerCloseViewFraming
 {
     GENERATED_BODY()
 

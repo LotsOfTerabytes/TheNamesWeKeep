@@ -16,5 +16,10 @@ public class TNWKPlatform : ModuleRules
         {
             "RHI"
         });
+
+        if (Target.Platform == UnrealTargetPlatform.Win64)
+        {
+            PrivateDependencyModuleNames.Add("D3D12RHI");
+        }
     }
 }
