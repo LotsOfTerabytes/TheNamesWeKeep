@@ -31,7 +31,7 @@ namespace TNWKGate
 		}
 	}
 
-	bool ParseCsv(const FString& Text, FTNWKGateCapture& Out, FString& OutError)
+	bool ParseCsv(const FString& Text, FTNWKGateCapture& Out, FString& OutError, int32 SkipFrames)
 	{
 		TArray<FString> Lines;
 		Text.ParseIntoArrayLines(Lines, true);
@@ -56,7 +56,8 @@ namespace TNWKGate
 		Lines[HeaderIndex].ParseIntoArray(Names, TEXT(","), false);
 		TArray<TArray<double>> Values;
 		Values.SetNum(Names.Num());
-		for (int32 LineIndex = 1; LineIndex <= LastSample; ++LineIndex)
+		Out.SkippedFrames = FMath::Min(SkipFrames, LastSample);
+		for (int32 LineIndex = 1 + Out.SkippedFrames; LineIndex <= LastSample; ++LineIndex)
 		{
 			TArray<FString> Cells;
 			Lines[LineIndex].ParseIntoArray(Cells, TEXT(","), false);
@@ -165,7 +166,7 @@ namespace TNWKGate
 		AddRow(Out, TEXT("Frame time"), TEXT("p99 ms"), AcrossRuns(Runs, TEXT("FrameTime"), 99.0, false), Thresholds.FrameP99Ms);
 		// One bad frame in any run fails, so this is the worst run and never a median.
 		AddRow(Out, TEXT("Worst frame"), TEXT("max ms"), AcrossRuns(Runs, TEXT("FrameTime"), 100.0, true), Thresholds.FrameMaxMs);
-		AddRow(Out, TEXT("GPU total"), TEXT("p95 ms"), AcrossRuns(Runs, TEXT("GPU/Total"), 95.0, false), Thresholds.GpuTotalMs);
+		AddRow(Out, TEXT("GPU total"), TEXT("p95 ms"), AcrossRuns(Runs, TEXT("GPUTime"), 95.0, false), Thresholds.GpuTotalMs);
 		for (const FTNWKGatePass& Pass : Thresholds.Passes)
 		{
 			TArray<double> PerRun;
@@ -213,12 +214,16 @@ namespace TNWKGate
 		TArray<double> GpuMedians;
 		for (const FTNWKGateCapture& Run : Runs)
 		{
+			if (Run.SkippedFrames > 0)
+			{
+				Out.Notes.Add(FString::Printf(TEXT("%s: the first %d frames were left out."), *Run.Source, Run.SkippedFrames));
+			}
 			if (Run.Frames < Thresholds.MinimumFrames)
 			{
 				bEnoughEvidence = false;
 				Out.Notes.Add(FString::Printf(TEXT("%s has %d frames; a p99 needs at least %d."), *Run.Source, Run.Frames, Thresholds.MinimumFrames));
 			}
-			if (const TArray<double>* Gpu = Run.Find(TEXT("GPU/Total"))) { GpuMedians.Add(Median(*Gpu)); }
+			if (const TArray<double>* Gpu = Run.Find(TEXT("GPUTime"))) { GpuMedians.Add(Median(*Gpu)); }
 		}
 		bool bRunsAgree = true;
 		if (GpuMedians.Num() > 1)

@@ -51,8 +51,8 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 |---|---|---|---|---|---|---|
 | US-ENG-01 | Project bootstrap and module architecture | engine-platform | M0 | in review | us-eng-01-bootstrap | |
 | US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | in progress | us-eng-02-presets | Merged 21 Dec (superseded by US-ENG-03's version). Worktree harness: 4 platform tests passed in editor and package. Laptop benchmark, battery and QA evidence pending |
-| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | in progress | us-eng-03-pacing | Merged 21 Dec. Worktree harness: 8 platform tests passed in editor and package. PresentMon, thermal, XeSS/TSR cost and shader-preparation evidence pending |
-| US-ENG-04 | The M0 engine gate | engine-platform | M0 | not started | | |
+| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | in progress | us-eng-03-pacing | Merged 21 Dec. Worktree harness: 8 platform tests passed in editor and package. First diagnostic: TSR costs 16.8 ms against the 4.0 ms post line. XeSS, PresentMon, thermal and shader-preparation evidence pending |
+| US-ENG-04 | The M0 engine gate | engine-platform | M0 | in progress | us-eng-01-bootstrap | Started 21 Dec: `-run=TNWKGateReport` and two passing tests on synthetic captures. Gate scene, configuration matrix and laptop evidence not started. See the handoff, section 10 |
 | US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |
 | US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | in progress | us-nar-01-story-state | Merged 21 Dec onto the US-NAR-02 journal core; the snapshot backend is retired and its export is now the parity oracle. Snapshot parity, event order and Mercy preview tests ported |
@@ -68,7 +68,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-WLD-06 | Weather Controller and surface accumulation | world-streaming | M1 | not started | | |
 | US-REN-01 | Atmosphere Director and MPC_World | rendering-lighting | M1 | not started | | |
 | US-REN-02 | Solar model, light units, exposure and the lamp library | rendering-lighting | M1 | not started | | |
-| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | in progress | us-ren-03-laptop-gi | Merged 21 Dec. Worktree harness: 11 render tests passed in editor and package. GI candidate timings on the laptop and gate report pending |
+| US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | in progress | us-ren-03-laptop-gi | Merged 21 Dec. Worktree harness: 11 render tests passed in editor and package. GI candidate timings on the laptop and the US-ENG-04 comparison pending |
 | US-REN-04 | Grading stack and the look-override registry | rendering-lighting | M1 | not started | | |
 | US-REN-05 | Look-cam conformance and the colour-script report | rendering-lighting | M1 | not started | | |
 | US-REN-06 | Flash Governor | rendering-lighting | M3 | not started | | |

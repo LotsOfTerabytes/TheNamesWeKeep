@@ -307,10 +307,57 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
 
-## 10. Current implementation checkpoint — 13 December 2026
+## 10. Current implementation checkpoint — 21 December 2026
 
-- US-QA-01 is in progress on `us-qa-01-laptop-performance`; no criterion has QA sign-off. The offline PresentMon 2.6.1 analyzer and native pacing-stress window parser are implemented in `tools/qa/`.
-- Node verification passes all 12 tests: full 600-second QPC anchoring, short-run loss detection, malformed/misordered stress logs, PresentMon v1/default schema handling, exact 99% and 0.5% thresholds, display-miss runs, ETW-loss rejection, and stream identity validation (`node --test tools/test/pacing-stress-window.test.js tools/test/presentmon-pacing.test.js`).
-- The shared world-state checks also pass in this branch: 63 Node tests and `node world-state/tools/validate.js` report clean content 0.1.2. The newer `world-state/tools/export-beats.js` check is not present in this older QA branch and is tracked on the newer M0 branches.
-- The analyzer keeps ENG-03 present intervals separate from QA-01 displayed cadence, requires a 600-second covered window, rejects clock inconsistencies and trace loss, and emits deterministic SHA-256 evidence fields. Its exit codes are documented in `tools/qa/README.md`.
-- Reference-laptop packaged Test runs, PresentMon capture, GPU/CPU/memory row collection, warm-up/clock stability, battery run and registered-machine rejection remain outstanding. No criteria are accepted until the tools consume a real packaged run on the reference laptop.
+The seven M0 swarm branches are merged into `us-eng-01-bootstrap`, and the whole game compiles, packages and runs. What runs is a grey-box proof map: no finished art, sound or mission. No acceptance criterion has QA sign-off, and M0 is not closed.
+
+### The merge
+
+US-ENG-02, US-ENG-03, US-REN-03, US-WLD-01, US-NAR-01, US-TLS-02 and US-QA-01 are in. The tag `pre-m0-merge` marks the state before it, and the original worktrees under `.codex\worktrees` are untouched.
+
+- US-ENG-02 was recorded as superseded by US-ENG-03, which builds on it. Nobody has compared the two for work that exists only in US-ENG-02.
+- US-NAR-01's snapshot backend is retired. The US-NAR-02 story core answers instead, and the snapshot export is the oracle it is tested against.
+
+### What was checked on 21 December
+
+| Check | Result |
+|---|---|
+| Editor build, UE 5.8.4 | Succeeds; 18 game modules and the M0 harness module |
+| Unreal automation in the editor | 104 of 104 pass |
+| Node tests (`world-state/test`, `tools/test`) | 138 of 138 pass; content 0.1.2 validates |
+| Win64 Development package | Builds in about 4 minutes, 950 MB in `Saved/Packaged/Windows` |
+| Automation in the package | 14 of 14 pass, including the proof map, Mercy preview and snapshot parity |
+| Shipping build and its story audit on the merged code | **Not run** |
+
+`TNWK.Game.ProofMap` opens `/Game/Maps/Proof/L_ProofMercy`, walks the player, and checks that Mercy's layers change behind a cover at P01, C1_04 complete and C5_04, then return to P01.
+
+### First numbers on the reference laptop
+
+Three 1,100-frame runs of the packaged Development build on mains power with the pinned driver, on the Laptop preset. There was no 15-minute soak and the scene is nearly empty, so these are diagnostic and settle nothing about the engine gate. The report is `Saved/Gate/EngineGate_M0.md` (not in Git).
+
+- **Upscaling with TSR is far over budget.** It took 16.8 ms of GPU time, and 10.8 ms at its lowest quality, against 4.0 ms for all of post-processing. TAA upsampling took 2.3 ms in one short run. XeSS is not installed, so it has not been measured. The choice of fallback upscaler is the owner's (decision 3).
+- **Local lights read 1.63 ms against 1.5 ms** in a map with no lamps. The stat may include the sun; check what it covers before acting on it.
+- **An unexplained stall of about one second** hit two of the three runs around 25 seconds in, with the render thread blocked and the game thread idle.
+- p99 frame time was 35.5 ms against 33.3 ms. Process memory peaked at 1.3 GB.
+
+### What M0 still needs
+
+| Story | Missing |
+|---|---|
+| US-ENG-02 | Five fresh-install benchmark runs, battery and preset-switch evidence; no screen shows the preset offers yet |
+| US-ENG-03 | XeSS plugin, the 10-minute PresentMon pacing run, shader-preparation timing and its screen, thermal and battery runs |
+| US-ENG-04 | Started: `-run=TNWKGateReport` judges captures against the Laptop budget. Missing: the `L_Gate_MercyYard` scene, the six-configuration matrix, GI settle times, the memory-by-category check and the thresholds data asset |
+| US-NAR-01 | Shipping audit on the merged code; warmed query and load budgets |
+| US-REN-03 | GI candidate comparison after a soak, look comparison with High, the `REN.GIDataLayer` lint rule |
+| US-TLS-02 | CI host, symbol store and nightly runs, which wait on owner decisions |
+| US-WLD-01 | HLOD build and review, streaming runs at 20 m/s, efficiency-core trace |
+| US-QA-01 | Live PresentMon capture, which needs elevation; the golden-path harness and nightly comparison |
+
+### Commands
+
+Close the editor first. `UnrealEditor-Cmd` is in `UE_5.8\Engine\Binaries\Win64`.
+
+- Regenerate the proof map: `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKProofMap`
+- Play the package: `Saved\Packaged\Windows\TheNamesWeKeep.exe /Game/Maps/Proof/L_ProofMercy`. Controls are in `Source/TNWKGame/PROOF_OF_CONCEPT.md`. In the console, `tnwk.Story.Beat C5_04 Running` moves the story and `tnwk.Story.Picker` opens the beat picker.
+- Gate report: put each configuration's CSVs in its own folder under `Saved/Gate`, then run `-run=TNWKGateReport -SkipFrames=60`. Capture with `-dpcvars=r.GPUCsvStatsEnabled=1 -csvCaptureFrames=1100 -ExitAfterCsvProfiling`. That last flag makes the game exit with code 43 even when the run is clean.
+- In Git Bash, set `MSYS_NO_PATHCONV=1`, or `/Game/...` arguments are rewritten into Windows paths.

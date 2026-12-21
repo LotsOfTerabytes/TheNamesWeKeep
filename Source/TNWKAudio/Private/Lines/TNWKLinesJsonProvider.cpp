@@ -131,7 +131,9 @@ namespace TNWKLinesJsonPrivate
 
 FString FTNWKLinesJsonProvider::DefaultPath()
 {
-    return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Dialogue"), TEXT("lines.json"));
+    // The importer writes to the project's own Saved folder, and packages stage it there. ProjectSavedDir moves with
+    // -UserDir and in installed builds, so it is not used.
+    return FPaths::Combine(FPaths::ProjectDir(), TEXT("Saved"), TEXT("Dialogue"), TEXT("lines.json"));
 }
 
 FTNWKLinesJsonProvider::FTNWKLinesJsonProvider(FString InPath)

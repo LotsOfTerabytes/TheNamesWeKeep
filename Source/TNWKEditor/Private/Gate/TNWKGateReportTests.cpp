@@ -14,7 +14,7 @@ namespace TNWKGateReportTest
 		Run.Frames = Limits.MinimumFrames;
 		const auto Fill = [&Run](const FString& Column, double Value) { Run.Columns.Add(Column).Init(Value, Run.Frames); };
 		Fill(TEXT("FrameTime"), Limits.FrameP99Ms);
-		Fill(TEXT("GPU/Total"), Limits.GpuTotalMs);
+		Fill(TEXT("GPUTime"), Limits.GpuTotalMs);
 		Fill(TEXT("GameThreadTime"), Limits.GameThreadMs);
 		Fill(TEXT("RenderThreadTime"), Limits.RenderThreadMs);
 		Fill(TEXT("RHIThreadTime"), Limits.RhiThreadMs);
@@ -84,7 +84,7 @@ bool FTNWKGateReportVerdictTest::RunTest(const FString& Parameters)
 
 	// Every limit, just over.
 	const TPair<const TCHAR*, const TCHAR*> Columns[] = {
-		{ TEXT("FrameTime"), TEXT("Frame time") }, { TEXT("GPU/Total"), TEXT("GPU total") }, { TEXT("GameThreadTime"), TEXT("Game thread") },
+		{ TEXT("FrameTime"), TEXT("Frame time") }, { TEXT("GPUTime"), TEXT("GPU total") }, { TEXT("GameThreadTime"), TEXT("Game thread") },
 		{ TEXT("RenderThreadTime"), TEXT("Render thread") }, { TEXT("RHIThreadTime"), TEXT("RHI thread") }, { TEXT("RHI/DrawCalls"), TEXT("Draw calls") } };
 	for (const TPair<const TCHAR*, const TCHAR*>& Column : Columns)
 	{
@@ -118,7 +118,7 @@ bool FTNWKGateReportEvidenceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("A short capture is not enough"), TNWKGate::Evaluate(TEXT("Test"), { Good, Good, Short }, Limits).Result, ETNWKGateResult::Incomplete);
 
 	FTNWKGateCapture Faster = Good;
-	for (double& Value : Faster.Columns[TEXT("GPU/Total")]) { Value /= 1.06; }
+	for (double& Value : Faster.Columns[TEXT("GPUTime")]) { Value /= 1.06; }
 	TestEqual(TEXT("Runs 6% apart are rerun"), TNWKGate::Evaluate(TEXT("Test"), { Good, Good, Faster }, Limits).Result, ETNWKGateResult::Rerun);
 
 	FTNWKGateCapture Hidden = Good;
@@ -128,10 +128,12 @@ bool FTNWKGateReportEvidenceTest::RunTest(const FString& Parameters)
 
 	FTNWKGateCapture Parsed;
 	FString Error;
-	const FString Csv = TEXT("EVENTS,FrameTime\n,33.3,\nMap/Loaded,40.0,7.5\nEVENTS,FrameTime,GPU/Total\n[Platform],Windows,[HasHeaderRowAtEnd],1\n");
+	const FString Csv = TEXT("EVENTS,FrameTime\n,33.3,\nMap/Loaded,40.0,7.5\nEVENTS,FrameTime,GPUTime\n[Platform],Windows,[HasHeaderRowAtEnd],1\n");
 	TestTrue(TEXT("A header repeated at the end is used"), TNWKGate::ParseCsv(Csv, Parsed, Error));
 	TestEqual(TEXT("Both frames are read"), Parsed.Frames, 2);
-	TestTrue(TEXT("A stat that appears mid-capture is read"), Parsed.Find(TEXT("GPU/Total")) && Parsed.Find(TEXT("GPU/Total"))->Num() == 1);
+	TestTrue(TEXT("A stat that appears mid-capture is read"), Parsed.Find(TEXT("GPUTime")) && Parsed.Find(TEXT("GPUTime"))->Num() == 1);
+	FTNWKGateCapture Skipped;
+	TestTrue(TEXT("The first frame can be left out"), TNWKGate::ParseCsv(Csv, Skipped, Error, 1) && Skipped.Frames == 1 && Skipped.SkippedFrames == 1);
 	FTNWKGateCapture Rejected;
 	TestFalse(TEXT("A file without frame times is refused"), TNWKGate::ParseCsv(TEXT("A,B\n1,2\n"), Rejected, Error));
 	TestEqual(TEXT("Nearest-rank percentile"), TNWKGate::Percentile({ 4.0, 1.0, 3.0, 2.0 }, 50.0), 2.0);

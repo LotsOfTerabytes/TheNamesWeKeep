@@ -19,14 +19,16 @@ UTNWKGateReportCommandlet::UTNWKGateReportCommandlet()
 
 int32 UTNWKGateReportCommandlet::Main(const FString& Params)
 {
-	FString Dir = FPaths::ProjectSavedDir() / TEXT("Gate");
+	// Relative arguments are relative to the project folder.
+	const FString ProjectDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+	FString Dir = TEXT("Saved/Gate");
 	FParse::Value(*Params, TEXT("Dir="), Dir);
-	Dir = FPaths::ConvertRelativePathToFull(FPaths::IsRelative(Dir) ? FPaths::ProjectDir() / Dir : Dir);
+	Dir = FPaths::ConvertRelativePathToFull(ProjectDir, Dir);
+	int32 SkipFrames = 0;
+	FParse::Value(*Params, TEXT("SkipFrames="), SkipFrames);
 	FString OutPath = Dir / TEXT("EngineGate_M0.md");
-	if (FParse::Value(*Params, TEXT("Out="), OutPath) && FPaths::IsRelative(OutPath))
-	{
-		OutPath = FPaths::ProjectDir() / OutPath;
-	}
+	FParse::Value(*Params, TEXT("Out="), OutPath);
+	OutPath = FPaths::ConvertRelativePathToFull(ProjectDir, OutPath);
 
 	TArray<FString> Names;
 	IFileManager::Get().FindFiles(Names, *(Dir / TEXT("*")), false, true);
@@ -45,7 +47,7 @@ int32 UTNWKGateReportCommandlet::Main(const FString& Params)
 			FString Error;
 			FTNWKGateCapture& Run = Runs.AddDefaulted_GetRef();
 			Run.Source = File;
-			if (!FFileHelper::LoadFileToString(Text, *(Dir / Name / File)) || !TNWKGate::ParseCsv(Text, Run, Error))
+			if (!FFileHelper::LoadFileToString(Text, *(Dir / Name / File)) || !TNWKGate::ParseCsv(Text, Run, Error, FMath::Max(SkipFrames, 0)))
 			{
 				UE_LOG(LogTNWKGate, Error, TEXT("%s/%s cannot be used: %s."), *Name, *File, Error.IsEmpty() ? TEXT("it could not be read") : *Error);
 				return 2;

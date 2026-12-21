@@ -41,6 +41,8 @@ struct FTNWKGateCapture
 {
 	FString Source;
 	int32 Frames = 0;
+	/** Frames left out at the start, such as the map load. */
+	int32 SkippedFrames = 0;
 	TMap<FString, TArray<double>> Columns;
 
 	const TArray<double>* Find(const FString& Column) const { return Columns.Find(Column); }
@@ -84,7 +86,7 @@ struct FTNWKGateConfiguration
 namespace TNWKGate
 {
 	/** Reads Unreal's CSV profiler text, with the header at the start or repeated at the end. */
-	bool ParseCsv(const FString& Text, FTNWKGateCapture& Out, FString& OutError);
+	bool ParseCsv(const FString& Text, FTNWKGateCapture& Out, FString& OutError, int32 SkipFrames = 0);
 	/** Nearest-rank percentile, 0 < Percent <= 100. */
 	double Percentile(TArray<double> Values, double Percent);
 	FTNWKGateConfiguration Evaluate(const FString& Name, TConstArrayView<FTNWKGateCapture> Runs, const FTNWKGateThresholds& Thresholds);

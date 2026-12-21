@@ -64,7 +64,7 @@ Built by `node tools/build-mission-sheets.js` from `world-state/data`, `docs/WOR
 - **Variants:** `mercy.reading_room.door` → `off_hinges_leaning` when P01 complete and not C1_01 active or complete, shown on the next entry to the zone; `mercy.table.short_leg` → `folded_card` when P01 complete, shown on the next entry to the zone; `mercy.reading_room.calendar` → `day_marked` when P01 complete, shown on the next entry to the zone
 - **Next consequence:** `mercy.reading_room.door`, `mercy.table.short_leg`, `mercy.reading_room.calendar`. The door leans on the wall for the rest of the prologue; the card stays under the leg until 1910; the press day is marked.
 - **Look:** locked: 16:30 → 20:30 scripted, Clear; Spring profile; supper under lamps.
-- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-ENG-05, US-NAR-01, US-ANI-04, US-ANI-05, US-ANI-08, US-AI-01, US-AI-03, US-GPL-07, US-GPL-08, US-AUD-04, US-AUD-05, US-CIN-02, US-UI-02, US-UI-03, US-UI-04, US-QA-02, US-QA-03, US-QA-04.
+- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-ENG-05, US-NAR-01, US-ANI-04, US-ANI-05, US-ANI-08, US-AI-01, US-AI-03, US-GPL-07, US-GPL-08, US-GPL-18, US-AUD-04, US-AUD-05, US-CIN-02, US-UI-02, US-UI-03, US-UI-04, US-QA-02, US-QA-03, US-QA-04.
 - **Gaps:** none found by the checks.
 
 ### P02: Return Address
@@ -80,7 +80,7 @@ Built by `node tools/build-mission-sheets.js` from `world-state/data`, `docs/WOR
 - **Variants:** `mercy.reading_room.notice_wall` → `eviction_notice` when mercy.eviction_served, shown on the next entry to the zone
 - **Next consequence:** `mercy.reading_room.notice_wall`. The eviction notice is pinned in the reading room until C1_05.
 - **Look:** locked: 11:00–14:00, Bright overcast; Memory uses LO_Memory1891. Photosensitivity: tested in SDR and HDR under the Flash Governor (US-REN-06, US-QA-03).
-- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-REN-04, US-REN-06, US-ANI-08, US-HOR-01, US-HOR-02, US-HOR-03, US-AI-02, US-AI-03, US-GPL-02, US-GPL-04, US-AUD-04, US-AUD-05, US-CIN-03, US-UI-04, US-QA-03, US-QA-04.
+- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-REN-04, US-REN-06, US-ANI-08, US-HOR-01, US-HOR-02, US-HOR-03, US-AI-02, US-AI-03, US-GPL-02, US-GPL-04, US-GPL-18, US-AUD-04, US-AUD-05, US-CIN-03, US-UI-04, US-QA-03, US-QA-04.
 - **Gaps:** none found by the checks.
 
 ## Chapter 1
@@ -98,7 +98,7 @@ Built by `node tools/build-mission-sheets.js` from `world-state/data`, `docs/WOR
 - **Variants:** `mercy.reading_room.door` → `off_hinges_leaning` when P01 complete and not C1_01 active or complete, shown on the next entry to the zone
 - **Next consequence:** `mercy.supper.c1_01_menu`, `mercy.strongbox`, `mercy.fund_jar`, `county_seat.warrant_board`. Supper shows the choice at once; the strongbox and jar show it on the next return; the robbery reaches Dane's board.
 - **Look:** locked: 11:30–13:00, Clear, dust; DustAmount high on the pass.
-- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-ANI-04, US-ANI-08, US-HOR-01, US-HOR-02, US-AI-01, US-AI-02, US-AI-03, US-GPL-02, US-GPL-03, US-GPL-08, US-UI-03, US-QA-04.
+- **Scripted in:** M2 first slice (backlog README, milestone M2). **Stories that name it:** US-ANI-04, US-ANI-08, US-HOR-01, US-HOR-02, US-AI-01, US-AI-02, US-AI-03, US-GPL-02, US-GPL-03, US-GPL-08, US-GPL-18, US-UI-03, US-QA-04.
 - **Gaps:** none found by the checks.
 
 ### C1_02: The Price Cottage
