@@ -200,11 +200,13 @@ bool FTNWKWorldResolverGoldenTest::RunTest(const FString& Parameters)
 {
     using namespace TNWKWorldResolverTests;
 
-    const FString Path = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("world-state/fixtures/layers-golden.json")));
+    const FString SourcePath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("world-state/fixtures/layers-golden.json")));
+    const FString PackagedPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectContentDir(), TEXT("World/Fixtures/layers-golden.json")));
+    const FString Path = IFileManager::Get().FileExists(*SourcePath) ? SourcePath : PackagedPath;
     FString Text;
     if (!FFileHelper::LoadFileToString(Text, *Path))
     {
-        AddError(FString::Printf(TEXT("Cannot read %s. Generate it with: node tools/layer-golden.js"), *Path));
+        AddError(FString::Printf(TEXT("Cannot read %s or %s. Generate it with: node tools/layer-golden.js"), *SourcePath, *PackagedPath));
         return false;
     }
 
