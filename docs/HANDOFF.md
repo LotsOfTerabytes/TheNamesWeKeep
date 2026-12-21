@@ -306,3 +306,11 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 ## 9. How to report back
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
+
+## 10. Current implementation checkpoint — 13 December 2026
+
+- US-QA-01 is in progress on `us-qa-01-laptop-performance`; no criterion has QA sign-off. The offline PresentMon 2.6.1 analyzer and native pacing-stress window parser are implemented in `tools/qa/`.
+- Node verification passes all 12 tests: full 600-second QPC anchoring, short-run loss detection, malformed/misordered stress logs, PresentMon v1/default schema handling, exact 99% and 0.5% thresholds, display-miss runs, ETW-loss rejection, and stream identity validation (`node --test tools/test/pacing-stress-window.test.js tools/test/presentmon-pacing.test.js`).
+- The shared world-state checks also pass in this branch: 63 Node tests and `node world-state/tools/validate.js` report clean content 0.1.2. The newer `world-state/tools/export-beats.js` check is not present in this older QA branch and is tracked on the newer M0 branches.
+- The analyzer keeps ENG-03 present intervals separate from QA-01 displayed cadence, requires a 600-second covered window, rejects clock inconsistencies and trace loss, and emits deterministic SHA-256 evidence fields. Its exit codes are documented in `tools/qa/README.md`.
+- Reference-laptop packaged Test runs, PresentMon capture, GPU/CPU/memory row collection, warm-up/clock stability, battery run and registered-machine rejection remain outstanding. No criteria are accepted until the tools consume a real packaged run on the reference laptop.
