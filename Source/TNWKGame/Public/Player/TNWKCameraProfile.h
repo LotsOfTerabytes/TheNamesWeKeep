@@ -127,5 +127,5 @@ namespace TNWKCameraDefaults
     TNWKGAME_API FTNWKCameraProfileData MakeDefault(ETNWKPlayableCharacter Character, ETNWKCameraMode Mode);
 
     /** A Close profile built from an interactable's CloseView framing. */
-    TNWKGAME_API FTNWKCameraProfileData MakeClose(const FTNWKCloseViewFraming& Framing);
+    TNWKGAME_API FTNWKCameraProfileData MakeClose(const FTNWKPlayerCloseViewFraming& Framing);
 }

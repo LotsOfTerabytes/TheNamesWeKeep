@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "The Names We Keep M0 pacing harness.",
+  "TargetPlatforms": ["Win64"],
+  "Modules": [
+    { "Name": "TNWKCore", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "TNWKPlatform", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "TNWKInput", "Type": "Runtime", "LoadingPhase": "Default" },
+    { "Name": "TNWKM0Game", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}

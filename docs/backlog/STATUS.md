@@ -20,7 +20,7 @@ The technical-director and qa-performance have approved the Definition of Ready 
 |---|---|---|---|---|---|---|
 | US-ENG-01 | Project bootstrap and module architecture | engine-platform | M0 | in progress | us-eng-01-bootstrap | |
 | US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | not started | | |
-| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | not started | | |
+| US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | in progress | us-eng-03-pacing | Focused harness builds; editor and packaged Development runs pass all 8 TNWK.Platform tests; laptop PresentMon/thermal/shader evidence pending |
 | US-ENG-04 | The M0 engine gate | engine-platform | M0 | not started | | |
 | US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |

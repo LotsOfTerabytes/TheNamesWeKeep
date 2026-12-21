@@ -119,3 +119,12 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 ## 9. How to report back
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
+
+## 10. Current implementation checkpoint — 13 December 2026
+
+- US-ENG-03 is in progress on `us-eng-03-pacing`; no criterion has QA sign-off. The focused `TheNamesWeKeepM0` target isolates TNWKCore, TNWKPlatform and TNWKInput behind a harness-only `TNWKM0Game` primary module, so pacing code can be built without unfinished M1 modules.
+- The focused UE 5.8.4 editor target builds with Visual Studio 2022 17.14 / MSVC 14.44 and runs eight `TNWK.Platform` automation tests successfully: `Pacing.SyncInterval`, `ShaderPrep.Lifecycle`, `ShaderPrep.ObserverIdentity`, `DriverPolicy`, `FT_PresetLookInvariance`, `PresetLookGuard`, `PresetPicker` and `SettingsMigration` (exit code 0).
+- A packaged Development build is successful at `Saved/M0/PackagedAll/Windows/TheNamesWeKeepM0/`. It cooks `L_Bench_FirstLaunch`, `FT_PresetLookInvariance` and `FT_PacingStress`; the packaged executable runs all eight tests and exits 0, recorded in `Binaries/Win64/Saved/M0-US-ENG-03-packaged-tests.log`.
+- The full `TheNamesWeKeepEditor` target is still not an evidence runner: after the reflected-name and focus-component bootstrap fixes, unrelated unfinished TNWKStory, TNWKAnimation, TNWKMissions and TNWKUI modules fail their own compile/link steps. This does not block the isolated platform harness.
+- Packaging warns that the worktree has multiple `.uproject` files and that the optional `Content/PipelineCaches/Windows` staging directory is absent. The explicit M0 project still cooks, stages and archives correctly; add the bundled cache before treating shader-prep acceptance as complete.
+- Reference-laptop PresentMon pacing, 15-minute thermal/power transitions, XeSS/TSR GPU cost, shader preparation timing, second-launch boot timing and driver-notice evidence remain outstanding. No criteria are accepted until qa-performance records those measurements on the plugged-in reference laptop.

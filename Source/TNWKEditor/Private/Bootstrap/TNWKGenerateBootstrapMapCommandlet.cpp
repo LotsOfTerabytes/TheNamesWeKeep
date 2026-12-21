@@ -35,11 +35,14 @@ int32 UTNWKGenerateBootstrapMapCommandlet::Main(const FString& Params)
 
     UWorld* World = UWorld::CreateWorld(
         EWorldType::Editor, false, FName(TEXT("L_Bootstrap")), Package, false, ERHIFeatureLevel::Num, &WorldInit);
+    World->SetFlags(RF_Public | RF_Standalone);
 
     FSavePackageArgs SaveArgs;
     SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
 
-    if (!UPackage::SavePackage(Package, World, *Filename, SaveArgs))
+    const bool bSaved = UPackage::SavePackage(Package, World, *Filename, SaveArgs);
+    World->CleanupWorld();
+    if (!bSaved)
     {
         UE_LOG(LogTNWKBootstrapMap, Error, TEXT("Could not save bootstrap map to %s"), *Filename);
         return 1;
