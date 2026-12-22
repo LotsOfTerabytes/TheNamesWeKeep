@@ -34,6 +34,16 @@ public:
 	virtual FTNWKRuntimeResult CompleteMission() = 0;
 	/** Truncates the journal to the latest checkpoint and returns it (world.js failMission). */
 	virtual FTNWKRestartResult FailMission(FName Reason) = 0;
+	/**
+	 * The same truncation for a mission picked up from a save: nothing failed, so there is no reason to check. Whatever
+	 * the save holds past its checkpoint is played again, so nobody lands in the middle of a scene.
+	 */
+	virtual FTNWKRestartResult ReturnToCheckpoint()
+	{
+		FTNWKRestartResult None;
+		None.Result = FTNWKRuntimeResult::Error(TEXT("NoCheckpoint"), TEXT("this runtime cannot pick up a saved mission"));
+		return None;
+	}
 	/** Companion missions only; required missions are refused (world.js abandonMission). */
 	virtual FTNWKRuntimeResult AbandonMission() = 0;
 	virtual FTNWKConductResult RecordConduct(const FTNWKConductReport& Report) = 0;

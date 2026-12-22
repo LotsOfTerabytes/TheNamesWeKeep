@@ -792,10 +792,76 @@ void UTNWKMissionDirector::DoRestart(FName Condition)
 		bRestarting = false;
 		return;
 	}
+	EnterCheckpoint(Restart.RestartStage, Condition, ETNWKMissionEventType::Restarted);
+}
 
+void UTNWKMissionDirector::Forget()
+{
+	PendingStart = NAME_None;
+	PendingArcs.Reset();
+	bCompleting = false;
+	bInContinuousSequence = false;
+	ContinuousNext = NAME_None;
+	TearDownPhysical();
+	ClearActive();
+}
+
+bool UTNWKMissionDirector::ResumeMission(FName MissionId)
+{
+	FTNWKMissionStateView StateNow;
+	if (!HasServices() || ActiveScript != nullptr || bRestarting || bCompleting || FindScript(MissionId) == nullptr
+		|| !Services.Reader->GetMissionState(MissionId, StateNow) || !StateNow.IsRunning())
+	{
+		UE_LOG(LogTNWKMissions, Warning, TEXT("%s cannot be picked up from here."), *MissionId.ToString());
+		return false;
+	}
+	bRestarting = true;
+	RunCovered(TEXT("MissionResume"), [this, MissionId]() { DoResume(MissionId); });
+	return true;
+}
+
+void UTNWKMissionDirector::DoResume(FName MissionId)
+{
+	UTNWKMissionScriptAsset* Script = FindScript(MissionId);
+	FTNWKMissionRecordView Record;
+	const bool bKnown = Script != nullptr && Services.Reader.IsValid() && Services.Reader->GetMissionRecord(MissionId, Record);
+	const FTNWKRestartResult Checkpoint = bKnown ? WriteReturnToCheckpoint() : FTNWKRestartResult();
+	if (!bKnown || !Checkpoint.Result.bOk)
+	{
+		UE_LOG(LogTNWKMissions, Error, TEXT("%s could not be picked up from the save: %s"), *MissionId.ToString(), *Checkpoint.Result.Message);
+		bRestarting = false;
+		return;
+	}
+	ClearActive();
+	bRestarting = true;
+	ActiveScript = Script;
+	ActiveRecord = Record;
+	CompileConditions(*Script);
+	Script->ForEachTrigger([this](const UTNWKMissionTrigger& Trigger, FName)
+	{
+		bHasPolledTriggers |= Trigger.IsPolled();
+	});
+	// Writes are counted from here; the checkpoint picked up is where this count begins.
+	CheckpointSerials.Add(TNWKMissionNames::MissionStart, WriteSerial);
+	CheckpointSerials.Add(Checkpoint.RestartStage, WriteSerial);
+	bInContinuousSequence = Record.bContinuous;
+	ContinuousNext = bInContinuousSequence ? Script->ContinuesInto : NAME_None;
+	if (Services.World.IsValid() && Script->bLockClock)
+	{
+		Services.World->LockClock(Script->LockedHour);
+		bClockLocked = true;
+	}
+	for (const FName& SetId : Script->MissionSets)
+	{
+		ActivateSet(SetId, INDEX_NONE);
+	}
+	EnterCheckpoint(Checkpoint.RestartStage, NAME_None, ETNWKMissionEventType::Resumed);
+}
+
+void UTNWKMissionDirector::EnterCheckpoint(FName RestartStage, FName Detail, ETNWKMissionEventType Announce)
+{
 	// Follow the runtime's checkpoint. Node restarts from the latest checkpoint reached; the record's restartFrom
 	// may differ (US-NAR-04 open question), so the runtime decides and the director restores physically there.
-	const FName RestartStage = Restart.RestartStage;
 	int32 RestartIndex = INDEX_NONE;
 	if (RestartStage != TNWKMissionNames::MissionStart)
 	{
@@ -835,7 +901,7 @@ void UTNWKMissionDirector::DoRestart(FName Condition)
 	FTNWKMissionStateView StateNow;
 	if (Services.Reader->GetMissionState(ActiveRecord.Id, StateNow) && (!StateNow.IsRunning() || StateNow.Stage != RestartKey))
 	{
-		UE_LOG(LogTNWKMissions, Error, TEXT("%s: after failMission the story state is at '%s', not '%s'."),
+		UE_LOG(LogTNWKMissions, Error, TEXT("%s: back at the checkpoint the story state is at '%s', not '%s'."),
 			*ActiveRecord.Id.ToString(), *StateNow.Stage.ToString(), *RestartKey.ToString());
 	}
 
@@ -875,9 +941,9 @@ void UTNWKMissionDirector::DoRestart(FName Condition)
 	PollAccumulator = 0.f;
 	bRestarting = false;
 
-	FTNWKMissionEvent Event = MakeEvent(ETNWKMissionEventType::Restarted);
+	FTNWKMissionEvent Event = MakeEvent(Announce);
 	Event.StageId = RestartKey;
-	Event.Detail = Condition;
+	Event.Detail = Detail;
 	Broadcast(Event);
 
 	if (RestartIndex == INDEX_NONE)
@@ -1277,6 +1343,13 @@ FTNWKRestartResult UTNWKMissionDirector::WriteFail(FName Reason)
 	++RuntimeCallCount;
 	FTNWKMissionWriteScope Scope(TEXT("FailMission"));
 	return Services.Runtime->FailMission(Reason);
+}
+
+FTNWKRestartResult UTNWKMissionDirector::WriteReturnToCheckpoint()
+{
+	++RuntimeCallCount;
+	FTNWKMissionWriteScope Scope(TEXT("ReturnToCheckpoint"));
+	return Services.Runtime->ReturnToCheckpoint();
 }
 
 FTNWKRuntimeResult UTNWKMissionDirector::WriteAbandon()

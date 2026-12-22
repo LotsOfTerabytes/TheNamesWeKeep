@@ -81,6 +81,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Mission")
 	FName GetPendingStart() const { return PendingStart; }
 
+	/**
+	 * Picks up the mission a loaded save says is running, behind a cover: the journal goes back to its latest
+	 * checkpoint, Resumed is raised, then the stage is entered as it is after a restart. False, and nothing changed, if
+	 * the story state isn't inside MissionId, it has no script, or another mission or transition is running.
+	 */
+	bool ResumeMission(FName MissionId);
+
+	/** Lets go of whatever is running without a word to the story: a save is being loaded, or a new game begun. */
+	void Forget();
+
 	// ---- signals ----
 
 	/** The single entry for triggers: volumes, interactables, conversations, scenes and actor states. */
@@ -194,6 +204,9 @@ private:
 	void FinishMission();
 	void DoComplete();
 	void DoRestart(FName Condition);
+	void DoResume(FName MissionId);
+	/** The part a restart and a resume share: bookkeeping, the physical restore, the event, and the stage again. */
+	void EnterCheckpoint(FName RestartStage, FName Detail, ETNWKMissionEventType Announce);
 	void DoAbandon();
 
 	// Triggers
@@ -230,6 +243,7 @@ private:
 	FTNWKRuntimeResult WriteChooseApproach(FName ApproachId);
 	FTNWKRuntimeResult WriteComplete();
 	FTNWKRestartResult WriteFail(FName Reason);
+	FTNWKRestartResult WriteReturnToCheckpoint();
 	FTNWKRuntimeResult WriteAbandon();
 	FTNWKConductResult WriteConduct(const FTNWKConductReport& Report);
 

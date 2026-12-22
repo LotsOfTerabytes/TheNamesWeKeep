@@ -311,7 +311,9 @@ enum class ETNWKMissionEventType : uint8
 	MissionCompleted,
 	MissionAbandoned,
 	ContinuousSequenceEntered,
-	ContinuousSequenceEnded
+	ContinuousSequenceEnded,
+	/** A loaded save's running mission is about to go on from the checkpoint in StageId. Its StageReached follows. */
+	Resumed
 };
 
 /** Event raised for the interface (journal and objective line, US-UI-03), cinematics and AI. */

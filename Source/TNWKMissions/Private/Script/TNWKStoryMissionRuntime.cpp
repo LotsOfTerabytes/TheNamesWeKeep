@@ -203,7 +203,19 @@ FTNWKRestartResult FTNWKStoryMissionRuntime::FailMission(FName Reason)
 			FString::Printf(TEXT("'%s' is not a failure condition of %s"), *Reason.ToString(), *Active.ToString()));
 		return Out;
 	}
-	const FStoryCallResult Call = Write([Reason](FStoryWorld& World) { return World.FailMission(Reason.ToString()); });
+	return Truncate(Reason.ToString());
+}
+
+FTNWKRestartResult FTNWKStoryMissionRuntime::ReturnToCheckpoint()
+{
+	return Truncate(TEXT("resumed"));
+}
+
+FTNWKRestartResult FTNWKStoryMissionRuntime::Truncate(const FString& Why)
+{
+	FTNWKRestartResult Out;
+	const FName Active = State.World().State().Active;
+	const FStoryCallResult Call = Write([&Why](FStoryWorld& World) { return World.FailMission(Why); });
 	Out.Result = TNWKStoryMissionRuntimePrivate::ToResult(Call, Active.IsNone() ? TNWKRuntimeCodes::NoMission : TNWKRuntimeCodes::NoCheckpoint);
 	Out.Mission = Call.Mission;
 	Out.RestartStage = Call.RestartStage;

@@ -77,6 +77,7 @@ public:
 	virtual FTNWKRuntimeResult CompleteMission() override;
 	/** Refuses a reason that is not one of the record's failure conditions. protected_harmed always counts (D-WS-05). */
 	virtual FTNWKRestartResult FailMission(FName Reason) override;
+	virtual FTNWKRestartResult ReturnToCheckpoint() override;
 	virtual FTNWKRuntimeResult AbandonMission() override;
 	virtual FTNWKConductResult RecordConduct(const FTNWKConductReport& Report) override;
 
@@ -95,6 +96,7 @@ public:
 	FTNWKOnStoryStateReplaced OnStateReplaced;
 
 private:
+	FTNWKRestartResult Truncate(const FString& Why);
 	FStoryCallResult Write(TFunctionRef<FStoryCallResult(FStoryWorld&)> Call);
 	FName ChoiceCode(FName Flag, const FTNWKChoiceValue& Value) const;
 
