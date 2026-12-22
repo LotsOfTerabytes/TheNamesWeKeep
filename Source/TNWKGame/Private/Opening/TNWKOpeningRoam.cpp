@@ -149,13 +149,12 @@ void ATNWKOpeningDirector::StageDay()
 {
     if (bPlayerSeated) { bPlayerSeated = false; }
     if (Player() && Player()->IsMounted()) { GetOffAtOnce(); } // The last errand may have ended in the saddle.
+    SetLead(Story->GetJournalState()->Protagonist());
     StageMercy(true, true);
-    const bool bPricesGone = Story->GetJournalState()->World().Status(TEXT("C1_02")) == EStoryMissionStatus::Complete; // They live by Riggs now.
-    static const TSet<FName> PricesAre = { FName(TEXT("nathan")), FName(TEXT("june")), FName(TEXT("archie")) };
     for (const FRound& Round : Rounds())
     {
         ATNWKGreyboxPerson* Someone = Person(Round.Who);
-        if (!Someone || (bPricesGone && PricesAre.Contains(FName(Round.Who)))) { continue; }
+        if (!Someone || !IsAround(Round.Who)) { continue; }
         Someone->SetActorHiddenInGame(false);
         const FVector Next = Round.Stops[1 % Round.Stops.Num()];
         Someone->Place(Round.Stops[0], static_cast<float>((Next - Round.Stops[0]).Rotation().Yaw));
@@ -225,6 +224,7 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
     {
         const FRound& Round = Rounds()[Index];
         if (ChatWith == Round.Who) { DayWaits[Index] = FMath::Max(DayWaits[Index], 3.0f); }
+        if (!IsAround(Round.Who)) { continue; }
         if (ATNWKGreyboxPerson* Near = Person(Round.Who); Near && !Near->IsHidden() && !Amos->GetHorse() && FVector::Dist2D(Near->GetActorLocation(), Amos->GetActorLocation()) < 260.0)
         {
             // Walked up to, people stop and see what he wants. Archie would be across the yard otherwise.
@@ -283,7 +283,7 @@ void ATNWKOpeningDirector::AddAfterMorning(FName Completed)
     }
     ChatHeldBy.Reset();
     AddSetOut(Completed);
-    AddNotice();
+    AddNotice(TEXT("P02"), Completed);
 }
 
 void ATNWKOpeningDirector::AddSetOut(FName)

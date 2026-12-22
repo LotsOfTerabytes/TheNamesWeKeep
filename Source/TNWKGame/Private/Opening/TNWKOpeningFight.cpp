@@ -198,8 +198,8 @@ void ATNWKOpeningFight::Permit()
     const FVector At = Director->PlayerLocation();
     const bool bIndoors = FMath::Abs(At.X) < 420.0 && FMath::Abs(At.Y - 1200.0) < 340.0;
     // Mission stages that let a weapon out are named here, one by one.
-    const bool bStage = Director->RunningMission == TEXT("C1_01") && Director->RunningStage == TEXT("stop_coach");
-    bGunFits = (Director->bRoaming && Director->RunningMission.IsNone() && !bIndoors) || bStage;
+    const bool bStage = Director->bGunAllowed || (Director->RunningMission == TEXT("C1_01") && Director->RunningStage == TEXT("stop_coach"));
+    bGunFits = Director->Lead == FName(TEXT("amos")) && ((Director->bRoaming && Director->RunningMission.IsNone() && !bIndoors) || bStage);
 
     const UTNWKFreeRoamDirector* Roam = Director->Roam.Get();
     const bool bBusy = Director->bPlayerSeated || Director->bCarrying || (Roam && (!Roam->GetActiveActivity().IsNone() || !Roam->GetCarrying().IsNone()));

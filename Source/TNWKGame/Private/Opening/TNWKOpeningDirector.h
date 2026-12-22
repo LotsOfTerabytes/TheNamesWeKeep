@@ -18,6 +18,8 @@ class ATNWKGreyboxFire;
 class ATNWKOpeningBlaze;
 class ATNWKOpeningFight;
 struct FTNWKChoiceValue;
+enum class ETNWKAtmosphereWeather : uint8;
+namespace TNWKGreybox { enum class EShape : uint8; }
 class ATNWKGreyboxSet;
 class ATNWKGreyboxWagon;
 class ATNWKHorse;
@@ -133,6 +135,8 @@ public:
     FName GetChatWith() const { return ChatWith; }
     int32 GetTalksHeard() const { return TalksHeard.Num(); }
     FString DebugTalkState(FName With) const;
+    static TArrayView<const FName> GetPlayableMissions() { return PlayableMissions(); }
+    bool HasDone(FName Mission) const { return IsDone(Mission); }
     const ATNWKGreyboxPerson* DebugPerson(FName Id) const { return Person(Id); }
 #endif
 
@@ -234,9 +238,9 @@ private:
     void AddSetOut(FName Completed);
     /** What follows once the day has begun: what there is to set out on, if anything. */
     void AddAfterMorning(FName Completed);
-    void AddNotice();
+    void AddNotice(FName Mission, FName Completed);
     /** P02's content notice. The answer comes once; the token is as FTNWKOnNoticeAnswered says. */
-    void ShowContentNotice(TFunction<void(bool bGo, FTNWKCoverToken Token)> Answered);
+    void ShowContentNotice(FName Mission, TFunction<void(bool bGo, FTNWKCoverToken Token)> Answered);
     void StopRoaming();
     void TickRoam(float DeltaSeconds);
     void OpenNotebook();
@@ -308,6 +312,128 @@ private:
     void BuildP01(FName Stage);
     void BuildP02(FName Stage);
     void BuildC1_01(FName Stage);
+
+    // ---- the whole story (TNWKOpeningStory.cpp): see docs/MISSION_SCRIPTING.md ----
+    /** One required mission as this build plays it. Stages, choices' options, dates and effects stay in the record. */
+    struct FStoryMission
+    {
+        FName Id;
+        void (ATNWKOpeningDirector::*Build)(FName Stage) = nullptr;
+        FText Title;
+        /** The card's second line: where and when. */
+        FText When;
+        /** Set on a chapter's first mission: "Chapter Two", and its name. */
+        FText Number;
+        FText Chapter;
+        /** Who offers it on a free day, and Amos's (or Nell's) answer that sets out. */
+        FName Giver;
+        FText Ready;
+        /** What the day says when this is the next thing to do. */
+        FText DayLine;
+        /** With no giver: a place to go and a verb there. */
+        FVector GiverAt = FVector::ZeroVector;
+        /** Each choice flag the record has, and the stage whose steps commit it. */
+        TArray<TPair<FName, FName>> Choices;
+        /** Shown and answered before it starts, when set (P02, C5_04). */
+        FText Notice;
+    };
+    static const TArray<FStoryMission>& StoryMissions();
+    static const FStoryMission* FindStoryMission(FName Id);
+    static void ChapterOneMissions(TArray<FStoryMission>& Out);
+    static void ChapterTwoMissions(TArray<FStoryMission>& Out);
+    static void ChapterThreeMissions(TArray<FStoryMission>& Out);
+    static void ChapterFourMissions(TArray<FStoryMission>& Out);
+    static void ChapterFiveMissions(TArray<FStoryMission>& Out);
+    static void ChapterSixMissions(TArray<FStoryMission>& Out);
+    static void EpilogueMissions(TArray<FStoryMission>& Out);
+    void BuildC2_01(FName Stage);
+    void BuildC2_02(FName Stage);
+    void BuildC2_03(FName Stage);
+    void BuildC2_04(FName Stage);
+    void BuildC2_05(FName Stage);
+    void BuildC3_01(FName Stage);
+    void BuildC3_02(FName Stage);
+    void BuildC3_03(FName Stage);
+    void BuildC3_04(FName Stage);
+    void BuildC3_05(FName Stage);
+    void BuildC4_01(FName Stage);
+    void BuildC4_02(FName Stage);
+    void BuildC4_03(FName Stage);
+    void BuildC4_04(FName Stage);
+    void BuildC4_05(FName Stage);
+    void BuildC5_01(FName Stage);
+    void BuildC5_02(FName Stage);
+    void BuildC5_03(FName Stage);
+    void BuildC5_04(FName Stage);
+    void BuildC5_05(FName Stage);
+    void BuildC6_01(FName Stage);
+    void BuildC6_02(FName Stage);
+    void BuildC6_03(FName Stage);
+    void BuildC6_04(FName Stage);
+    void BuildC6_05(FName Stage);
+    void BuildE01(FName Stage);
+    void BuildE02(FName Stage);
+    void BuildE03(FName Stage);
+    void BuildE04(FName Stage);
+    /** Places, things and people a chapter adds: once, as the level opens. */
+    void BuildSetsC2();
+    void BuildSetsC3();
+    void BuildSetsC4();
+    void BuildSetsC5();
+    void BuildSetsC6();
+    void BuildSetsE();
+    /** A chapter's things as the story has left them. Runs under every cover that stages Mercy: show and hide only. */
+    void DressC2();
+    void DressC3();
+    void DressC4();
+    void DressC5();
+    void DressC6();
+    void DressE();
+    /** A mission nobody has staged yet: its choices take their first option and it says so. */
+    void BuildUnstaged(FName Mission, FName Stage);
+    bool IsDone(FName Mission) const;
+    /** A recorded choice or outcome, as text: "returned", "true", or "undefined". */
+    FString FlagOf(FName Flag) const;
+    /** Whether somebody spends free days in Mercy now. */
+    bool IsAround(FName Who) const;
+    /** 1910: everybody seven years on. */
+    bool IsEpilogue() const;
+    /** Who the player is: amos or nell. */
+    void SetLead(FName Who);
+    FName Lead = TEXT("amos");
+    UPROPERTY(Transient)
+    TMap<FName, TObjectPtr<UTNWKGreyboxFigure>> LeadFigures;
+
+    // Things by name, so a chapter needs no members of its own.
+    ATNWKGreyboxSet* MakeThing(FName Id, const FVector& At, float Yaw, TNWKGreybox::EShape Shape, const FVector& Size, const FLinearColor& Colour, const TCHAR* Mesh, bool bSolid = false);
+    ATNWKGreyboxSet* Thing(FName Id);
+    void ShowThing(FName Id, bool bShow);
+    void PlaceThing(FName Id, const FVector& At, float Yaw = 0.0f);
+    /** A closed room: floor, walls, ceiling, daylight or a lamp. Inner is its inside size. Its door is in the -y wall. */
+    ATNWKGreyboxSet* MakeRoom(FName Id, const FVector& At, const FVector& Inner, const TCHAR* Mesh, bool bLamp = false);
+    /** Open ground of its own at X = 300000 (or X = -300000 for bare night ground), with a road along +Y, scrub, trees and hills. */
+    ATNWKGreyboxSet* MakeGround(FName Id, const FVector& Centre, double Length, int32 Seed, double HillsRadius = 30000.0);
+    ATNWKGreyboxWagon* MakeWagon(FName Id, const FVector& At, float Yaw);
+    ATNWKGreyboxWagon* OtherWagon(FName Id);
+    UPROPERTY(Transient)
+    TMap<FName, TObjectPtr<ATNWKGreyboxSet>> Things;
+    UPROPERTY(Transient)
+    TMap<FName, TObjectPtr<ATNWKGreyboxWagon>> Wagons;
+
+    /** SetTime with the sky's weather, and how wet or white the ground is (0 to 1). */
+    void SetSky(int32 Hour, int32 Minute, ETNWKAtmosphereWeather Sky, float Wet = 0.0f, float Snow = 0.0f);
+    /** Somebody lifted in Amos's arms, and set down. */
+    FTNWKOpeningStep LiftPerson(FName Who);
+    FTNWKOpeningStep SetPersonDown(FName Who, const FVector& At, float Yaw);
+    /** Somebody walks to a place; the step ends when they are there, or after Patience seconds. */
+    FTNWKOpeningStep WaitFor(FName Who, const FVector& At, float Speed = 150.0f, float Patience = 14.0f);
+    /** Until the player has looked at it, or walked on. */
+    FTNWKOpeningStep TurnToPerson(FName Who);
+    void ShowCredits();
+    /** This stage lets Amos draw. Off again when the stage's steps are cleared. */
+    bool bGunAllowed = false;
+    /** No autosaves while a stage is in the middle of something. Off again with its steps. */
+    bool bHoldSaves = false;
 
     // ---- the rest of Chapter One (TNWKOpeningChapterOne.cpp) ----
     /** Every mission this build plays, in the order a chapter tells them. */

@@ -58,6 +58,12 @@ void ATNWKOpeningDirector::StageMercy(bool bDoorOff, bool bTableInside)
 {
     QuietBlackCreek();
     ShowChapterThings();
+    DressC2();
+    DressC3();
+    DressC4();
+    DressC5();
+    DressC6();
+    DressE();
     // Everyone who is not in this scene waits out of sight; each builder shows who it needs.
     for (const TPair<FName, TObjectPtr<ATNWKGreyboxPerson>>& Each : People)
     {

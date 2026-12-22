@@ -28,25 +28,6 @@ using TNWKGreybox::EShape;
 
 namespace
 {
-    /** Who a mission is taken up with, and what is said about it. */
-    struct FChapterOffer
-    {
-        const TCHAR* Mission;
-        const TCHAR* Giver;
-        FText Ready;
-    };
-
-    const TArray<FChapterOffer>& ChapterOffers()
-    {
-        static const TArray<FChapterOffer> All = {
-            { TEXT("C1_01"), TEXT("bea"), LOCTEXT("ReadyPass", "I'm ready to ride to the pass.") },
-            { TEXT("C1_02"), TEXT("nathan"), LOCTEXT("ReadyMove", "Let's get you loaded.") },
-            { TEXT("C1_03"), TEXT("bea"), LOCTEXT("ReadyLawyer", "Get your receipt. We'll go and see the lawyer.") },
-            { TEXT("C1_04"), TEXT("nell"), LOCTEXT("ReadyPress", "I said I'd help you with the press.") },
-            { TEXT("C1_05"), TEXT("bea"), LOCTEXT("ReadyHarker", "Let him come.") } };
-        return All;
-    }
-
     /** Days an errand takes out of the month: two of them, and the day promised to Nell has gone by (calendar.json, promise.press_day). */
     constexpr int32 ErrandDays = 8;
 
@@ -65,6 +46,74 @@ namespace
         { TEXT("SM_PressRollers"), FVector(0, -34, 74.5), FRotator::ZeroRotator, FVector(60, 12, 12), FVector(215, -235, 7) },
         { TEXT("SM_PressInkDisc"), FVector(-41, -22, 86), FRotator::ZeroRotator, FVector(44, 44, 4), FVector(262, -262, 2) },
         { TEXT("SM_WagonSpring"), FVector(0, 16, 141.8), FRotator::ZeroRotator, FVector(90, 10, 12), FVector(0, 0, 0) } };
+}
+
+void ATNWKOpeningDirector::ChapterOneMissions(TArray<FStoryMission>& Out)
+{
+    FStoryMission& Table = Out.AddDefaulted_GetRef();
+    Table.Id = TEXT("P01");
+    Table.Build = &ATNWKOpeningDirector::BuildP01;
+    Table.Number = LOCTEXT("P01Number", "Prologue");
+    Table.Chapter = LOCTEXT("P01Chapter", "Getting a Letter Home");
+    Table.Title = LOCTEXT("P01Title", "A Table for Seven");
+    Table.When = LOCTEXT("P01Date", "Mercy, April 1903");
+
+    FStoryMission& Mail = Out.AddDefaulted_GetRef();
+    Mail.Id = TEXT("P02");
+    Mail.Build = &ATNWKOpeningDirector::BuildP02;
+    Mail.Title = LOCTEXT("P02Title", "Return Address");
+    Mail.When = LOCTEXT("P02Date", "The road to Riggs Station, April 1903");
+    Mail.Notice = LOCTEXT("P02Notice", "This mission contains a short memory of a fire in 1891, in which people are shut inside a building. It is shown at night, without flashing light, and the people inside are heard, not seen.");
+
+    FStoryMission& Wages = Out.AddDefaulted_GetRef();
+    Wages.Id = TEXT("C1_01");
+    Wages.Build = &ATNWKOpeningDirector::BuildC1_01;
+    Wages.Number = LOCTEXT("C1Number", "Chapter One");
+    Wages.Chapter = LOCTEXT("C1Title", "Buying a Tomorrow");
+    Wages.Title = LOCTEXT("C101Title", "Other Men's Wages");
+    Wages.When = LOCTEXT("C1Date", "A dry pass, May 1903");
+    Wages.Giver = TEXT("bea");
+    Wages.Ready = LOCTEXT("ReadyPass", "I'm ready to ride to the pass.");
+    Wages.DayLine = LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room");
+    Wages.Choices = { { TEXT("c1_01.wage_packets"), TEXT("allocate") } };
+
+    FStoryMission& Move = Out.AddDefaulted_GetRef();
+    Move.Id = TEXT("C1_02");
+    Move.Build = &ATNWKOpeningDirector::BuildC1_02;
+    Move.Title = LOCTEXT("C102Title", "The Price Cottage");
+    Move.When = LOCTEXT("C102Date", "Mercy, moving day, May 1903");
+    Move.Giver = TEXT("nathan");
+    Move.Ready = LOCTEXT("ReadyMove", "Let's get you loaded.");
+    Move.DayLine = LOCTEXT("DayMove", "Nathan and June are ready to go. Talk to Nathan when you can help them load");
+    Move.Choices = { { TEXT("c1_02.wagon_lent"), TEXT("load") }, { TEXT("c1_02.farewell"), TEXT("load") } };
+
+    FStoryMission& Lawyer = Out.AddDefaulted_GetRef();
+    Lawyer.Id = TEXT("C1_03");
+    Lawyer.Build = &ATNWKOpeningDirector::BuildC1_03;
+    Lawyer.Title = LOCTEXT("C103Title", "A Receipt Is Not a Deed");
+    Lawyer.When = LOCTEXT("C103Date", "The road to Blackwater, May 1903");
+    Lawyer.Giver = TEXT("bea");
+    Lawyer.Ready = LOCTEXT("ReadyLawyer", "Get your receipt. We'll go and see the lawyer.");
+    Lawyer.DayLine = LOCTEXT("DayLawyer", "Bea still has that receipt. Talk to her when you are ready to see the lawyer");
+    Lawyer.Choices = { { TEXT("c1_03.dane_answer"), TEXT("dane") } };
+
+    FStoryMission& Press = Out.AddDefaulted_GetRef();
+    Press.Id = TEXT("C1_04");
+    Press.Build = &ATNWKOpeningDirector::BuildC1_04;
+    Press.Title = LOCTEXT("C104Title", "The Work We Promised");
+    Press.When = LOCTEXT("C104Date", "The reading room, May 1903");
+    Press.Giver = TEXT("nell");
+    Press.Ready = LOCTEXT("ReadyPress", "I said I'd help you with the press.");
+    Press.DayLine = LOCTEXT("DayLate", "Nell started on the press without you. Go and help her");
+
+    FStoryMission& Harker = Out.AddDefaulted_GetRef();
+    Harker.Id = TEXT("C1_05");
+    Harker.Build = &ATNWKOpeningDirector::BuildC1_05;
+    Harker.Title = LOCTEXT("C105Title", "A Polite Eviction");
+    Harker.When = LOCTEXT("C105Date", "Mercy at noon, June 1903");
+    Harker.Giver = TEXT("bea");
+    Harker.Ready = LOCTEXT("ReadyHarker", "Let him come.");
+    Harker.DayLine = LOCTEXT("DayHarker", "Harker is on his way to Mercy. Tell Bea when you are ready for him");
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -247,86 +296,7 @@ void ATNWKOpeningDirector::Commit(FName Flag, const FTNWKChoiceValue& Value)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The days: what is open, and who to talk to about it
-
-TArray<FName> ATNWKOpeningDirector::OpenMissions() const
-{
-    const FStoryWorld& World = Story->GetJournalState()->World();
-    TArray<FName> Out;
-    for (const FName Mission : PlayableMissions())
-    {
-        const FStoryMissionDef* Record = World.Content().FindMission(Mission);
-        if (!Record || World.Status(Mission) == EStoryMissionStatus::Complete) { continue; }
-        bool bReady = true;
-        for (const FName Before : Record->Prerequisites) { bReady &= World.Status(Before) == EStoryMissionStatus::Complete; }
-        if (bReady) { Out.Add(Mission); }
-    }
-    return Out;
-}
-
-/** One arrow over each person with something to do; talking to them offers it, or a chat. */
-void ATNWKOpeningDirector::AddOffers(FName Completed)
-{
-    const TArray<FName> Open = OpenMissions();
-    ChatHeldBy.Reset();
-    if (Open.IsEmpty())
-    {
-        Add(Until(LOCTEXT("DayLast", "Nothing has to be done today. The valley is open."), [](float) { return false; }));
-        return;
-    }
-    TArray<FTNWKOpeningTarget> Targets;
-    TArray<FName> Which;
-    for (const FName Mission : Open)
-    {
-        const FChapterOffer* Offer = ChapterOffers().FindByPredicate([Mission](const FChapterOffer& Each) { return Mission == Each.Mission; });
-        if (!Offer) { continue; }
-        FTNWKOpeningTarget& Target = Targets.AddDefaulted_GetRef();
-        Target.On = Person(Offer->Giver);
-        Target.Location = FVector(0, 0, 100);
-        Target.Verb = ChatVerb(Offer->Giver);
-        Target.Range = 220.0f;
-        Target.ArrowAbove = 125.0;
-        Which.Add(Mission);
-        ChatHeldBy.Add(Offer->Giver);
-    }
-    const bool bPress = Open.Contains(FName(TEXT("C1_04")));
-    const FText Line = Open.Contains(FName(TEXT("C1_01"))) ? LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room")
-        : Open.Contains(FName(TEXT("C1_05"))) ? LOCTEXT("DayHarker", "Harker is on his way to Mercy. Tell Bea when you are ready for him")
-        : Open.Num() == 3 ? LOCTEXT("DayThree", "Three things want doing, in any order. Nathan is moving out, Bea has a receipt to show a lawyer, and you promised Nell a day for her press")
-        : bPress && Open.Num() == 1 ? LOCTEXT("DayLate", "Nell started on the press without you. Go and help her")
-        : bPress ? LOCTEXT("DayPromise", "The Saturday you promised Nell has come round. Her press is waiting, and so is the other errand")
-        : Open[0] == FName(TEXT("C1_02")) ? LOCTEXT("DayMove", "Nathan and June are ready to go. Talk to Nathan when you can help them load") : LOCTEXT("DayLawyer", "Bea still has that receipt. Talk to her when you are ready to see the lawyer");
-    Add(UseOneOf(Line, Targets, [this, Completed, Which](int32 Option)
-    {
-        const FName Mission = Which[Option];
-        const FChapterOffer& Offer = *ChapterOffers().FindByPredicate([Mission](const FChapterOffer& Each) { return Mission == Each.Mission; });
-        const auto SetOut = [this, Mission]() { RequestMission(Mission); };
-        if (AutoOption != INDEX_NONE)
-        {
-            Add(Do(SetOut)); // An automated run has nothing else to say to anyone.
-            return;
-        }
-        const FName Giver(Offer.Giver);
-        if (ATNWKGreyboxPerson* Someone = Person(Giver))
-        {
-            Someone->StandStill();
-            Someone->LookAt(Player());
-        }
-        Add(Choose({ Offer.Ready, LOCTEXT("JustChat", "Not yet. Just passing the time.") }, [this, Completed, SetOut, Giver](int32 Answer)
-        {
-            if (Answer == 0)
-            {
-                Add(Do(SetOut));
-                return;
-            }
-            FTNWKOpeningStep Chat;
-            Chat.Begin = [this, Giver]() { StartChat(Giver); };
-            Chat.Tick = [this, Giver](float) { return ChatWith != Giver; };
-            Add(MoveTemp(Chat));
-            AddOffers(Completed);
-        }));
-    }));
-}
+// The days between errands
 
 /** An errand done: the days it took go by, and it is morning in Mercy again. */
 void ATNWKOpeningDirector::PassErrandDays()

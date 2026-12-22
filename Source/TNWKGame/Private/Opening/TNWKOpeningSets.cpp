@@ -543,3 +543,19 @@ void ATNWKOpeningDirector::BuildSets()
     Coach = World->SpawnActor<ATNWKGreyboxWagon>(FPlaces::Pass + FVector(0, FPlaces::CoachStartY, 0), FRotator(0, -90, 0));
     Coach->Build(true);
 }
+
+ATNWKGreyboxSet* ATNWKOpeningDirector::MakeGround(FName Id, const FVector& Centre, double Length, int32 Seed, double HillsRadius)
+{
+    using namespace TNWKGreybox;
+    ATNWKGreyboxSet* Set = NewSet(Centre);
+    Set->SetFixed();
+    UMaterialInterface* const Painted = TNWKArt::RoadsideGround(FMath::Abs(Centre.X - FPlaces::Road.X) < 9000.0 ? FPlaces::Road.X : 1.0e7);
+    // A near floor to stand on, and a far one just under it, out to the hills.
+    UStaticMeshComponent* const Near = Set->Add(EShape::Cube, FVector(0, Length * 0.5, -50), FVector(16000, Length + 14000.0, 100), Earth, FRotator::ZeroRotator, true);
+    UStaticMeshComponent* const Far = Set->Add(EShape::Cube, FVector(0, Length * 0.5, -62), FVector(HillsRadius * 3.4, HillsRadius * 3.4 + Length, 100), Earth);
+    if (Painted) { Near->SetMaterial(0, Painted); Far->SetMaterial(0, Painted); }
+    if (Length > 0.0) { DressRoadside(*Set, Length, Seed); }
+    AddHills(*Set, FVector2D(0, Length * 0.5), HillsRadius, Seed + 1);
+    Things.Add(Id, Set);
+    return Set;
+}

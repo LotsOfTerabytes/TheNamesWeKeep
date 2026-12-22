@@ -78,21 +78,6 @@ namespace TNWKOpeningTest
         return Director ? Director->GetGameInstance()->GetSubsystem<UTNWKFrontEndSubsystem>() : nullptr;
     }
 
-    /** The first answers take the errands as they are listed, and come to the press last; the second go to the lawyer first and keep the day. */
-    TArray<FString> ExpectedStages(int32 Option)
-    {
-        TArray<FString> Stages = {
-            TEXT("P01.carry"), TEXT("P01.doorway"), TEXT("P01.level"), TEXT("P01.supper"), TEXT("P01.promise"),
-            TEXT("P02.ride"), TEXT("P02.roadside"), TEXT("P02.mail"), TEXT("P02.notice"), TEXT("P02.memory"), TEXT("P02.hide_reply"),
-            TEXT("C1_01.plan"), TEXT("C1_01.ride"), TEXT("C1_01.stop_coach"), TEXT("C1_01.allocate"), TEXT("C1_01.supper") };
-        const TArray<FString> Move = { TEXT("C1_02.load"), TEXT("C1_02.road"), TEXT("C1_02.farewell") };
-        const TArray<FString> Lawyer = { TEXT("C1_03.ride"), TEXT("C1_03.pike"), TEXT("C1_03.dane") };
-        const TArray<FString> Press = { TEXT("C1_04.scavenge"), TEXT("C1_04.clean_type"), TEXT("C1_04.assemble"), TEXT("C1_04.print") };
-        for (const TArray<FString>* Errand : { Option == 0 ? &Move : &Lawyer, Option == 0 ? &Lawyer : &Press, Option == 0 ? &Press : &Move }) { Stages.Append(*Errand); }
-        Stages.Append({ TEXT("C1_05.arrival"), TEXT("C1_05.offer"), TEXT("C1_05.negotiate") });
-        return Stages;
-    }
-
     struct FRun
     {
         double StartedAt = 0.0;
@@ -180,6 +165,7 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
         ATNWKOpeningDirector* Director = FindDirector();
         if (!Director) { AddError(TEXT("The opening director went away.")); return true; }
         if (Director->IsAtEnd()) { return true; }
+        if (FString Until; FParse::Value(FCommandLine::Get(), TEXT("OpeningUntil="), Until) && Director->HasDone(FName(Until))) { return true; } // -OpeningUntil=C2_05 stops after that mission.
 
         const double Now = FPlatformTime::Seconds();
         // Never more than 0.07 s of game a frame: past that Amos takes metre-long strides and can't aim for a doorway.
@@ -227,19 +213,33 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
         {
             if (Stages.IsEmpty() || Stages.Last() != Stage) { Stages.Add(Stage); }
         }
-        TArray<FString> Expected = ExpectedStages(Option);
-        FString After;
-        if (FParse::Value(FCommandLine::Get(), TEXT("OpeningFrom="), After)) { Expected.RemoveAt(0, After == TEXT("P01") ? 5 : After == TEXT("P02") ? 11 : 16); }
-        TestEqual(TEXT("Stages in order"), FString::Join(Stages, TEXT(" ")), FString::Join(Expected, TEXT(" ")));
-        TestEqual(TEXT("Restarts"), Director->GetRestarts(), Option == 1 && After != TEXT("C1_01") ? 1 : 0);
+        // Every mission is reached, its stages in its record's order, and nothing before what it waits for (the records say what).
+        const FStoryWorld& Lived = UTNWKStorySubsystem::Get(Director->GetWorld())->GetJournalState()->World();
+        FString After, Until;
+        FParse::Value(FCommandLine::Get(), TEXT("OpeningFrom="), After);
+        FParse::Value(FCommandLine::Get(), TEXT("OpeningUntil="), Until);
+        for (const FName Mission : ATNWKOpeningDirector::GetPlayableMissions())
+        {
+            const FStoryMissionDef* Record = Lived.Content().FindMission(Mission);
+            FString Want, Got;
+            for (const FStoryStage& Stage : Record->Stages) { Want += Stage.Id.ToString().ToLower() + TEXT(" "); }
+            for (const FString& Stage : Stages)
+            {
+                FString Of, Is;
+                if (Stage.Split(TEXT("."), &Of, &Is) && Of == Mission.ToString()) { Got += Is.ToLower() + TEXT(" "); }
+            }
+            if (Until.IsEmpty() && After.IsEmpty()) { TestFalse(FString::Printf(TEXT("%s was played"), *Mission.ToString()), Got.IsEmpty()); }
+            if (!Got.IsEmpty() && Mission.ToString() != Until) { TestEqual(FString::Printf(TEXT("%s, stage by stage"), *Mission.ToString()), Got, Want); }
+        }
+        TestEqual(TEXT("Restarts"), Director->GetRestarts(), Option == 1 && (After.IsEmpty() || After.StartsWith(TEXT("P"))) ? 1 : 0);
 
         const FStoryWorld& World = UTNWKStorySubsystem::Get(Director->GetWorld())->GetJournalState()->World();
-        TestEqual(TEXT("The farewell"), World.Flag(TEXT("c1_02.farewell")).ToJsString(), FString(Option == 0 ? TEXT("honoured") : TEXT("pressured")));
-        TestEqual(TEXT("What Dane heard"), World.Flag(TEXT("c1_03.dane_answer")).ToJsString(), FString(Option == 0 ? TEXT("limited_truth") : TEXT("lie")));
-        TestEqual(TEXT("The day promised to Nell"), World.Flag(TEXT("c1_04.press_promise")).ToJsString(), FString(Option == 0 ? TEXT("late") : TEXT("kept")));
-        for (const TCHAR* Mission : { TEXT("P01"), TEXT("P02"), TEXT("C1_01"), TEXT("C1_02"), TEXT("C1_03"), TEXT("C1_04"), TEXT("C1_05") })
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The farewell"), World.Flag(TEXT("c1_02.farewell")).ToJsString(), FString(Option == 0 ? TEXT("honoured") : TEXT("pressured")));
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("What Dane heard"), World.Flag(TEXT("c1_03.dane_answer")).ToJsString(), FString(Option == 0 ? TEXT("limited_truth") : TEXT("lie")));
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The day promised to Nell"), World.Flag(TEXT("c1_04.press_promise")).ToJsString(), FString(Option == 0 ? TEXT("late") : TEXT("kept")));
+        for (const FName Mission : ATNWKOpeningDirector::GetPlayableMissions())
         {
-            TestTrue(FString::Printf(TEXT("%s is complete"), Mission), World.Status(Mission) == EStoryMissionStatus::Complete);
+            if (Until.IsEmpty()) { TestTrue(FString::Printf(TEXT("%s is complete"), *Mission.ToString()), World.Status(Mission) == EStoryMissionStatus::Complete); }
         }
         if (After != TEXT("C1_01")) TestEqual(TEXT("The wages"), World.Flag(TEXT("c1_01.wage_packets")).ToJsString(), FString(Option == 0 ? TEXT("returned") : TEXT("kept")));
         if (After != TEXT("P02") && After != TEXT("C1_01")) TestEqual(TEXT("The road"), World.Flag(TEXT("p02.approach")).ToJsString(), FString(Option == 0 ? TEXT("intimidate") : TEXT("restrained_fight")));

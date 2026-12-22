@@ -265,6 +265,7 @@ const TCHAR* ATNWKOpeningDirector::WhyNotSave() const
     if (Subtitles->IsChoiceOpen()) { return TEXT("a choice"); }
     if (IsTalking(LatestTalk)) { return TEXT("a conversation"); }
     if (bScuffling) { return TEXT("a fight"); }
+    if (bHoldSaves) { return TEXT("the middle of something"); }
     // The boundary itself, before the stage's first step has run, is a good moment: that is the checkpoint.
     const bool bUnderWay = StepIndex > 0 || bStepBegun;
     if (RunningMission == TEXT("C1_01") && RunningStage == TEXT("stop_coach") && bUnderWay) { return TEXT("the coach stop"); }
@@ -395,11 +396,11 @@ void ATNWKOpeningDirector::GoOn()
     }
     if (!Active.IsNone())
     {
-        const FName Warned(TEXT("P02"));
-        if (Active == Warned && !NoticesGiven.Contains(Warned))
+        const FStoryMission* Told = FindStoryMission(Active);
+        if (Told && !Told->Notice.IsEmpty() && !NoticesGiven.Contains(Active))
         {
             // The memory of 1891 is still ahead, and nothing says this player was told.
-            ShowContentNotice([this, Active](bool bGo, FTNWKCoverToken Token)
+            ShowContentNotice(Active, [this, Active](bool bGo, FTNWKCoverToken Token)
             {
                 if (bGo) { GoOnWithMission(Active); }
                 else { OpenTitle(); }
