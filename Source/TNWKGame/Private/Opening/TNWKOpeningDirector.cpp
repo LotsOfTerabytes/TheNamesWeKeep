@@ -906,7 +906,7 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
     {
         // Behind the title's cover, which is still up.
         StageMercy(true, true);
-        SetTime(Completed == MissionP01 ? 20 : 22, 30);
+        SetTime(Completed == MissionP01 ? 21 : 22, 30);
         SeatSupper(false);
         SeatFireside(Completed);
         PlacePlayer(FVector(-20, 720, 0), -70.0f);
@@ -923,7 +923,7 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         Add(Cover(Card, [this, Completed, bFirst]()
         {
             StageMercy(true, true);
-            SetTime(bFirst ? 20 : 22, 30);
+            SetTime(bFirst ? 21 : 22, 30);
             SeatSupper(false);
             SeatFireside(Completed);
             PlacePlayer(FVector(-20, 720, 0), -52.0f);

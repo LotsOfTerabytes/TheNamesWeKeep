@@ -339,7 +339,7 @@ The free days are staged in `TNWKOpeningRoam.cpp`; `TNWKOpeningWorld.cpp` connec
 What it is not:
 
 - **Not US-GPL-18.** Its dependencies (paired carry, wagons, combat, the allocation close camera, the press) aren't built, so the opening uses simple stand-ins for them.
-- **Not played by a person yet**, with a controller or without. Menus, pause, Continue and the notice are tested with real key events; the choice panel only by the automated player.
+- **Not played with a controller yet.** The owner has played parts with keyboard and mouse, before the controls were reworked. Menus, pause, Continue and the notice are tested with real key events; the choice panel only by the automated player.
 
 **For the writers to approve** (text the bible or draft doesn't state): the free-day objectives, activities and one-line remarks, the notebook's notes on people, the species list, the wage envelopes' names and amounts, the caption "[Harness bells, a long way up the pass]", the wording of the content notice, the menus, objectives and end screen, and the two fireside scenes (32 lines, marked in the draft). The draft gives three ways past the road men and the record two; the build follows the record.
 

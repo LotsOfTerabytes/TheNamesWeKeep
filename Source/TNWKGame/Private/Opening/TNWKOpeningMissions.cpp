@@ -468,7 +468,7 @@ void ATNWKOpeningDirector::BuildP01(FName Stage)
         Add(Cover(Card, [this]()
         {
             StageMercy(true, true);
-            SetTime(19, 45); // Under lamps, with the sky gone dark over the slatted roof.
+            SetTime(20, 15); // Under lamps, the afterglow gone from over the slatted roof.
             SeatSupper(false);
             PlacePlayer(FPlaces::StoveAt + FVector(-190, 40, 0), -10.0f);
         }));
@@ -853,7 +853,7 @@ void ATNWKOpeningDirector::BuildC1_01(FName Stage)
         Add(Cover(Card, [this]()
         {
             StageMercy(true, true);
-            SetTime(19, 45); // Later than April's: the May sun is still high at half past six.
+            SetTime(20, 40); // Later than April's: the May sun is still high at half past six.
             SeatSupper(true);
         }));
         if (bReturned)
