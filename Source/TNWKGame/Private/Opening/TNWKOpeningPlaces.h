@@ -24,6 +24,8 @@ struct FTNWKOpeningPlaces
     static inline const FVector Road = FVector(300000, 0, 0);
     static constexpr double LogY = 17000.0;
     static constexpr double StationY = 31000.0;
+    /** The flour at Riggs, from the station: clear of the post counter, on the wagon's side. */
+    inline static const FVector FlourAt{540.0, 700.0, 20.0};
 
     // Black Creek, 1891: a bunkhouse end wall and its east door.
     static inline const FVector Bunkhouse = FVector(-300000, 0, 0);

@@ -544,7 +544,7 @@ void ATNWKOpeningDirector::BuildP02(FName Stage)
         Clerk->Place(Station + FVector(950, 890, 20), -90.0f);
         Sack->SetActorHiddenInGame(false);
         Sack->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform); // Loaded on the wagon last time, if there was one.
-        Sack->SetActorLocation(Station + FVector(650, 720, 20));
+        Sack->SetActorLocation(Station + FPlaces::FlourAt);
     }
 
     if (Stage == TEXT("ride"))
@@ -594,26 +594,54 @@ void ATNWKOpeningDirector::BuildP02(FName Stage)
         Add(Do([WagonTo, Station]() { WagonTo(Station.Y + 250.0); }));
         Add(RideTo(FText(), Station + FVector(300, 200, 0), 430.0f, {}));
         Add(GetDown(LOCTEXT("GetDownRiggs", "Get down at the station")));
-        Add(Use(LOCTEXT("Mail", "Collect the mail at the post counter"), Station + FVector(950, 800, 130), LOCTEXT("Ask", "Ask for Mercy's mail")));
-        Add(Say({ TEXT("p02_clerk_0010") }));
-        Add(Do([this]() { Caption(LOCTEXT("Envelope", "\"A. Rook, late of Security, Black Creek Division\""), 4.0f); }));
-        Add(Use(LOCTEXT("ThirdLetter", "The third letter has your name on it"), Station + FVector(950, 800, 130), LOCTEXT("FoldLetter", "Fold it into your coat lining"), 1.0f));
-        Add(Use(LOCTEXT("Supplies", "Load the flour on Rosa's wagon"), Station + FVector(650, 720, 50), LOCTEXT("PickUp", "Pick up the flour")));
-        Add(Do([this]()
+        // The mail and the flour, in whichever order the player comes to them. Rosa asks about the letter once both are done.
+        const FText Supplies = LOCTEXT("Supplies", "Load the flour on Rosa's wagon");
+        FTNWKOpeningTarget Ask;
+        Ask.Location = Station + FVector(950, 800, 130);
+        Ask.Verb = LOCTEXT("Ask", "Ask for Mercy's mail");
+        FTNWKOpeningTarget PickUp;
+        PickUp.Location = Station + FPlaces::FlourAt + FVector(0, 0, 30);
+        PickUp.Verb = LOCTEXT("PickUp", "Pick up the flour");
+        PickUp.Range = 180.0f;
+        const auto ReadMail = [this, Ask]()
         {
-            Sack->AttachToComponent(Player()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-            Sack->SetActorRelativeLocation(FVector(42, 0, 2));
-            bCarrying = true;
-        }));
-        // Into the clear end of the bed. The arrow stands over that spot, and stays there if the wagon is still rolling up.
-        Add(UseOn(FText(), Wagon, FVector(-90, -10, 100), LOCTEXT("LoadIt", "Load it"), 270.0f, 85.0));
-        Add(Do([this]()
+            Add(Say({ TEXT("p02_clerk_0010") }));
+            Add(Do([this]() { Caption(LOCTEXT("Envelope", "\"A. Rook, late of Security, Black Creek Division\""), 4.0f); }));
+            Add(Use(LOCTEXT("ThirdLetter", "The third letter has your name on it"), Ask.Location, LOCTEXT("FoldLetter", "Fold it into your coat lining"), 1.0f));
+        };
+        const auto LoadFlour = [this, Supplies]()
         {
-            bCarrying = false;
-            Sack->AttachToComponent(Wagon->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-            Sack->SetActorRelativeLocation(FVector(-90, -25, 84));
+            Add(Do([this]()
+            {
+                Sack->AttachToComponent(Player()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+                Sack->SetActorRelativeLocation(FVector(42, 0, 2));
+                bCarrying = true;
+            }));
+            // Into the clear end of the bed. The arrow stands over that spot, and stays there if the wagon is still rolling up.
+            Add(UseOn(Supplies, Wagon, FVector(-90, -10, 100), LOCTEXT("LoadIt", "Load it"), 270.0f, 85.0));
+            Add(Do([this]()
+            {
+                bCarrying = false;
+                Sack->AttachToComponent(Wagon->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
+                Sack->SetActorRelativeLocation(FVector(-90, -25, 84));
+            }));
+        };
+        Add(UseOneOf(LOCTEXT("MailAndFlour", "Collect the mail, and load the flour on Rosa's wagon"), { Ask, PickUp }, [this, Supplies, Ask, PickUp, ReadMail, LoadFlour](int32 Option)
+        {
+            if (Option == 0)
+            {
+                ReadMail();
+                Add(Use(Supplies, PickUp.Location, PickUp.Verb, 0.0f, PickUp.Range));
+                LoadFlour();
+            }
+            else
+            {
+                LoadFlour();
+                Add(Use(LOCTEXT("Mail", "Collect the mail at the post counter"), Ask.Location, Ask.Verb));
+                ReadMail();
+            }
+            Add(Say({ TEXT("p02_rosa_0050"), TEXT("p02_amos_0070"), TEXT("p02_rosa_0060"), TEXT("p02_amos_0080") }));
         }));
-        Add(Say({ TEXT("p02_rosa_0050"), TEXT("p02_amos_0070"), TEXT("p02_rosa_0060"), TEXT("p02_amos_0080") }));
     }
     else if (Stage == TEXT("notice"))
     {

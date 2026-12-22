@@ -424,7 +424,7 @@ void ATNWKOpeningDirector::BuildSets()
     Log = NewSet(FPlaces::Road + FVector(0, FPlaces::LogY, 0));
     Log->Add(EShape::Cylinder, FVector(0, 0, 27), FVector(54, 54, 640), DarkWood, FRotator(90, 0, 0), true);
     Log->Cover(0, TEXT("SM_FallenLog"));
-    Sack = NewSet(FPlaces::Road + FVector(650, Y + 720, 20));
+    Sack = NewSet(FPlaces::Road + FVector(0, Y, 0) + FPlaces::FlourAt);
     Sack->Add(EShape::Sphere, FVector(0, 0, 22), FVector(48, 70, 46), Cloth);
     Sack->Cover(0, TEXT("SM_FlourSack"));
 
