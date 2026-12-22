@@ -30,7 +30,10 @@ namespace TNWKPlayerOptions
     /** A hold authored at Seconds, at the player's pace. Longer work than 2 s keeps its length unless the player shortens it. */
     float HoldTime(float Seconds, const FTNWKPlayerSettings& Settings);
 
-    /** What the player chose on the first settings page, as the new screen holds it: every speed and volume exactly as it was. */
+    /**
+     * What the player chose on the first settings page, as the new screen holds it: every speed and volume exactly as it was.
+     * Smoother motion is the exception: it is on now, and the old page's "off" was its default, not a choice.
+     */
     FTNWKPlayerSettings CarryOver(const UTNWKOpeningSettings& Old, const FTNWKCameraComfort& Camera, const FTNWKPlayerSettings& Base);
 }
 

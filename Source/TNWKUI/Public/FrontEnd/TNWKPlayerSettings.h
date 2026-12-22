@@ -57,7 +57,8 @@ struct TNWKUI_API FTNWKPlayerSettings
 
     // Picture.
     UPROPERTY() ETNWKPictureDetail Detail = ETNWKPictureDetail::Laptop;
-    UPROPERTY() bool bSmootherMotion = false;
+    /** On: temporal AA upsampling. Off: the engine's sharper, slower upscaler (TSR). On by default: the owner's decision, 22 December 2026. */
+    UPROPERTY() bool bSmootherMotion = true;
     /** 1 to 7; 4 is the picture as graded. */
     UPROPERTY() int32 Brightness = 4;
     UPROPERTY() bool bMotionBlur = true;

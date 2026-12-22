@@ -39,10 +39,7 @@ public:
     UPROPERTY(Config)
     int32 Music = 5;
 
-    /**
-     * Off keeps the decided upscaler (XeSS, or TSR where it is missing). On uses temporal AA upsampling: a softer
-     * picture that costs this laptop about a third as much, so the view follows the hand sooner and more evenly.
-     */
+    /** Not carried over: off was only where this page started, so it says nothing about what the player wants. */
     UPROPERTY(Config)
     bool bSmootherMotion = false;
 

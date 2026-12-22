@@ -2,7 +2,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Opening/TNWKOpeningSettings.h"
 #include "Player/TNWKDefaultPlayerInputSource.h"
 #include "TNWKInputActionRegistry.h"
@@ -60,7 +64,7 @@ bool FTNWKCarryOverTest::RunTest(const FString& Parameters)
     Old->Sound = 6;
     Old->Voices = 8;
     Old->Music = 5;
-    Old->bSmootherMotion = false;
+    Old->bSmootherMotion = false; // What everyone had who never touched it.
     const FTNWKPlayerSettings Fresh;
     const FTNWKPlayerSettings Same = TNWKPlayerOptions::CarryOver(*Old, FTNWKCameraComfort(), Fresh);
     for (const TCHAR* Id : TNWKPlayerOptions::RowsInUse())
@@ -73,7 +77,6 @@ bool FTNWKCarryOverTest::RunTest(const FString& Parameters)
     Old->Sound = 3;
     Old->Voices = 0;
     Old->Music = 10;
-    Old->bSmootherMotion = true;
     FTNWKCameraComfort Camera;
     Camera.HorizontalFOV = 95.0f;
     Camera.Distance = ETNWKCameraDistance::Far;
@@ -83,7 +86,9 @@ bool FTNWKCarryOverTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Sound"), TNWKPlayerOptions::WorldVolume(Now), OldLoudness(3), 0.0001f);
     TestEqual(TEXT("Voices off"), TNWKPlayerOptions::VoiceVolume(Now), 0.0f);
     TestEqual(TEXT("Music"), TNWKPlayerOptions::MusicVolume(Now), OldLoudness(10), 0.0001f);
-    TestTrue(TEXT("Picture"), Now.bSmootherMotion);
+    TestTrue(TEXT("The old page's off was only its default: smoother now"), Now.bSmootherMotion);
+    Old->bSmootherMotion = true;
+    TestTrue(TEXT("And on stays on"), TNWKPlayerOptions::CarryOver(*Old, Camera, Fresh).bSmootherMotion);
     const FTNWKCameraComfort Back = TNWKPlayerOptions::MakeComfort(Now, FTNWKCameraComfort());
     TestTrue(TEXT("The camera's options"), Back == Camera);
     const FTNWKInputTuning Tuning = TNWKPlayerOptions::MakeTuning(Now, FTNWKInputTuning());
@@ -96,6 +101,37 @@ bool FTNWKCarryOverTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Half the hold time is half the wait"), TNWKPlayerOptions::HoldTime(3.0f, Holds), 1.5f, 0.0001f);
     Holds.SoundAll = 0.0f;
     TestTrue(TEXT("Everything off is silence"), TNWKPlayerOptions::WorldVolume(Holds) == 0.0f && TNWKPlayerOptions::MusicVolume(Holds) == 0.0f && TNWKPlayerOptions::VoiceVolume(Holds) == 0.0f);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKPictureDefaultTest, "TNWK.Game.PlayerOptions.Picture", TNWKPlayerOptionsTest::Flags)
+
+/** Smoother motion is on for a new player and after a reset, and a player's off is written to the file and read back. */
+bool FTNWKPictureDefaultTest::RunTest(const FString& Parameters)
+{
+    TestTrue(TEXT("On for a new player"), FTNWKPlayerSettings().bSmootherMotion);
+    FTNWKPlayerSettings Off;
+    Off.bSmootherMotion = false;
+    Off.Sanitise();
+    TestFalse(TEXT("Tidying leaves off alone"), Off.bSmootherMotion);
+
+    const FString File = FPaths::ConvertRelativePathToFull(FPaths::AutomationTransientDir() / TEXT("PictureDefault.ini"));
+    IFileManager::Get().Delete(*File, false, true, true);
+    const TStrongObjectPtr<UTNWKPlayerSettingsStore> Saved(NewObject<UTNWKPlayerSettingsStore>(GetTransientPackage()));
+    Saved->Values = Off;
+    Saved->SaveConfig(CPF_Config, *File);
+    GConfig->Flush(true, File);
+    FString Text;
+    TestTrue(TEXT("Off is in the file, in so many words"), FFileHelper::LoadFileToString(Text, *File) && Text.Contains(TEXT("bSmootherMotion=False")));
+    const TStrongObjectPtr<UTNWKPlayerSettingsStore> Loaded(NewObject<UTNWKPlayerSettingsStore>(GetTransientPackage()));
+    Loaded->Values = FTNWKPlayerSettings();
+    Loaded->LoadConfig(UTNWKPlayerSettingsStore::StaticClass(), *File);
+    TestFalse(TEXT("And off when it is read again"), Loaded->Values.bSmootherMotion);
+    GConfig->Flush(true, File);
+    IFileManager::Get().Delete(*File, false, true, true);
+
+    FTNWKSettingsPage::All()[static_cast<int32>(ETNWKSettingsPage::Picture)].Reset(Off);
+    TestTrue(TEXT("Putting the page back turns it on"), Off.bSmootherMotion);
     return true;
 }
 

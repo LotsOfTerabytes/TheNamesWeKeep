@@ -243,6 +243,10 @@ void ATNWKOpeningDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
         Screens->OnSettingsChanged.RemoveAll(this);
         Screens->Dismiss();
     }
+    if (IConsoleVariable* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")); Method && bMotionChanged)
+    {
+        Method->SetWithCurrentPriority(4); // The benchmark and gate maps measure the engine's own.
+    }
     if (UTNWKMissionDirector* Director = Missions.Get())
     {
         Director->OnMissionEvent.RemoveAll(this);
@@ -631,7 +635,7 @@ void ATNWKOpeningDirector::ApplySettings(const FTNWKPlayerSettings& Settings)
 {
     if (IConsoleVariable* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
     {
-        // 2 is temporal AA upsampling, 4 is TSR. Only touched once the player has asked for a change.
+        // 2 is temporal AA upsampling, the default here; 4 is TSR, the engine's own, so a player who keeps it off needs nothing set.
         if (Settings.bSmootherMotion || bMotionChanged) { Method->SetWithCurrentPriority(Settings.bSmootherMotion ? 2 : 4); }
         bMotionChanged = Settings.bSmootherMotion;
     }

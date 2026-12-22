@@ -110,7 +110,7 @@ namespace TNWKSettingsPrivate
             TArray<FTNWKSettingRow>& Rows = Page(ETNWKSettingsPage::Picture, LOCTEXT("Picture", "Picture"));
             Rows.Add(Choice(TEXT("detail"), LOCTEXT("Detail", "Detail"), LOCTEXT("DetailHelp", "Presets change detail, never the look."), &S::Detail,
                 { LOCTEXT("Lowest", "Lowest"), LOCTEXT("Laptop", "Laptop"), LOCTEXT("High", "High") }));
-            Rows.Add(Switch(TEXT("smoother_motion"), LOCTEXT("SmootherMotion", "Smoother motion"), LOCTEXT("SmootherMotionHelp", "A softer picture that follows your hand sooner."), &S::bSmootherMotion));
+            Rows.Add(Switch(TEXT("smoother_motion"), LOCTEXT("SmootherMotion", "Smoother motion"), LOCTEXT("SmootherMotionHelp", "On: a softer picture that follows your hand sooner. Off: a sharper one that is harder on the computer."), &S::bSmootherMotion));
             FTNWKSettingRow Brightness = Named(TEXT("brightness"), LOCTEXT("Brightness", "Brightness"), LOCTEXT("BrightnessHelp", "4 is the picture as it was made."), ETNWKSettingKind::Slider);
             Brightness.Min = 1.0f;
             Brightness.Max = 7.0f;

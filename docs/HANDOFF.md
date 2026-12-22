@@ -349,12 +349,12 @@ Last run, on the night of 22 December, in package 13: `WagesReturned`, `WagesKep
 
 Frame time on the reference laptop, 1080p from 720p, mains power, runs of about a minute (median / p95, limit 33.3 ms):
 
-| Place | Picture: sharper (TSR, the default) | Picture: smoother (TAA) |
+| Place | Picture: sharper (TSR) | Picture: smoother (TAA, the default) |
 |---|---|---|
 | Across the valley | 29.6 / 34.0 ms | 16.6 / 18.8 ms (package 12) |
 | Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 18.5 / 24.8 ms |
 
-TSR alone takes about 17 ms of GPU time. The player can switch in Settings. The default is the owner's decision.
+TSR alone takes about 17 ms of GPU time. The owner chose smoother as the default on 22 December 2026; players coming from the first settings page get it too. Anyone can switch in Settings, and a player who turns it off keeps it off. These figures are from packages 12 and 13, before the default changed.
 
 **Temporary voices.** `tools/voice-direction.json` describes each character's voice; no real person's voice is copied. The steps, all on this computer: `tools/perform-voices.py voices`, then `lines`, then `node tools/finish-voices.js`, then `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKImportVoices`. A person's recording saved as `Saved/Voices/recorded/<line id>.wav` (16-bit mono) replaces the made one. `tools/generate-voices.js` is the first, plainer version (Kokoro). None of these voices may ship.
 

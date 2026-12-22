@@ -94,7 +94,7 @@ namespace TNWKPlayerOptions
         Out.SoundWorld = static_cast<float>(Old.Sound) / 10.0f;
         Out.SoundVoices = static_cast<float>(Old.Voices) / 10.0f;
         Out.SoundMusic = static_cast<float>(Old.Music) / 10.0f;
-        Out.bSmootherMotion = Old.bSmootherMotion;
+        Out.bSmootherMotion = true;
         Out.FieldOfView = Camera.HorizontalFOV;
         Out.CameraDistance = static_cast<ETNWKViewDistance>(Camera.Distance);
         Out.bAutoRecentre = Camera.bAutoRecentre;

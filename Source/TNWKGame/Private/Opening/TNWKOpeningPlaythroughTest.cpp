@@ -40,6 +40,7 @@
 #include "Player/TNWKGameplayCameraComponent.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
+#include "SceneUtils.h"
 #include "Tests/AutomationCommon.h"
 #include "Save/TNWKSaveSubsystem.h"
 #include "Subtitles/TNWKSubtitleSubsystem.h"
@@ -1187,6 +1188,76 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
         if (bCheckOnly) { InputLayer()->ResetBindings(ETNWKInputFamily::Gamepad); InputLayer()->SaveUserSettings(); }
         else { Kept->PutBack(); }
     });
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningPictureTest, "TNWK.Game.OpeningPicture",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/**
+ * The picture is upscaled the way Settings says, from the title on, and turning smoother motion off lasts. For a real restart run
+ * it twice: -Picture=leave stops with it off and saved, and -Picture=check begins by finding it off. -Picture=first expects a
+ * player with nothing saved.
+ */
+bool FTNWKOpeningPictureTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    FString Phase;
+    FParse::Value(FCommandLine::Get(), TEXT("Picture="), Phase);
+    const auto Then = [](TFunction<void()> Work, float Wait = 0.2f) { ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Work = MoveTemp(Work)]() { Work(); }, Wait)); };
+    const auto Tap = [Then](const FKey& Which)
+    {
+        Then([Which]() { Key(Which, true); }, 0.1f);
+        Then([Which]() { Key(Which, false); }, 0.1f);
+    };
+    const auto Expect = [this, Then](bool bSmoother, const TCHAR* When)
+    {
+        Then([this, bSmoother, When]()
+        {
+            const auto Value = [](const TCHAR* Name) { const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(Name); return Found ? Found->GetFloat() : -1.0f; };
+            TestEqual(FString::Printf(TEXT("%s: the setting"), When), Screens()->GetSettings().bSmootherMotion, bSmoother);
+            // What the renderer itself picks for a view, after its own fallbacks.
+            TestEqual(FString::Printf(TEXT("%s: the renderer's method"), When), static_cast<int32>(GetDefaultAntiAliasingMethod(FindDirector()->GetWorld()->GetFeatureLevel())),
+                static_cast<int32>(bSmoother ? AAM_TemporalAA : AAM_TSR));
+            TestEqual(FString::Printf(TEXT("%s: temporal AA does the upscaling"), When), Value(TEXT("r.TemporalAA.Upsampling")), 1.0f);
+            TestTrue(FString::Printf(TEXT("%s: there is something to upscale (%.1f%%)"), When, Value(TEXT("r.ScreenPercentage"))), Value(TEXT("r.ScreenPercentage")) > 0.0f && Value(TEXT("r.ScreenPercentage")) < 100.0f);
+        }, 0.5f);
+    };
+    const auto ToPicture = [this, Then]()
+    {
+        Then([]() { FindDirector()->OpenSettings([]() { FindDirector()->OpenTitle(); }, ETNWKSettingsPage::Picture); });
+        Then([this]() { TestTrue(TEXT("The picture page is up"), Screens()->IsOpen()); });
+    };
+    const TSharedRef<FKept> Kept = MakeShared<FKept>();
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(4.0f));
+    Then([Kept]() { FindDirector()->SetAutoPlay(0, false); FindDirector()->OpenTitle(); Kept->Keep(); });
+    if (Phase == TEXT("first")) { Expect(true, TEXT("First launch, at the title")); }
+    else if (Phase == TEXT("check")) { Expect(false, TEXT("After a restart, at the title")); }
+    if (Phase != TEXT("check"))
+    {
+        Then([]() { Screens()->SetSettings(FTNWKPlayerSettings()); });
+        Expect(true, TEXT("As it comes, at the title"));
+        ToPicture();
+        Tap(EKeys::Left); // Smoother motion is the page's first row.
+        Expect(false, TEXT("Turned off"));
+        Tap(EKeys::Escape);
+        Then([this]() { TestFalse(TEXT("Saved and closed"), Screens()->IsOpen()); });
+        if (Phase == TEXT("leave")) { return true; }
+        Then([this]() { if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open again.")); } });
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(4.0f));
+        Then([]() { FindDirector()->SetAutoPlay(0, false); FindDirector()->OpenTitle(); });
+        Expect(false, TEXT("The level again: still off"));
+    }
+    ToPicture();
+    Tap(EKeys::R);
+    Expect(true, TEXT("The page put back"));
+    Tap(EKeys::Escape);
+    Then([]() { FindDirector()->DebugFreeDay(TEXT("P02")); });
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    Expect(true, TEXT("In play"));
+    if (Phase != TEXT("check")) { Then([Kept]() { Kept->PutBack(); }); }
     return true;
 }
 
