@@ -322,7 +322,7 @@ What it does:
 - **Two fireside talks in Mercy**, after P01 (Rosa and Tom) and after P02 (Bea and Nathan). The next mission waits until the player has sat down for each. The campfire is `ATNWKGreyboxFire`, a stand-in for the Fire System (US-GPL), which alone may make ember-range light in the finished game. Lanterns hang at the reading room, the houses and Rosa's wagon.
 - **Sound made in code** (`TNWKOpeningSynth`, `TNWKOpeningSound`): wind, wheels, hooves, harness bells, fire, crickets, steps and doors. No recordings and no Wwise.
 - **Temporary voices** for the three missions and the firesides: `Content/Audio/Voice/TEMP_<line id>`, made on this computer by open voice models. A line without one keeps its silent timing. See "Temporary voices" below.
-- Settings: mouse speed, brightness, sound and voices.
+- **Settings and keys:** one settings screen (controls, keys and buttons, picture, sound, subtitles, accessibility) from the title or the pause menu. Every key and button can be changed, with a swap when two clash; prompts and the Controls page show the current ones. Escape and Options always pause.
 
 - **Free days between the missions**, added on 22 December after the owner found the game hard to explore. After P01 the player has a day in Mercy; after P02 and C1_01 the whole valley is open. A mission starts only when the player takes it up. There are about 20 quiet things to do, residents walk rounds, the clock runs (48 minutes to a day) and the weather changes.
 - **A grey-box valley** of 1.7 km × 1.5 km (`TNWKOpeningValley`): roads, creek, Sunday Pool, the claim, the archive, the Black Creek ruins, the pass and a line shack, with animals.
@@ -334,7 +334,7 @@ What it does:
 
 The free days are staged in `TNWKOpeningRoam.cpp`; `TNWKOpeningWorld.cpp` connects the animals, horse, map, weather and sound. `TNWK.Game.OpeningValley` checks the ground at ten places. `TNWK.Game.OpeningLiving` checks the animals, whistle, map and notebook with real keys.
 
-**Built and unit-tested, but not in play yet:** combat, physical allocation, wagons with teams, companions, autosaves, conduct reports, the new input layer with remapping, the new settings screen and prompts, the lamp library, span-layer change policy and paired table carrying. `docs/backlog/STATUS.md` has a line for each.
+**Built and unit-tested, but not in play yet:** combat, physical allocation, wagons with teams, companions, autosaves, conduct reports, the lamp library, span-layer change policy and paired table carrying. `docs/backlog/STATUS.md` has a line for each.
 
 What it is not:
 
