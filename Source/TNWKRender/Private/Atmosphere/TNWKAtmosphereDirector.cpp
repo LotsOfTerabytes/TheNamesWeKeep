@@ -417,7 +417,7 @@ void UTNWKAtmosphereDirector::RouteForPreset()
 		}
 	}
 	UVolumetricCloudComponent* Cloud = Rig ? Rig->GetVolumetricCloud() : nullptr;
-	bVolumetricCloudsRouted = Cloud && bCloudMaterialBound && Preset != ETNWKPreset::Lowest;
+	bVolumetricCloudsRouted = Cloud && bCloudMaterialBound && Preset == ETNWKPreset::High; // The laptop has 2.5 ms for the whole sky; it gets the painted sheet.
 	if (Cloud)
 	{
 		Cloud->SetVisibility(bVolumetricCloudsRouted);
