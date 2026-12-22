@@ -65,7 +65,7 @@ struct TNWKHORSES_API FTNWKGaitSettings
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1", ClampMax = "20"))
     float BrakingMetresPerSecondSquared = 3.0f;
 
-    /** Yaw rate at full steer. Faster gaits turn wider. */
+    /** Peak yaw rate. Faster gaits turn wider; between gaits it follows ground speed (FTNWKHorseSteering). */
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0", ClampMax = "360"))
     float TurnRateDegreesPerSecond = 90.0f;
 
@@ -108,6 +108,10 @@ struct TNWKHORSES_API FTNWKHorseGaitTable
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.5", ClampMax = "4"))
     float RearDurationSeconds = 1.6f;
+
+    /** Time to ease from straight to the gait's peak yaw rate, and back. Short: the horse answers at once. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.05", ClampMax = "1"))
+    float TurnEaseSeconds = 0.22f;
 
     /** Below this hidden stamina value the horse will not gallop; C++ only. */
     UPROPERTY(EditAnywhere, Category = "Gait", meta = (ClampMin = "0", ClampMax = "1"))
@@ -156,6 +160,10 @@ struct TNWKHORSES_API FTNWKHorseLocomotionFrame
 
     UPROPERTY(BlueprintReadOnly, Category = "Horse|Locomotion")
     float YawRateDegreesPerSecond = 0.0f;
+
+    /** Lean into the turn; positive leans right. */
+    UPROPERTY(BlueprintReadOnly, Category = "Horse|Locomotion")
+    float LeanDegrees = 0.0f;
 
     /** Ground pitch along the horse's facing; positive uphill. Drives pelvis pitch to slope. */
     UPROPERTY(BlueprintReadOnly, Category = "Horse|Locomotion")

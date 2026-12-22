@@ -1,6 +1,7 @@
 #include "Horse/TNWKHorse.h"
 #include "Horse/TNWKHorseGaitSet.h"
 #include "Horse/TNWKHorseRiderComponent.h"
+#include "Horse/TNWKHorseSteering.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -12,6 +13,8 @@ DECLARE_CYCLE_STAT(TEXT("Horse locomotion"), STAT_TNWKHorseLocomotion, STATGROUP
 namespace TNWKHorseUnits
 {
     static constexpr float CmPerMetre = 100.0f;
+    /** A horse facing within this of its heading has arrived. */
+    static constexpr float FacedDegrees = 1.0f;
 }
 
 ATNWKHorse::ATNWKHorse()
@@ -44,6 +47,13 @@ ATNWKHorse::ATNWKHorse()
         Move->NavAgentProps.AgentHeight = 190.0f;
         Move->NavAgentProps.bCanCrouch = false;
         Move->NavAgentProps.bCanJump = false;
+    }
+
+    BodyPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BodyPivot"));
+    BodyPivot->SetupAttachment(GetCapsuleComponent());
+    if (GetMesh())
+    {
+        GetMesh()->SetupAttachment(BodyPivot);
     }
 
     RiderComponent = CreateDefaultSubobject<UTNWKHorseRiderComponent>(TEXT("Rider"));
@@ -84,8 +94,45 @@ void ATNWKHorse::SetPaceIntent(float Pace01)
     WakeLocomotion();
 }
 
+void ATNWKHorse::SetHeadingIntent(float WorldYaw, float Pace01)
+{
+    if (!FMath::IsFinite(WorldYaw) || !FMath::IsFinite(Pace01))
+    {
+        return;
+    }
+    SteerIntent = 0.0f;
+    bFacing = false;
+    bHeadingMode = Pace01 > 0.0f;
+    if (bHeadingMode)
+    {
+        HeadingIntent = WorldYaw;
+        bBackIntent = false; // Asked to go somewhere: a horse turns round to it, it does not back there.
+    }
+    SetPaceIntent(Pace01);
+}
+
+void ATNWKHorse::FaceHeading(float WorldYaw)
+{
+    if (!FMath::IsFinite(WorldYaw))
+    {
+        return;
+    }
+    SteerIntent = 0.0f;
+    HeadingIntent = WorldYaw;
+    bHeadingMode = true;
+    bFacing = true;
+    SetPaceIntent(0.0f);
+}
+
+void ATNWKHorse::SetSpeedLimit(float MetresPerSecond)
+{
+    SpeedLimit = FMath::IsFinite(MetresPerSecond) ? FMath::Max(0.0f, MetresPerSecond) : 0.0f;
+}
+
 void ATNWKHorse::SetSteerIntent(float Steer)
 {
+    bHeadingMode = false;
+    bFacing = false;
     SteerIntent = FMath::Clamp(Steer, -1.0f, 1.0f);
     if (!FMath::IsNearlyZero(SteerIntent))
     {
@@ -116,7 +163,10 @@ void ATNWKHorse::ClearIntents()
 {
     PaceIntent = 0.0f;
     SteerIntent = 0.0f;
+    SpeedLimit = 0.0f;
     bBackIntent = false;
+    bHeadingMode = false;
+    bFacing = false;
     WakeLocomotion();
 }
 
@@ -145,8 +195,23 @@ void ATNWKHorse::Tick(float DeltaSeconds)
         bWinded = RuntimeCondition.Stamina <= Table.GallopStaminaFloor;
     }
 
+    // A sharp turn slows the horse and, past what the gait can carry, brings it down a gait until it comes round.
+    float SpeedCap = TNumericLimits<float>::Max();
+    float Pace = PaceIntent;
+    if (bHeadingMode && PaceIntent > 0.0f)
+    {
+        const float Asked = Table.Get(GaitMachine.DesiredGaitForPace(PaceIntent, GaitMachine.GetGait(), !bWinded)).SpeedMetresPerSecond;
+        SpeedCap = FTNWKHorseSteering::TurnSpeedCap(Asked,
+            FTNWKHorseSteering::HeadingError(static_cast<float>(GetActorRotation().Yaw), HeadingIntent));
+        Pace = FMath::Min(Pace, FTNWKHorseSteering::PaceCeilingForSpeed(Table, SpeedCap));
+    }
+    if (SpeedLimit > 0.0f)
+    {
+        SpeedCap = FMath::Min(SpeedCap, SpeedLimit);
+    }
+
     FTNWKGaitInput Input;
-    Input.PaceIntent = PaceIntent;
+    Input.PaceIntent = Pace;
     Input.bBackIntent = bBackIntent;
     Input.bRearRequested = bRearRequested;
     Input.bGallopAllowed = !bWinded;
@@ -161,37 +226,92 @@ void ATNWKHorse::Tick(float DeltaSeconds)
         OnGaitChanged.Broadcast(Before, After);
     }
 
-    // Drive: forward gaits push along the facing, backing pushes against it, the rest brake.
-    const FTNWKGaitSettings Settings = Table.Get(After);
-    float YawRate = 0.0f;
+    // Turn first, then drive: forward gaits push along the facing, backing pushes against it, the rest brake.
+    YawRate = UpdateTurn(After, DeltaSeconds);
     if (FTNWKGaitStateMachine::IsForwardGait(After))
     {
+        if (UCharacterMovementComponent* Move = GetCharacterMovement())
+        {
+            const float Speed = FMath::Min(Table.Get(After).SpeedMetresPerSecond, SpeedCap)
+                * FTNWKHorseSteering::SlopeSpeedScale(LocomotionFrame.SlopePitchDegrees);
+            Move->MaxWalkSpeed = Speed * TNWKHorseUnits::CmPerMetre;
+        }
         AddMovementInput(GetActorForwardVector(), 1.0f);
-        YawRate = SteerIntent * Settings.TurnRateDegreesPerSecond;
     }
     else if (After == ETNWKHorseGait::Back)
     {
         AddMovementInput(-GetActorForwardVector(), 1.0f);
-        YawRate = SteerIntent * Settings.TurnRateDegreesPerSecond;
-    }
-    else if (After == ETNWKHorseGait::Stand || After == ETNWKHorseGait::Stop)
-    {
-        // Turning on the spot (or into a stop) at the slower gait rate.
-        YawRate = SteerIntent * Settings.TurnRateDegreesPerSecond;
-    }
-    if (!FMath::IsNearlyZero(YawRate))
-    {
-        AddActorWorldRotation(FRotator(0.0f, YawRate * DeltaSeconds, 0.0f));
     }
 
     UpdateCondition(DeltaSeconds);
     UpdateLocomotionFrame(YawRate);
+    UpdateBodyPose(DeltaSeconds);
     UpdatePredictiveStreaming();
 
     if (ShouldSleep())
     {
         SetActorTickEnabled(false);
     }
+}
+
+float ATNWKHorse::UpdateTurn(ETNWKHorseGait Gait, float DeltaSeconds)
+{
+    UCharacterMovementComponent* Move = GetCharacterMovement();
+    if (Gait == ETNWKHorseGait::Rear || DeltaSeconds <= 0.0f || (Move && Move->IsFalling()))
+    {
+        return 0.0f; // No feet to turn with.
+    }
+    const FTNWKHorseGaitTable& Table = GaitMachine.GetTable();
+    float Rate = 0.0f;
+    if (bHeadingMode && Gait != ETNWKHorseGait::Back)
+    {
+        const float Error = FTNWKHorseSteering::HeadingError(static_cast<float>(GetActorRotation().Yaw), HeadingIntent);
+        const float Speed = static_cast<float>(GetVelocity().Size2D()) / TNWKHorseUnits::CmPerMetre;
+        Rate = FTNWKHorseSteering::AdvanceTowardHeading(YawRate, Error, FTNWKHorseSteering::PeakYawRate(Table, Speed),
+            Table.TurnEaseSeconds, DeltaSeconds);
+        if (bFacing && FMath::Abs(Error) <= TNWKHorseUnits::FacedDegrees)
+        {
+            bFacing = false;
+            bHeadingMode = false;
+        }
+    }
+    else
+    {
+        const float Peak = Table.Get(Gait).TurnRateDegreesPerSecond;
+        Rate = FTNWKHorseSteering::AdvanceTowardRate(YawRate, SteerIntent * Peak, Peak, Table.TurnEaseSeconds, DeltaSeconds);
+    }
+    if (!FMath::IsNearlyZero(Rate))
+    {
+        const FRotator Turn(0.0f, Rate * DeltaSeconds, 0.0f);
+        AddActorWorldRotation(Turn);
+        if (Move)
+        {
+            // Character movement only bends velocity through friction, and not at all while slowing to a lower gait.
+            Move->Velocity = Turn.RotateVector(Move->Velocity);
+        }
+    }
+    return Rate;
+}
+
+void ATNWKHorse::UpdateBodyPose(float DeltaSeconds)
+{
+    LocomotionFrame.LeanDegrees = FMath::FInterpTo(LocomotionFrame.LeanDegrees,
+        FTNWKHorseSteering::LeanForTurn(LocomotionFrame.ForwardSpeedMetresPerSecond, YawRate), DeltaSeconds, 7.0f);
+    BodyPitch = FMath::FInterpTo(BodyPitch, LocomotionFrame.SlopePitchDegrees, DeltaSeconds, 6.0f);
+
+    // With a skeleton, the four-hoof rig does this from the same frame (RIG-02); until then the whole body moves.
+    if (!BodyPivot || (GetMesh() && GetMesh()->GetSkinnedAsset()))
+    {
+        return;
+    }
+    float RearAlpha = 0.0f;
+    if (LocomotionFrame.Gait == ETNWKHorseGait::Rear)
+    {
+        const float Duration = FMath::Max(GaitMachine.GetTable().RearDurationSeconds, 0.1f);
+        RearAlpha = FMath::Sin(UE_PI * FMath::Clamp(LocomotionFrame.TimeInGaitSeconds / Duration, 0.0f, 1.0f));
+    }
+    BodyPivot->SetRelativeTransform(FTNWKHorseSteering::BodyPose(LocomotionFrame.LeanDegrees, BodyPitch, RearAlpha,
+        GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 }
 
 void ATNWKHorse::ApplyGaitToMovement(ETNWKHorseGait Gait)
@@ -269,7 +389,9 @@ bool ATNWKHorse::ShouldSleep() const
 {
     const bool bSettled = GaitMachine.GetGait() == ETNWKHorseGait::Stand
         && FMath::Abs(LocomotionFrame.ForwardSpeedMetresPerSecond) <= GaitMachine.GetTable().StandSpeedMetresPerSecond
-        && PaceIntent <= 0.0f && !bBackIntent && FMath::IsNearlyZero(SteerIntent) && !bRearRequested;
+        && PaceIntent <= 0.0f && !bBackIntent && FMath::IsNearlyZero(SteerIntent) && !bRearRequested
+        && !bFacing && FMath::IsNearlyZero(YawRate) && FMath::Abs(LocomotionFrame.LeanDegrees) < 0.1f
+        && FMath::Abs(BodyPitch - LocomotionFrame.SlopePitchDegrees) < 0.5f;
     // A seated rider keeps the horse awake for posture and slope; a settled riderless horse sleeps.
     const bool bRidden = RiderComponent && RiderComponent->GetMountState() != ETNWKMountState::Riderless;
     return bSettled && !bRidden;

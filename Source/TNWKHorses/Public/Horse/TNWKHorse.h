@@ -8,6 +8,7 @@
 #include "TNWKHorse.generated.h"
 
 class ATNWKHorse;
+class USceneComponent;
 class UTNWKHorseGaitSet;
 class UTNWKHorseRiderComponent;
 
@@ -22,7 +23,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTNWKOnHorsePredictiveStreaming, AT
  *
  * Locomotion: a gait state machine (walk, trot, canter, gallop, stop, back, rear) sets the
  * character movement's speed, acceleration, braking and turn rate from the gait table. Pace
- * is a held intent, steering a yaw rate. The animation layer reads GetLocomotionFrame() and
+ * is a held intent. Steering is either a world heading the horse turns to (SetHeadingIntent, for a
+ * rider with a camera and for everything that thinks) or a held yaw rate (SetSteerIntent, reins);
+ * the last one called wins, and FTNWKHorseSteering shapes both. The animation layer reads GetLocomotionFrame() and
  * the movement component's velocity for motion matching (D-CH-03) and four-hoof placement.
  *
  * Ticks only while moving, mounted or rearing, under STAT_TNWKHorseLocomotion.
@@ -58,7 +61,27 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Horse|Locomotion")
     void SetPaceIntent(float Pace01);
 
-    /** Steer, -1 (left) to 1 (right), scaled by the gait's turn rate. */
+    /**
+     * Camera-relative riding: go that way. WorldYaw is the direction the rider wants in world degrees (camera yaw
+     * plus the stick's angle), Pace01 the held pace. The horse turns by the short way at a rate its speed allows,
+     * collects itself for a sharp turn, and leans. Call it every frame or only on change; at zero pace the horse
+     * stops straight and ignores WorldYaw, so a released stick never swings it round.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Horse|Locomotion")
+    void SetHeadingIntent(float WorldYaw, float Pace01);
+
+    /** Turns on the spot to a heading, then settles. For a horse waiting, looking or being led. */
+    UFUNCTION(BlueprintCallable, Category = "Horse|Locomotion")
+    void FaceHeading(float WorldYaw);
+
+    /**
+     * Holds the horse under a speed inside its gait, for keeping level with someone. Zero or less clears it.
+     * It never makes the horse faster than its gait.
+     */
+    UFUNCTION(BlueprintCallable, Category = "Horse|Locomotion")
+    void SetSpeedLimit(float MetresPerSecond);
+
+    /** Steer, -1 (left) to 1 (right), scaled by the gait's turn rate. Replaces a heading intent. */
     UFUNCTION(BlueprintCallable, Category = "Horse|Locomotion")
     void SetSteerIntent(float Steer);
 
@@ -83,6 +106,13 @@ public:
     /** True while above the predictive-streaming speed (10 m/s by default). */
     UFUNCTION(BlueprintPure, Category = "Horse|Streaming")
     bool IsFeedingPredictiveStreaming() const { return bFeedingPredictiveStreaming; }
+
+    /**
+     * The body's frame inside the capsule: it leans into turns, pitches with the ground and rises in a rear. The mesh
+     * hangs from it; attach stand-in bodies here too. Its rest pose is the capsule's centre.
+     */
+    UFUNCTION(BlueprintPure, Category = "Horse")
+    USceneComponent* GetBodyPivot() const { return BodyPivot; }
 
     UFUNCTION(BlueprintPure, Category = "Horse")
     UTNWKHorseRiderComponent* GetRiderComponent() const { return RiderComponent; }
@@ -115,8 +145,14 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Horse")
     TObjectPtr<UTNWKHorseRiderComponent> RiderComponent;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Horse")
+    TObjectPtr<USceneComponent> BodyPivot;
+
 private:
     void ApplyGaitToMovement(ETNWKHorseGait Gait);
+    /** Turns the horse and its momentum together, so it never skates out of a turn. Returns the yaw rate used. */
+    float UpdateTurn(ETNWKHorseGait Gait, float DeltaSeconds);
+    void UpdateBodyPose(float DeltaSeconds);
     void UpdateCondition(float DeltaSeconds);
     void UpdateLocomotionFrame(float YawRateDegreesPerSecond);
     void UpdatePredictiveStreaming();
@@ -144,6 +180,13 @@ private:
 
     float PaceIntent = 0.0f;
     float SteerIntent = 0.0f;
+    float HeadingIntent = 0.0f;
+    float SpeedLimit = 0.0f;
+    float YawRate = 0.0f;
+    float BodyPitch = 0.0f;
+    bool bHeadingMode = false;
+    /** Turning on the spot with no pace, until the heading is reached. */
+    bool bFacing = false;
     bool bBackIntent = false;
     bool bRearRequested = false;
     bool bWinded = false;
