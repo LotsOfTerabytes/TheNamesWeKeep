@@ -65,14 +65,14 @@ public:
 
     /** Stops with the front axle this far along the road, in metres. Negative for the road's end. */
     UFUNCTION(BlueprintCallable, Category = "Wagon")
-    void SetStopAt(float RoadMetres);
+    void SetStopAt(float RoadDistance);
 
     /**
      * Keeps a rider company along the road: matches their pace, stays about LeadMetres ahead of them, eases up when they
      * fall behind and waits when they stop to look at something. Null goes back to the target speed.
      */
     UFUNCTION(BlueprintCallable, Category = "Wagon")
-    void SetEscort(AActor* Rider, float LeadMetres = 1.0f);
+    void SetEscort(AActor* InRider, float LeadMetres = 1.0f);
 
     /** A driver's hands (player or AI off the road): the way to go in world degrees, a held pace, and the brake lever. */
     UFUNCTION(BlueprintCallable, Category = "Wagon")

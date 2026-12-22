@@ -291,9 +291,14 @@ FTNWKWagonCommand UTNWKWagonDriveComponent::MakeCommand(const FVector& Location,
     {
         const FVector FrontPin = Location + TNWKWagonDrive::Forward(Yaw) * (Shape.WheelbaseCm * 0.5);
         RoadMetres = Road.Nearest(FrontPin, RoadMetres - 3.0f, RoadMetres + 12.0f);
-        const FVector Aim = Road.PointAt(RoadMetres + 3.0f + Rig.GetSpeed() * 0.9f);
-        const FVector To = Aim - FrontPin;
-        Command.HeadingYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
+        // The pole points the way the road runs just ahead (it takes a moment to come round), turned back towards the
+        // road by however far off it the axle is. Aiming at a point ahead instead would cut every bend.
+        const float Lead = RoadMetres + FMath::Max(0.0f, Rig.GetSpeed()) * 0.25f;
+        const FVector RoadWay = (Road.PointAt(Lead + 1.5f) - Road.PointAt(Lead - 1.5f)).GetSafeNormal2D();
+        const FVector Off = FrontPin - Road.PointAt(RoadMetres);
+        const double OffRight = (Off.Y * RoadWay.X - Off.X * RoadWay.Y) / 100.0;
+        const double Ease = 2.5 + 0.5 * FMath::Max(0.0f, Rig.GetSpeed());
+        Command.HeadingYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(RoadWay.Y, RoadWay.X) - FMath::Atan2(OffRight, Ease)));
         const float Left = (StopAt >= 0.0f ? StopAt : Road.LengthMetres()) - RoadMetres;
         const float InTime = Left > 0.05f ? FMath::Sqrt(2.0f * 1.8f * Left) : 0.0f;
         Command.SpeedMetresPerSecond = FMath::Min3(Command.SpeedMetresPerSecond, Road.SpeedForBend(RoadMetres), InTime);
@@ -387,7 +392,7 @@ void UTNWKWagonDriveComponent::PlaceParts(const FVector& Location, float Yaw, fl
             const float Rolled = bFront ? Rig.GetFrontRolled() : Rig.GetRearRolled();
             const float Spin = FMath::Fmod(FMath::RadiansToDegrees(Rolled / RadiusMetres), 360.0f);
             Wheel->SetRelativeRotation(FRotator(-Spin, bFront ? Rig.GetPoleAngle() : 0.0f, 0.0f));
-            if (bFront && Wheel->GetAttachParent() != FrontAxle)
+            if (bFront && Wheel->GetAttachParent() != FrontAxle.Get())
             {
                 const FVector KingPin(Shape.WheelbaseCm * 0.5, 0.0, WheelRest[Index].Z);
                 Wheel->SetRelativeLocation(KingPin + Swing.RotateVector(WheelRest[Index] - KingPin));
@@ -442,6 +447,7 @@ void UTNWKWagonDriveComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
         // A scene put it somewhere else: carry on from there.
         bSnapToGround = true;
         bUnsettled = true;
+        LastYaw = Yaw;
         RoadMetres = Road.Nearest(Before + TNWKWagonDrive::Forward(Yaw) * (Shape.WheelbaseCm * 0.5), 0.0f, Road.LengthMetres());
     }
 
@@ -496,6 +502,6 @@ void UTNWKWagonDriveComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
     LastLocation = Owner->GetActorLocation();
     LastYaw = static_cast<float>(Owner->GetActorRotation().Yaw);
     bSnapToGround = false;
-    // Stay awake until the pole and the ground have come to rest.
+    // Pole and bed only move while it rolls, so once it stands there is nothing left to do.
     bUnsettled = false;
 }

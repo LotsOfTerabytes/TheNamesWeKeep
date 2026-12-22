@@ -567,6 +567,12 @@ void UTNWKHorseBehaviourComponent::ThinkGrazing(ATNWKHorse& Horse, float DeltaSe
         return;
     }
     NextGrazeStep -= DeltaSeconds;
+    if (FVector::DistSquared2D(Horse.GetActorLocation(), GrazeHome) > FMath::Square(static_cast<double>(GrazeRadiusCm) + 1500.0))
+    {
+        // A scene moved it, or it ran: it grazes where it finds itself.
+        GrazeHome = Horse.GetActorLocation();
+        GrazeSpot = GrazeHome;
+    }
     if (!bOnTheMove)
     {
         bHeadDown = true;

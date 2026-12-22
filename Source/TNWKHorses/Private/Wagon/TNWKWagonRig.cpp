@@ -58,23 +58,23 @@ float FTNWKWagonRig::SpeedForBurden(const FTNWKWagonShape& Shape, const FTNWKWag
     {
         return 0.0f; // Nothing alive could move it.
     }
-    float Speed = Shape.TopSpeedMetresPerSecond;
+    float Steady = Shape.TopSpeedMetresPerSecond;
     if (Each > 1.0f)
     {
-        Speed = FMath::Min(Speed, HorseWatts / Each);
+        Steady = FMath::Min(Steady, HorseWatts / Each);
     }
     if (Each > HorseSteadyNewtons)
     {
-        Speed = CrawlMetresPerSecond;
+        Steady = CrawlMetresPerSecond;
     }
     // Down a real hill the driver holds them in, more so with weight behind.
     const float Down = -Burden.GradeDegrees;
     if (Down > 2.0f)
     {
         const float Heavy = FMath::Clamp(Burden.LoadKg / 1800.0f, 0.0f, 1.0f);
-        Speed = FMath::Min(Speed, FMath::GetMappedRangeValueClamped(FVector2f(2.0f, 8.0f), FVector2f(4.5f, FMath::Lerp(2.6f, 1.5f, Heavy)), Down));
+        Steady = FMath::Min(Steady, FMath::GetMappedRangeValueClamped(FVector2f(2.0f, 8.0f), FVector2f(4.5f, FMath::Lerp(2.6f, 1.5f, Heavy)), Down));
     }
-    return FMath::Max(Speed, CrawlMetresPerSecond);
+    return FMath::Max(Steady, CrawlMetresPerSecond);
 }
 
 float FTNWKWagonRig::TurningRadiusMetres(const FTNWKWagonShape& Shape)
