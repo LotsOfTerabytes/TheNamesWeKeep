@@ -2,6 +2,8 @@
 
 #include "Async/ParallelFor.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -71,6 +73,11 @@ UMaterialInterface* TNWKArt::Material(const TCHAR* Name)
     return Find<UMaterialInterface>(TEXT("Materials"), Name);
 }
 
+USkeletalMesh* TNWKArt::Figure(const FString& Name)
+{
+    return Name.IsEmpty() ? nullptr : Find<USkeletalMesh>(TEXT("Figures"), *(TEXT("SK_") + Name));
+}
+
 UMaterialInstanceDynamic* TNWKArt::ValleyGround()
 {
     static TWeakObjectPtr<UMaterialInstanceDynamic> Shared; // Weak: a map change may collect it, and it is then made again.
@@ -92,6 +99,21 @@ UMaterialInstanceDynamic* TNWKArt::RoadsideGround(double RoadX)
     UMaterialInstanceDynamic* Made = UMaterialInstanceDynamic::Create(Base, GetTransientPackage());
     Made->SetVectorParameterValue(TEXT("Strip"), FLinearColor(RoadX, 1.0f, 0.0f));
     return Made;
+}
+
+UStaticMeshComponent* TNWKArt::Place(AActor& Owner, USceneComponent* Parent, const TCHAR* Name, const FVector& Location, const FRotator& Rotation, const FVector& Scale)
+{
+    UStaticMesh* Shape = Mesh(Name);
+    if (!Shape) { return nullptr; }
+    UStaticMeshComponent* Thing = NewObject<UStaticMeshComponent>(&Owner);
+    Thing->SetMobility(EComponentMobility::Movable);
+    Thing->SetStaticMesh(Shape);
+    Thing->SetCollisionProfileName(TEXT("NoCollision"));
+    Thing->SetCanEverAffectNavigation(false);
+    Thing->SetupAttachment(Parent);
+    Thing->SetRelativeTransform(FTransform(Rotation, Location, Scale));
+    Thing->RegisterComponent();
+    return Thing;
 }
 
 UInstancedStaticMeshComponent* TNWKArt::Scatter(AActor& Owner, USceneComponent* Parent, const TCHAR* Name, const TArray<FTransform>& At, bool bShadow, double Cull)

@@ -388,7 +388,7 @@ void ATNWKOpeningDirector::BuildSets()
     Body->SetupAttachment(Horse->GetBodyPivot()); // Leans, rears and steps with the horse.
     Body->SetRelativeLocation(FVector(0, 0, -95));
     Body->RegisterComponent();
-    Body->BuildHorse(FLinearColor(0.26f, 0.13f, 0.07f));
+    Body->BuildHorse(FLinearColor(0.26f, 0.13f, 0.07f), TEXT("HorseBay"));
     // Riders attach to the horse's (empty) mesh; lift it so they sit on this back.
     Horse->GetMesh()->SetRelativeLocation(FVector(-8, 0, 62));
 

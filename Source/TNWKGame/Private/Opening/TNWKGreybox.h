@@ -12,6 +12,8 @@
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 class UPointLightComponent;
+class UPoseableMeshComponent;
+class USkeletalMesh;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -65,8 +67,9 @@ class UTNWKGreyboxFigure : public USceneComponent
 public:
     UTNWKGreyboxFigure();
 
-    void BuildPerson(const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale);
-    void BuildHorse(const FLinearColor& Coat);
+    /** Art names a finished figure (/Game/Art/Figures/SK_<Art>). With none made, the figure is built of basic shapes. */
+    void BuildPerson(const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale, const FString& Art = FString());
+    void BuildHorse(const FLinearColor& Coat, const FString& Art = FString());
 
     void SetPose(ETNWKGreyPose InPose) { Pose = InPose; }
     void SetSpeaking(bool bInSpeaking) { bSpeaking = bInSpeaking; }
@@ -80,6 +83,25 @@ private:
     USceneComponent* Pivot(USceneComponent* Parent, const FVector& Location);
     /** People move by the character department's body (US-ANI-03): planted feet, leans, looks and gestures. */
     void TickPerson(float DeltaTime);
+
+    /** Puts a finished figure over the joints. False when there is no such art. */
+    bool WearSkin(USkeletalMesh* Art, const TArray<TPair<FName, USceneComponent*>>& Bones);
+    /** The skin takes the joints' pose. */
+    void PoseSkin();
+    /** A joint's place in this figure's own space, before its scale. */
+    FTransform JointPlace(const USceneComponent* Joint) const;
+
+    struct FSkinBone
+    {
+        int32 Parent = INDEX_NONE;
+        FTransform Rest;
+        /** From the joint to the bone, as they stood when the skin was put on. */
+        FTransform FromJoint;
+        TWeakObjectPtr<USceneComponent> Joint;
+    };
+    TArray<FSkinBone> SkinBones;
+    UPROPERTY(Transient)
+    TObjectPtr<UPoseableMeshComponent> Worn;
 
     TSharedPtr<FTNWKBody> Body;
     TOptional<FVector> LookAt;

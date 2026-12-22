@@ -1,12 +1,16 @@
 #include "Opening/TNWKGreybox.h"
 #include "Locomotion/TNWKBody.h"
+#include "Opening/TNWKArt.h"
 #include "Opening/TNWKOpeningSound.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PoseableMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/Package.h"
@@ -119,16 +123,79 @@ USceneComponent* UTNWKGreyboxFigure::Pivot(USceneComponent* Parent, const FVecto
     return Joint;
 }
 
-void UTNWKGreyboxFigure::BuildPerson(const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale)
+FTransform UTNWKGreyboxFigure::JointPlace(const USceneComponent* Joint) const
+{
+    FTransform Place = FTransform::Identity;
+    for (const USceneComponent* Each = Joint; Each && Each != this; Each = Each->GetAttachParent()) { Place = Place * Each->GetRelativeTransform(); }
+    return Place;
+}
+
+bool UTNWKGreyboxFigure::WearSkin(USkeletalMesh* Art, const TArray<TPair<FName, USceneComponent*>>& Bones)
+{
+    if (!Art) { return false; }
+    Worn = NewObject<UPoseableMeshComponent>(GetOwner());
+    Worn->SetMobility(EComponentMobility::Movable);
+    Worn->SetSkinnedAssetAndUpdate(Art);
+    Worn->SetCollisionProfileName(TEXT("NoCollision"));
+    Worn->SetCanEverAffectNavigation(false);
+    Worn->SetupAttachment(this);
+    Worn->RegisterComponent();
+
+    const FReferenceSkeleton& Frame = Art->GetRefSkeleton();
+    TArray<FTransform> Places;
+    for (int32 Index = 0; Index < Frame.GetNum(); ++Index)
+    {
+        FSkinBone& Bone = SkinBones.AddDefaulted_GetRef();
+        Bone.Parent = Frame.GetParentIndex(Index);
+        Bone.Rest = Frame.GetRefBonePose()[Index];
+        Places.Add(Bone.Parent == INDEX_NONE ? Bone.Rest : Bone.Rest * Places[Bone.Parent]);
+        const TPair<FName, USceneComponent*>* Mine = Bones.FindByPredicate([&Frame, Index](const TPair<FName, USceneComponent*>& Each) { return Each.Key == Frame.GetBoneName(Index); });
+        if (Mine)
+        {
+            Bone.Joint = Mine->Value;
+            Bone.FromJoint = Places[Index] * JointPlace(Mine->Value).Inverse();
+        }
+    }
+    PoseSkin();
+    return true;
+}
+
+void UTNWKGreyboxFigure::PoseSkin()
+{
+    if (!Worn || Worn->BoneSpaceTransforms.Num() != SkinBones.Num()) { return; }
+    TArray<FTransform, TInlineAllocator<24>> Places;
+    for (int32 Index = 0; Index < SkinBones.Num(); ++Index)
+    {
+        const FSkinBone& Bone = SkinBones[Index];
+        const FTransform Parent = Bone.Parent == INDEX_NONE ? FTransform::Identity : Places[Bone.Parent];
+        const USceneComponent* Joint = Bone.Joint.Get();
+        Places.Add(Joint ? Bone.FromJoint * JointPlace(Joint) : Bone.Rest * Parent);
+        Worn->BoneSpaceTransforms[Index] = Places[Index].GetRelativeTransform(Parent);
+    }
+    Worn->MarkRefreshTransformDirty();
+
+    // How finely to draw it, by how near the camera is: the engine's own guess turns rough far too soon for faces.
+    const APlayerController* Eyes = GetWorld()->GetFirstPlayerController();
+    if (Eyes && Eyes->PlayerCameraManager)
+    {
+        const double Far = FVector::Dist(Eyes->PlayerCameraManager->GetCameraLocation(), GetComponentLocation()) * FMath::Tan(FMath::DegreesToRadians(Eyes->PlayerCameraManager->GetFOVAngle() * 0.5));
+        const int32 Level = Far < 900.0 ? 1 : Far < 2200.0 ? 2 : Far < 5500.0 ? 3 : 4; // One is the finest: nought would mean no preference.
+        if (Worn->GetForcedLOD() != Level) { Worn->SetForcedLOD(Level); }
+    }
+}
+
+void UTNWKGreyboxFigure::BuildPerson(const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale, const FString& Art)
 {
     using namespace TNWKGreybox;
     AActor& Owner = *GetOwner();
+    USkeletalMesh* const Finished = TNWKArt::Figure(Art);
     const FLinearColor Trousers(0.10f, 0.09f, 0.08f);
     const FLinearColor Boots(0.045f, 0.032f, 0.024f);
     const FLinearColor Hair(0.055f, 0.035f, 0.022f);
     const FLinearColor Shirt = Cloth * 0.95f;
-    const auto Part = [&Owner](USceneComponent* On, EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn = FRotator::ZeroRotator)
+    const auto Part = [&Owner, Finished](USceneComponent* On, EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn = FRotator::ZeroRotator)
     {
+        if (Finished) { return; } // Joints only: the finished figure hangs on them.
         TNWKGreybox::Add(Owner, On, Shape, At, Size, Colour, Turn);
     };
 
@@ -201,6 +268,11 @@ void UTNWKGreyboxFigure::BuildPerson(const FLinearColor& Coat, bool bHat, bool b
         Shoulders.Add(Shoulder);
         Elbows.Add(Elbow);
     }
+    if (Finished)
+    {
+        WearSkin(Finished, { { TEXT("spine"), Spine }, { TEXT("neck"), Neck }, { TEXT("hip_l"), Hips[0] }, { TEXT("hip_r"), Hips[1] }, { TEXT("knee_l"), Knees[0] }, { TEXT("knee_r"), Knees[1] },
+            { TEXT("shoulder_l"), Shoulders[0] }, { TEXT("shoulder_r"), Shoulders[1] }, { TEXT("elbow_l"), Elbows[0] }, { TEXT("elbow_r"), Elbows[1] } });
+    }
     Phase = FMath::FRandRange(0.0f, 6.0f); // Nobody breathes in step.
     Breath = FMath::FRandRange(0.0f, 6.0f);
     SetRelativeScale3D(FVector(HeightScale));
@@ -209,15 +281,17 @@ void UTNWKGreyboxFigure::BuildPerson(const FLinearColor& Coat, bool bHat, bool b
     Body = MakeShared<FTNWKBody>(Lengths, FMath::Rand());
 }
 
-void UTNWKGreyboxFigure::BuildHorse(const FLinearColor& Coat)
+void UTNWKGreyboxFigure::BuildHorse(const FLinearColor& Coat, const FString& Art)
 {
     using namespace TNWKGreybox;
     AActor& Owner = *GetOwner();
+    USkeletalMesh* const Finished = TNWKArt::Figure(Art);
     bHorse = true;
     Phase = FMath::FRandRange(0.0f, 6.0f);
     const FLinearColor Dark = Coat * 0.45f;
-    const auto Part = [&Owner](USceneComponent* On, EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn = FRotator::ZeroRotator)
+    const auto Part = [&Owner, Finished](USceneComponent* On, EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn = FRotator::ZeroRotator)
     {
+        if (Finished) { return; }
         TNWKGreybox::Add(Owner, On, Shape, At, Size, Colour, Turn);
     };
     Part(this, EShape::Sphere, FVector(0, 0, 118), FVector(150, 56, 62), Coat);
@@ -254,6 +328,9 @@ void UTNWKGreyboxFigure::BuildHorse(const FLinearColor& Coat)
             Knees.Add(Knee);
         }
     }
+    // Front pair first, left before right.
+    WearSkin(Finished, { { TEXT("neck"), Neck }, { TEXT("hip_fl"), Hips[0] }, { TEXT("hip_fr"), Hips[1] }, { TEXT("hip_bl"), Hips[2] }, { TEXT("hip_br"), Hips[3] },
+        { TEXT("knee_fl"), Knees[0] }, { TEXT("knee_fr"), Knees[1] }, { TEXT("knee_bl"), Knees[2] }, { TEXT("knee_br"), Knees[3] } });
 }
 
 void UTNWKGreyboxFigure::TickPerson(float DeltaTime)
@@ -301,6 +378,7 @@ void UTNWKGreyboxFigure::TickPerson(float DeltaTime)
         }
     }
     Joints.Wear(Now.Pose);
+    PoseSkin();
 }
 
 void UTNWKGreyboxFigure::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -416,6 +494,7 @@ void UTNWKGreyboxFigure::TickComponent(float DeltaTime, ELevelTick TickType, FAc
         const float Glance = bSpeaking ? 5.0f * FMath::Sin(TalkPhase * 0.31f) : 4.0f * FMath::Sin(Breath * 0.23f);
         Neck->SetRelativeRotation(FRotator(bHorse ? FMath::Sin(Phase * 2.0f) * Swing * 0.18f + 2.0f * FMath::Sin(Breath * 0.4f) : Nod, bHorse ? 0.0f : Glance, 0.0f));
     }
+    PoseSkin();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -468,7 +547,8 @@ void ATNWKGreyboxPerson::Setup(FName InId, const FText& Name, const FLinearColor
 {
     PersonId = InId;
     DisplayName = Name;
-    Figure->BuildPerson(Coat, bHat, bSkirt, HeightScale);
+    const FString Id = InId.ToString();
+    Figure->BuildPerson(Coat, bHat, bSkirt, HeightScale, Id.Left(1).ToUpper() + Id.Mid(1).ToLower());
 }
 
 void ATNWKGreyboxPerson::Place(const FVector& Location, float Yaw)
@@ -509,7 +589,7 @@ void ATNWKGreyboxPerson::SetOnHorse(bool bOnHorse)
         Horse = NewObject<UTNWKGreyboxFigure>(this);
         Horse->SetupAttachment(RootComponent);
         Horse->RegisterComponent();
-        Horse->BuildHorse(FLinearColor(0.16f, 0.10f, 0.06f));
+        Horse->BuildHorse(FLinearColor(0.16f, 0.10f, 0.06f), GetTypeHash(PersonId.ToString()) % 2 == 0 ? TEXT("HorseDark") : TEXT("HorseDun"));
     }
     if (Horse)
     {
@@ -568,8 +648,12 @@ void ATNWKGreyboxWagon::Build(bool bCoach)
 {
     using namespace TNWKGreybox;
     const FLinearColor Paint = bCoach ? FLinearColor(0.05f, 0.10f, 0.16f) : Wood;
-    const auto Part = [this](EShape Shape, const FVector& Location, const FVector& Size, const FLinearColor& Colour, const FRotator& Rotation = FRotator::ZeroRotator)
+    const bool bArt = TNWKArt::Place(*this, RootComponent, bCoach ? TEXT("SM_CoachBody") : TEXT("SM_WagonBody")) != nullptr;
+    if (bArt) { TNWKArt::Place(*this, RootComponent, TEXT("SM_PoleAndTrees")); }
+    if (bArt && !bCoach) { TNWKArt::Place(*this, RootComponent, TEXT("SM_FlourSack"), FVector(-60, 22, 85), FRotator(0, 25, 0)); }
+    const auto Part = [this, bArt](EShape Shape, const FVector& Location, const FVector& Size, const FLinearColor& Colour, const FRotator& Rotation = FRotator::ZeroRotator)
     {
+        if (bArt) { return; }
         TNWKGreybox::Add(*this, RootComponent, Shape, Location, Size, Colour, Rotation, false, SurfaceFor(Colour), true);
     };
     Part(EShape::Cube, FVector(0, 0, 78), FVector(280, 120, 14), Paint);
@@ -599,10 +683,12 @@ void ATNWKGreyboxWagon::Build(bool bCoach)
             Wheel->SetupAttachment(RootComponent);
             Wheel->SetRelativeLocation(FVector(X, Y, 52));
             Wheel->RegisterComponent();
+            Wheels.Add(Wheel);
+            // Made for the right side; the left one is the same wheel turned about.
+            if (TNWKArt::Place(*this, Wheel, bCoach ? TEXT("SM_CoachWheel") : TEXT("SM_Wheel"), FVector::ZeroVector, FRotator(0, Y > 0 ? 0 : 180, 0))) { continue; }
             TNWKGreybox::Add(*this, Wheel, EShape::Cylinder, FVector::ZeroVector, FVector(104, 104, 8), DarkWood, FRotator(0, 0, 90));
             TNWKGreybox::Add(*this, Wheel, EShape::Cube, FVector::ZeroVector, FVector(96, 12, 8), PaleWood);
             TNWKGreybox::Add(*this, Wheel, EShape::Cube, FVector::ZeroVector, FVector(8, 12, 96), PaleWood);
-            Wheels.Add(Wheel);
         }
     }
     for (const double Y : { -48.0, 48.0 })
@@ -611,7 +697,7 @@ void ATNWKGreyboxWagon::Build(bool bCoach)
         Horse->SetupAttachment(RootComponent);
         Horse->SetRelativeLocation(FVector(290, Y, 0));
         Horse->RegisterComponent();
-        Horse->BuildHorse(Y < 0 ? FLinearColor(0.12f, 0.07f, 0.04f) : FLinearColor(0.22f, 0.16f, 0.10f));
+        Horse->BuildHorse(Y < 0 ? FLinearColor(0.12f, 0.07f, 0.04f) : FLinearColor(0.22f, 0.16f, 0.10f), Y < 0 ? TEXT("TeamBrown") : TEXT("TeamGrey"));
     }
 }
 

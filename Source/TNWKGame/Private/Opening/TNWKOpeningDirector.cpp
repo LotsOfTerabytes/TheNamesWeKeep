@@ -157,7 +157,7 @@ void ATNWKOpeningDirector::BeginPlay()
         PlayerFigure->SetupAttachment(Amos->GetRootComponent());
         PlayerFigure->SetRelativeLocation(FVector(0, 0, -PlayerHalfHeight));
         PlayerFigure->RegisterComponent();
-        PlayerFigure->BuildPerson(Coat(TEXT("amos"), 0.38f), true, false, 1.0f);
+        PlayerFigure->BuildPerson(Coat(TEXT("amos"), 0.38f), true, false, 1.0f, TEXT("Amos"));
         TInlineComponentArray<UStaticMeshComponent*> Parts(Amos);
         for (UStaticMeshComponent* Part : Parts)
         {

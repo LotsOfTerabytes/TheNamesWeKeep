@@ -2,9 +2,10 @@
 
 UnrealEditor-Cmd TheNamesWeKeep.uproject -run=pythonscript -EnablePlugins=PythonScriptPlugin -script=<this file>
 Run it again after repainting: assets are replaced in place, so nothing that uses them breaks.
-TNWK_ART=textures, materials or meshes does only that part; TNWK_MESH=Pine only the meshes so named.
+TNWK_ART=textures, materials, meshes or figures does only that part; TNWK_MESH=Pine only the meshes so named.
 """
 import glob
+import json
 import os
 import unreal
 
@@ -16,6 +17,17 @@ EDIT = unreal.MaterialEditingLibrary
 unreal.load_module("StaticMeshEditor")  # Not loaded by itself without an editor window.
 MESHES = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 PLANTS = ("T_Plants", "T_FarTrees")
+# What each mesh is made of, from the scripts that made them (art/README.md).
+MADE = {row["mesh"]: row for file in glob.glob(os.path.join(ROOT, "art", "manifest", "*.json")) for row in json.load(open(file, encoding="utf-8"))}
+
+
+def kept(path):
+    """Committed art is write-protected by Git LFS, on purpose. Leave it, and say so."""
+    file = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()) + path[len("/Game/"):] + ".uasset"
+    held = os.path.exists(file) and not os.access(file, os.W_OK)
+    if held:
+        unreal.log(f"ART {path}: committed and protected, left as it is")
+    return held
 
 
 def bring(file, folder, name, options=None):
@@ -32,8 +44,13 @@ def bring(file, folder, name, options=None):
 
 
 def textures():
+    people = {"T_" + os.path.basename(f)[3:-4] for f in glob.glob(os.path.join(OUT, "figures", "SK_*.fbx"))}
     for file in sorted(glob.glob(os.path.join(OUT, "T_*.png"))):
         name = os.path.splitext(os.path.basename(file))[0]
+        if name in people:
+            continue  # Brought in with their figures.
+        if kept(f"/Game/Art/Textures/{name}"):
+            continue
         texture = bring(file, "/Game/Art/Textures", name)
         texture.set_editor_property("srgb", True)
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
@@ -48,6 +65,8 @@ def meshes():
     names = sorted({os.path.basename(f).rsplit("_LOD", 1)[0] for f in glob.glob(os.path.join(OUT, "meshes", "*.fbx"))})
     for name in names:
         if os.environ.get("TNWK_MESH", "") not in name:
+            continue
+        if kept(f"/Game/Art/Meshes/{name}"):
             continue
         parts = []
         for index, file in enumerate(sorted(glob.glob(os.path.join(OUT, "meshes", name + "_LOD*.fbx")))):
@@ -65,14 +84,20 @@ def meshes():
             parts.append(bring(file, "/Game/Art/Meshes" if index == 0 else "/Game/Art/Import", name if index == 0 else f"{name}_{index}", ui))
         mesh = parts[0]
         for index, part in enumerate(parts[1:], 1):
-            if MESHES.set_lod_from_static_mesh(mesh, index, part, 0, False) < 0:
+            if MESHES.set_lod_from_static_mesh(mesh, index, part, 0, name in MADE) < 0:
                 raise RuntimeError(f"{name}: level {index} was not added")
         far = len(parts) == 4
+        made = MADE.get(name)
         sizes = [1.0, 0.42, 0.20, 0.10] if far else [1.0, 0.16, 0.06] if "Grass" in name or "Scrub" in name else [1.0, 0.25, 0.08]
         MESHES.set_lod_screen_sizes(mesh, sizes[:len(parts)])
         plant = unreal.load_asset("/Game/Art/Materials/M_Plant")
         stone = unreal.load_asset("/Game/Art/Materials/M_Stone")
-        for slot in range(len(mesh.static_materials)):
+        for slot in range(len(mesh.static_materials) if made else 0):
+            # A tiled piece names each of its surfaces after the texture on it; a painted one has a single texture.
+            called = str(mesh.static_materials[slot].material_slot_name)
+            sheet = made.get("texture") if made["surface"] == "painted" else called if called.startswith("T_") else (made.get("materials") or [made.get("texture")])[min(slot, len(made.get("materials") or [0]) - 1)]
+            mesh.set_material(slot, dress(sheet) if made["surface"] == "painted" else dress(sheet, "MT_", "M_Surface"))
+        for slot in range(0 if made else len(mesh.static_materials)):
             mesh.set_material(slot, unreal.load_asset("/Game/Art/Materials/M_Crag") if "Crag" in name else stone if "Rock" in name else plant)
         if far:
             slot = mesh.add_material(unreal.load_asset("/Game/Art/Materials/M_FarTree"))
@@ -85,6 +110,66 @@ def meshes():
         unreal.log(f"ART {name}: {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]} triangles, {size.min} to {size.max}")
     if ASSETS.does_directory_exist("/Game/Art/Import"):
         ASSETS.delete_directory("/Game/Art/Import")
+
+
+_WORN = {}
+
+
+def dress(texture, prefix="MI_", parent="M_Painted"):
+    """A material wearing one texture: MI_<name> is painted on, MT_<name> repeats."""
+    name = prefix + texture[2:]
+    path = f"/Game/Art/Materials/{name}"
+    if path not in _WORN:
+        _WORN[path] = unreal.load_asset(path) if kept(path) else make_dress(name, path, texture, parent)
+    return _WORN[path]
+
+
+def make_dress(name, path, texture, parent):
+    made = unreal.load_asset(path) if ASSETS.does_asset_exist(path) else TOOLS.create_asset(name, "/Game/Art/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    EDIT.set_material_instance_parent(made, unreal.load_asset("/Game/Art/Materials/" + parent))
+    EDIT.set_material_instance_texture_parameter_value(made, "Paint", unreal.load_asset(f"/Game/Art/Textures/{texture}"))
+    EDIT.update_material_instance(made)
+    ASSETS.save_loaded_asset(made, False)
+    return made
+
+
+def figures():
+    unreal.load_module("SkeletalMeshEditor")
+    bodies = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    for file in sorted(glob.glob(os.path.join(OUT, "figures", "SK_*.fbx"))):
+        name = os.path.splitext(os.path.basename(file))[0]
+        if os.environ.get("TNWK_MESH", "") not in name:
+            continue
+        if kept(f"/Game/Art/Figures/{name}"):
+            continue
+        paint = "T_" + name[3:]
+        texture = bring(os.path.join(OUT, paint + ".png"), "/Game/Art/Textures", paint)
+        ASSETS.save_loaded_asset(texture, False)
+        ui = unreal.FbxImportUI()
+        ui.set_editor_property("import_materials", False)
+        ui.set_editor_property("import_textures", False)
+        ui.set_editor_property("import_animations", False)
+        ui.set_editor_property("import_as_skeletal", True)
+        ui.set_editor_property("create_physics_asset", False)
+        ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
+        ui.skeletal_mesh_import_data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+        mesh = bring(file, "/Game/Art/Figures", name, ui)
+        coat = dress(paint)
+        slots = []
+        for old in mesh.get_editor_property("materials"):  # Copies: a slot has to be made anew to take.
+            slot = unreal.SkeletalMaterial()
+            slot.set_editor_property("material_slot_name", old.get_editor_property("material_slot_name"))
+            slot.set_editor_property("material_interface", coat)
+            slots.append(slot)
+        mesh.set_editor_property("materials", slots)
+        if bodies and not bodies.regenerate_lod(mesh, 4, True, False):
+            unreal.log_warning(f"ART {name}: no lower levels of detail were made")
+        frame = mesh.get_editor_property("skeleton")
+        if not frame:
+            raise RuntimeError(f"{name}: no skeleton")
+        ASSETS.save_loaded_asset(frame, False)
+        ASSETS.save_loaded_asset(mesh, False)
+        unreal.log(f"ART {name}: wears {[str(m.get_editor_property('material_interface').get_name()) for m in mesh.get_editor_property('materials')]}, {bodies.get_lod_count(mesh) if bodies else 1} levels, {[bodies.get_num_verts(mesh, i) for i in range(bodies.get_lod_count(mesh))] if bodies else 0} points, {mesh.get_bounds().box_extent}")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -267,6 +352,32 @@ return float4(C, Worn);
 """
 
 
+def painted():
+    """People, horses and props: their own painted texture, matt, a little darker when wet."""
+    m = Paint("M_Painted", INSTANCED + (unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH,))
+    sheet = m.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="Paint", texture=unreal.load_asset("/Game/Art/Textures/T_Rock"))
+    m.out(m.code("C = lerp(dot(C, float3(0.30, 0.59, 0.11)), C, 0.78) * 0.94;  // The film response adds richness of its own.\n"
+                 "return C * lerp(1.0, 0.72, Wet) * Tint.rgb;", 3, C=(sheet, "RGB"), Wet=m.weather("Wetness"), Tint=m.colour("Tint", 1, 1, 1)), "BASE_COLOR")
+    m.out(m.code("return lerp(0.86, 0.50, Wet);", 1, Wet=m.weather("Wetness")), "ROUGHNESS")
+    m.out(m.node(unreal.MaterialExpressionConstant, r=0.22), "SPECULAR")
+    m.done()
+
+
+def surface():
+    """Buildings: a texture that repeats, shaded by the light painted into the mesh. Damp and dust gather low down."""
+    m = Paint("M_Surface", INSTANCED)
+    sheet = m.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="Paint", texture=unreal.load_asset("/Game/Art/Textures/T_Planks"))
+    colour = m.code("float3 C = Sheet * lerp(float3(0.42, 0.46, 0.54), float3(1.06, 1.02, 0.96), saturate(Light.r)) * lerp(0.80, 1.20, Light.b) * Tint.rgb;\n"
+                    "float3 N = normalize(Parameters.TangentToWorld[2]);\n"
+                    "C *= lerp(1.0, 0.66, Wet);\n"
+                    "return lerp(C, float3(0.80, 0.84, 0.90), saturate(Snow * (N.z * 2.4 - 0.8)));", 3,
+                    Sheet=(sheet, "RGB"), Light=m.node(unreal.MaterialExpressionVertexColor), Tint=m.colour("Tint", 1, 1, 1), Wet=m.weather("Wetness"), Snow=m.weather("SnowAmount"))
+    m.out(colour, "BASE_COLOR")
+    m.out(m.code("return lerp(0.88, 0.48, Wet);", 1, Wet=m.weather("Wetness")), "ROUGHNESS")
+    m.out(m.node(unreal.MaterialExpressionConstant, r=0.18), "SPECULAR")
+    m.done()
+
+
 def crag():
     m = Paint("M_Crag", INSTANCED)
     colour = m.code(FIXED + CLIFF +
@@ -322,16 +433,16 @@ def water():
     m.done()
 
 
-ONLY = os.environ.get("TNWK_ART", "textures materials meshes")
+ONLY = os.environ.get("TNWK_ART", "textures materials meshes figures")
 if "textures" in ONLY:
     textures()
 if "materials" in ONLY:
-    plant("M_Plant", "T_Plants", True)
-    plant("M_FarTree", "T_FarTrees", False)
-    stone()
-    crag()
-    ground()
-    water()
+    for name, make in (("M_Plant", lambda: plant("M_Plant", "T_Plants", True)), ("M_FarTree", lambda: plant("M_FarTree", "T_FarTrees", False)), ("M_Painted", painted), ("M_Surface", surface),
+                       ("M_Stone", stone), ("M_Crag", crag), ("M_Valley", ground), ("M_Water", water)):
+        if not kept(f"/Game/Art/Materials/{name}"):
+            make()
 if "meshes" in ONLY:
     meshes()
+if "figures" in ONLY:
+    figures()
 unreal.log("ART all done")
