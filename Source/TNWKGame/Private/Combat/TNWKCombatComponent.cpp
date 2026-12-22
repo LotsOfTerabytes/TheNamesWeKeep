@@ -202,13 +202,14 @@ void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
     FVector Eye = FVector::ZeroVector;
     FRotator Facing = FRotator::ZeroRotator;
     PlayerController->GetPlayerViewPoint(Eye, Facing);
+    const UGameInstance* Game = Character->GetGameInstance();
+    const UTNWKPlayHudSubsystem* Hud = Game ? Game->GetSubsystem<UTNWKPlayHudSubsystem>() : nullptr;
+    if (Hud && Hud->IsMenuOpen()) { return; } // Paused: nobody gets up, gives up or lets go meanwhile.
     const FVector Look = Facing.Vector();
     const FVector Feet = Character->GetActorLocation() - FVector(0.0, 0.0, Character->GetSimpleCollisionHalfHeight());
     SyncPeople(Feet, Eye, Look);
 
-    const UGameInstance* Game = Character->GetGameInstance();
-    const UTNWKPlayHudSubsystem* Hud = Game ? Game->GetSubsystem<UTNWKPlayHudSubsystem>() : nullptr;
-    const bool bCanAct = bEnabled && bAwake && PlayerController->HasGameplayControl() && !Character->IsMounted() && !(Hud && Hud->IsMenuOpen());
+    const bool bCanAct = bEnabled && bAwake && PlayerController->HasGameplayControl() && !Character->IsMounted();
 
     FTNWKCombatInput Input;
     Input.DeltaSeconds = DeltaTime;
