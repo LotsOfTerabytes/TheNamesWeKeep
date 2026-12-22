@@ -25,6 +25,10 @@ struct TNWKSTORY_API FStorySaveFile
 	/** The save or its backup is on disk. */
 	static bool Exists(const FString& Path);
 
-	/** When this one file was written, UTC, or FDateTime::MinValue() if it is not there. */
-	static FDateTime Modified(const FString& Path);
+	/**
+	 * When this one save was made, UTC, or FDateTime::MinValue() if it is not there. Its own savedAt, from the first few
+	 * hundred bytes, because file times here are whole seconds and two saves can be closer than that; the file's time if
+	 * it can't be read. Not checked: a damaged file may say anything, and is refused when it is loaded.
+	 */
+	static FDateTime SavedAt(const FString& Path);
 };

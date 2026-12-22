@@ -837,6 +837,14 @@ FName UTNWKFreeRoamDirector::GetActiveActivity() const
     return Activities.IsValidIndex(ActiveIndex) && Activities[ActiveIndex] ? Activities[ActiveIndex]->ActivityId : FName();
 }
 
+bool UTNWKFreeRoamDirector::GetStoodPlace(FVector& OutFeet, float& OutYaw) const
+{
+    if (GetActiveActivity().IsNone()) { return false; }
+    OutFeet = StoodAt;
+    OutYaw = StoodYaw;
+    return true;
+}
+
 void UTNWKFreeRoamDirector::TakeOffer(FName MissionId)
 {
     Prompt.Reset();

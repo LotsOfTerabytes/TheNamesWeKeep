@@ -222,6 +222,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::Scuffle(const FText& Objective)
     Step.Objective = Objective;
     struct FFight { int32 Shoved[2] = { 0, 0 }; float Reel[2] = { 0, 0 }; float Ready = 0.0f; };
     const TSharedRef<FFight> Fight = MakeShared<FFight>();
+    Step.Begin = [this]() { bScuffling = true; };
     Step.Tick = [this, Fight](float DeltaSeconds)
     {
         const FName Names[2] = { TEXT("road_man"), TEXT("road_man_2") };
@@ -242,6 +243,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::Scuffle(const FText& Objective)
         }
         if (Nearest == INDEX_NONE)
         {
+            bScuffling = false;
             Hud->ClearPrompt();
             return true;
         }
@@ -541,6 +543,7 @@ void ATNWKOpeningDirector::BuildP02(FName Stage)
         Clerk->SetActorHiddenInGame(false);
         Clerk->Place(Station + FVector(950, 890, 20), -90.0f);
         Sack->SetActorHiddenInGame(false);
+        Sack->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform); // Loaded on the wagon last time, if there was one.
         Sack->SetActorLocation(Station + FVector(650, 720, 20));
     }
 

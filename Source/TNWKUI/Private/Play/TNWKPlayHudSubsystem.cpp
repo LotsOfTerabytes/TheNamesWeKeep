@@ -17,6 +17,8 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
+#define LOCTEXT_NAMESPACE "TNWKPlayHud"
+
 using namespace TNWKCoverLayout;
 
 namespace
@@ -124,6 +126,20 @@ void UTNWKPlayHudSubsystem::EnsureHud()
                 ]
             ]
         ]
+
+        // The saved sign: top right, where nothing else is. A word, not a symbol or anything that turns.
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(TAttribute<FMargin>::CreateLambda([V]() { return HudMargin(V->bWideHudMargin); }))
+        [
+            SNew(SBorder).BorderImage(HudScrim()).Padding(FMargin(14.0f, 6.0f))
+            .Visibility_Lambda([Weak]() { return Weak.IsValid() && Weak->GetSavedOpacity() > 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            .BorderBackgroundColor_Lambda([Weak]() { return FSlateColor(WithAlpha(Scrim(), Weak.IsValid() ? HudScrimAlpha * Weak->GetSavedOpacity() : 0.0f)); })
+            .ColorAndOpacity_Lambda([Weak]() { return FLinearColor(1.0f, 1.0f, 1.0f, Weak.IsValid() ? Weak->GetSavedOpacity() : 0.0f); })
+            [
+                SNew(STextBlock).Font(FontOf(ETNWKCoverFace::Text, SupportPx, ETNWKTextRole::Small))
+                .ColorAndOpacity_Lambda([Weak]() { return FSlateColor(Weak.IsValid() && Weak->bSaveFailed ? FLinearColor(FColor(0xE0, 0x67, 0x5C)) : UiMuted()); })
+                .Text_Lambda([Weak]() { return Weak.IsValid() && Weak->bSaveFailed ? LOCTEXT("SaveFailed", "The game could not be saved") : LOCTEXT("Saved", "Saved"); })
+            ]
+        ]
     ];
     Client->AddViewportWidgetContent(HudWidget.ToSharedRef(), HudZOrder);
 }
@@ -149,6 +165,19 @@ void UTNWKPlayHudSubsystem::ClearObjective()
 void UTNWKPlayHudSubsystem::ShowObjectiveAgain()
 {
     ObjectiveShownAt = FApp::GetCurrentTime();
+}
+
+void UTNWKPlayHudSubsystem::ShowSaved(bool bOk)
+{
+    EnsureHud();
+    bSaveFailed = !bOk;
+    SavedShownAt = FApp::GetCurrentTime();
+}
+
+float UTNWKPlayHudSubsystem::GetSavedOpacity() const
+{
+    const double Age = FApp::GetCurrentTime() - SavedShownAt;
+    return static_cast<float>(FMath::Clamp(((bSaveFailed ? ObjectiveSeconds : SavedSeconds) + FadeSeconds - Age) / FadeSeconds, 0.0, 1.0));
 }
 
 float UTNWKPlayHudSubsystem::GetObjectiveOpacity() const
@@ -273,3 +302,5 @@ void UTNWKPlayHudSubsystem::ChooseMenuButton(int32 Button)
         Chosen.ExecuteIfBound(Button);
     }
 }
+
+#undef LOCTEXT_NAMESPACE

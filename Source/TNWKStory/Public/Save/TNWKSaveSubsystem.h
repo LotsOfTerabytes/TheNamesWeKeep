@@ -112,7 +112,8 @@ public:
 	/** Milliseconds of game thread the last background save took, and the most any has taken in this session. */
 	double GetLastSaveMs() const { return LastSaveMs; }
 	double GetWorstSaveMs() const { return WorstSaveMs; }
-	int32 GetSavesStarted() const { return SavesStarted; }
+	/** Rotating autosaves begun in this session. */
+	int32 GetAutosavesStarted() const { return AutosavesStarted; }
 
 	/** Waits for every write in flight. Loads and shutdown do this themselves. */
 	void FlushWrites();
@@ -195,7 +196,7 @@ private:
 	FStoryAutosaveRotation Rotation;
 	double LastSaveMs = 0.0;
 	double WorstSaveMs = 0.0;
-	int32 SavesStarted = 0;
+	int32 AutosavesStarted = 0;
 	int32 PlaySecondsBase = 0;
 	double SessionStart = 0.0;
 };

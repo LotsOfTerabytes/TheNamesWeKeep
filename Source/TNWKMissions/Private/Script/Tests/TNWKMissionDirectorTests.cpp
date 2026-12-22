@@ -289,6 +289,42 @@ bool FTNWKMissionCheckpointRestartTest::RunTest(const FString& Parameters)
 
 // -----------------------------------------------------------------------------------------------------------------
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKMissionResumeTest, "TNWK.Missions.Director.Resume", TNWKMissionTests::TestFlags)
+
+bool FTNWKMissionResumeTest::RunTest(const FString& Parameters)
+{
+	// Saved past the checkpoint, with an approach chosen: a second game picks it up at the checkpoint, before the choice.
+	using namespace TNWKMissionTests;
+	FHarness First;
+	const FTNWKMissionRecordView Record = ClerkRecord();
+	First.Add(Record, ClerkScript(Record));
+	First.Director->RequestStart(TEXT("C2_04"));
+	First.Fire(TEXT("talk"));
+	First.Fire(TEXT("find_clerk_done"));
+	TestEqual(TEXT("one stage on"), First.Director->GetCurrentStage(), FName(TEXT("obtain")));
+
+	FHarness Second;
+	Second.Story->Journal = First.Story->Journal;
+	Second.Add(Record, ClerkScript(Record));
+	TestFalse(TEXT("only the mission that is running"), Second.Director->ResumeMission(TEXT("P01")));
+	TestEqual(TEXT("a refusal writes nothing"), Second.Story->Writes, 0);
+	TestTrue(TEXT("picked up"), Second.Director->ResumeMission(TEXT("C2_04")));
+	TestEqual(TEXT("at the checkpoint"), Second.Director->GetCurrentStage(), FName(TEXT("find_clerk")));
+	TestTrue(TEXT("the approach is to be chosen again"), Second.Director->GetChosenApproach().IsNone());
+	TestEqual(TEXT("said once"), Second.CountEvents(ETNWKMissionEventType::Resumed), 1);
+	TestEqual(TEXT("not as a failure"), Second.CountEvents(ETNWKMissionEventType::Restarted), 0);
+	TestEqual(TEXT("the stage is entered once"), Second.CountEvents(ETNWKMissionEventType::StageReached), 1);
+	TestEqual(TEXT("without a second start"), Second.Story->CountType(TEXT("MissionStarted")), 1);
+	TestEqual(TEXT("one write, through the runtime"), Second.Story->Writes, 1);
+	TestEqual(TEXT("and guarded"), Second.Story->UnguardedWrites, 0);
+	TestFalse(TEXT("not twice"), Second.Director->ResumeMission(TEXT("C2_04")));
+	for (const TCHAR* Trigger : { TEXT("night"), TEXT("find_clerk_done"), TEXT("obtain_done"), TEXT("roster_done") }) { Second.Fire(Trigger); }
+	TestTrue(TEXT("and it plays to its end"), Second.Story->IsComplete(TEXT("C2_04")));
+	return !HasAnyErrors();
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKMissionFailureConditionTest, "TNWK.Missions.Director.FailureCondition", TNWKMissionTests::TestFlags)
 
 bool FTNWKMissionFailureConditionTest::RunTest(const FString& Parameters)

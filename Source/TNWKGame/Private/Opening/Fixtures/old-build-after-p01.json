@@ -1,0 +1,124 @@
+{
+  "format": "tnwk.save",
+  "schemaVersion": 1,
+  "contentVersion": "0.1.2",
+  "build": "++UE5+Release-5.8-CL-58902052",
+  "savedAt": "2026-12-22T14:51:02.577Z",
+  "summary": {
+    "storyDate": "1903-04-18",
+    "chapter": "P",
+    "protagonist": "amos",
+    "label": "Free roam, P",
+    "playSeconds": 54
+  },
+  "journal": [
+    {
+      "seq": 1,
+      "type": "GameStarted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "contentVersion": "0.1.2",
+        "startDate": "1903-04-18"
+      }
+    },
+    {
+      "seq": 2,
+      "type": "MissionStarted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01"
+      }
+    },
+    {
+      "seq": 3,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "missionStart",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 4,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "carry",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 5,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "doorway",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 6,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "level",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 7,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "supper",
+        "checkpoint": true
+      }
+    },
+    {
+      "seq": 8,
+      "type": "StageReached",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01",
+        "stage": "promise",
+        "checkpoint": false
+      }
+    },
+    {
+      "seq": 9,
+      "type": "MissionCompleted",
+      "v": 1,
+      "date": "1903-04-18",
+      "data": {
+        "mission": "P01"
+      }
+    }
+  ],
+  "physical": {
+    "player": {
+      "zone": "mercy"
+    },
+    "entities": {
+      "roam.known": {
+        "v": 1,
+        "found": [],
+        "heard": [],
+        "done": []
+      }
+    }
+  },
+  "checksum": "sha256:4e32c4d4afbc21891e8208e5b6ab1ec30cd908d9098982a8069c194f3c377342"
+}

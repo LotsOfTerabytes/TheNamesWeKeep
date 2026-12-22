@@ -143,8 +143,9 @@ void UTNWKFreeRoamDirector::Present(const FTNWKRoamEvent& Event)
         {
             FString Error;
             UTNWKSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTNWKSaveSubsystem>() : nullptr;
-            bSafeSaved = Saves && Saves->SaveLastSafe(Error);
-            if (Saves && !bSafeSaved) { UE_LOG(LogTNWKFreeRoam, Warning, TEXT("The last safe place was not saved: %s"), *Error); }
+            // On a worker: this happens in the middle of play. A refusal (something is in the way) keeps the one before.
+            if (Saves && Saves->RefreshLastSafe(Error)) { bSafeSaved = true; }
+            else if (Saves) { UE_LOG(LogTNWKFreeRoam, Log, TEXT("The last safe place was not saved: %s"), *Error); }
         }
         break;
     default:

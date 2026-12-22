@@ -65,7 +65,24 @@ bool FStorySaveFile::Exists(const FString& Path)
 	return FStorySaveFolder::MayUse(Path) && (IFileManager::Get().FileExists(*Path) || IFileManager::Get().FileExists(*BackupPath(Path)));
 }
 
-FDateTime FStorySaveFile::Modified(const FString& Path)
+FDateTime FStorySaveFile::SavedAt(const FString& Path)
 {
-	return FStorySaveFolder::MayUse(Path) ? IFileManager::Get().GetTimeStamp(*Path) : FDateTime::MinValue();
+	if (!FStorySaveFolder::MayUse(Path) || !IFileManager::Get().FileExists(*Path))
+	{
+		return FDateTime::MinValue();
+	}
+	const FDateTime Modified = IFileManager::Get().GetTimeStamp(*Path);
+	const TUniquePtr<IFileHandle> File(FPlatformFileManager::Get().GetPlatformFile().OpenRead(*Path, true));
+	uint8 Bytes[512];
+	const int64 Wanted = File.IsValid() ? FMath::Min<int64>(File->Size(), UE_ARRAY_COUNT(Bytes)) : 0;
+	if (Wanted <= 0 || !File->Read(Bytes, Wanted))
+	{
+		return Modified;
+	}
+	const FString Head(static_cast<int32>(Wanted), reinterpret_cast<const ANSICHAR*>(Bytes));
+	const FString Key(TEXT("\"savedAt\": \""));
+	const int32 From = Head.Find(Key, ESearchCase::CaseSensitive);
+	const int32 To = From == INDEX_NONE ? INDEX_NONE : Head.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, From + Key.Len());
+	FDateTime Said;
+	return To != INDEX_NONE && FDateTime::ParseIso8601(*Head.Mid(From + Key.Len(), To - From - Key.Len()), Said) ? Said : Modified;
 }

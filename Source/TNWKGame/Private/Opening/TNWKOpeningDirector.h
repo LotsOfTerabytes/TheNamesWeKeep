@@ -10,6 +10,7 @@
 #include "GameFramework/Actor.h"
 #include "Player/TNWKPlayerTypes.h"
 #include "Conversation/TNWKConversationTypes.h"
+#include "Opening/TNWKOpeningSave.h"
 #include "TNWKOpeningDirector.generated.h"
 
 class ATNWKGreyboxPerson;
@@ -93,6 +94,7 @@ public:
     /** The settings this level's own things answer to; UTNWKPlayerOptionsSubsystem does the input and the camera. */
     void ApplySettings(const FTNWKPlayerSettings& Settings);
     void StartNewGame();
+    /** Loads the newest save that loads and goes on from it, saying so if a newer one would not. False if none did. */
     bool ContinueGame();
 #if !UE_BUILD_SHIPPING
     /** Tests: begin in Mercy as if Completed had just been finished. */
@@ -100,6 +102,12 @@ public:
     /** Tests and look-round shots: a free day, standing (or riding) anywhere in the valley. */
     void DebugFreeDay(FName Completed);
     void DebugPlace(const FVector2D& At, float Yaw);
+    /** Tests: begin a mission as if the one before it had just been finished. */
+    void DebugStartMission(FName Mission);
+    /** Tests: the pause page. */
+    void DebugPause() { OpenPause(); }
+    /** Tests: into the saddle at once. */
+    void DebugMount() { SitInSaddle(); }
     void DebugTalk(const TArray<FName>& Lines) { Talk(Lines); }
 #endif
 
@@ -118,11 +126,33 @@ public:
     /** Names and target marks, drawn on the canvas so they read in any light. */
     void DrawLabels(class AHUD& Screen, float ScreenHeight) const;
 
-    /** auto_1 for a player; automated runs use auto_2 and auto_3, so they never touch a real save. */
+    /** The one slot the first builds saved to. Now autosaves rotate, and automated runs have a folder of their own (FStorySaveFolder). */
     const TCHAR* SaveSlot() const;
     bool HasSave() const;
+    ETNWKOpeningPhase GetPhase() const { return PlayPhase; }
+    /** Why this is no moment to save, or null. */
+    const TCHAR* WhyNotSave() const;
+    FTNWKOpeningPlace WhereNow() const;
 
 private:
+    friend class FTNWKOpeningSaves;
+
+    // ---- keeping the player's place (TNWKOpeningSave.cpp) ----
+    void SetupSaves();
+    void EndSaves();
+    void KeepPlace(EStoryAutosaveReason Reason);
+    void HandleSaved(const FString& Slot, bool bOk, const FString& Error);
+    /** One plain page with one button. */
+    void Tell(const FText& Title, const FText& Line, const FText& Button, TFunction<void()> Then);
+    /** New game, asking first if there is a save it would write over. */
+    void AskNewGame();
+    /** Picks play up from the save just loaded, behind the title's cover. */
+    void GoOn();
+    void GoOnWithMission(FName Mission);
+    void GoOnWithDay(FName Completed);
+    void SitInSaddle();
+    void GetOffAtOnce();
+
     // ---- setup (TNWKOpeningDirector.cpp) ----
     bool BindServices();
     void RegisterScripts();
@@ -175,7 +205,11 @@ private:
     void AddFreeDay(FName Completed);
     /** Where the next mission is taken up, whenever the player likes. */
     void AddSetOut(FName Completed);
+    /** What follows once the day has begun: what there is to set out on, if anything. */
+    void AddAfterMorning(FName Completed);
     void AddNotice();
+    /** P02's content notice. The answer comes once; the token is as FTNWKOnNoticeAnswered says. */
+    void ShowContentNotice(TFunction<void(bool bGo, FTNWKCoverToken Token)> Answered);
     void StopRoaming();
     void TickRoam(float DeltaSeconds);
     void OpenNotebook();
@@ -291,8 +325,10 @@ private:
     TObjectPtr<ATNWKGreyboxFire> Fire;
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxSet> NightLamps;
-    /** The evenings whose talk by the fire has been heard: staying in Mercy does not repeat it. */
+    /** The evenings whose talk by the fire has been heard: staying in Mercy does not repeat it. Saved. */
     TSet<FName> FiresidesHeard;
+    /** Missions whose content notice this player has answered. Saved. */
+    TSet<FName> NoticesGiven;
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxSet> Log;
     UPROPERTY(Transient)
@@ -319,6 +355,12 @@ private:
     TArray<float> DayWaits;
 
     // ---- running state ----
+    TSharedPtr<FTNWKOpeningSaves> Keeper;
+    ETNWKOpeningPhase PlayPhase = ETNWKOpeningPhase::None;
+    FTNWKConversationHandle LatestTalk;
+    bool bScuffling = false;
+    /** The stage about to be entered was entered before: a restart, or a save picked up. */
+    bool bStageAgain = false;
     TArray<FTNWKOpeningStep> Steps;
     int32 StepIndex = 0;
     bool bStepBegun = false;

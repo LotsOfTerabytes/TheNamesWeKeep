@@ -103,17 +103,6 @@ ATNWKOpeningDirector::ATNWKOpeningDirector()
     PrimaryActorTick.TickGroup = TG_PostPhysics;
 }
 
-const TCHAR* ATNWKOpeningDirector::SaveSlot() const
-{
-    return AutoOption == INDEX_NONE ? TEXT("auto_1") : AutoOption == 0 ? TEXT("auto_2") : TEXT("auto_3");
-}
-
-bool ATNWKOpeningDirector::HasSave() const
-{
-    const UTNWKSaveSubsystem* Saves = UTNWKSaveSubsystem::Get(this);
-    return Saves && Saves->DoesSlotExist(SaveSlot());
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Setup
 
@@ -158,6 +147,7 @@ void ATNWKOpeningDirector::BeginPlay()
     BuildSets();
     SetupRoam();
     SetupLiving();
+    SetupSaves();
 
     if (ATNWKPlayerCharacter* Amos = Player())
     {
@@ -223,6 +213,7 @@ void ATNWKOpeningDirector::CutAfterCover(UWorld* World, ELevelTick, float)
 
 void ATNWKOpeningDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    EndSaves(); // First: the sky and the weather it answers for are still there.
     FWorldDelegates::OnWorldPostActorTick.Remove(CutHandle);
     if (CutFrames > 0) { CaptureSkyAtOnce(false); }
     // The cover, the menu and the pause belong to the game instance and outlive this level: leave none of them up.
@@ -391,7 +382,9 @@ void ATNWKOpeningDirector::DressLevel()
 
 void ATNWKOpeningDirector::HoldForStreaming(TFunction<void()> Release)
 {
-    if (StreamingDone) { StreamingDone(); }
+    const TFunction<void()> Last = MoveTemp(StreamingDone);
+    StreamingDone = nullptr;
+    if (Last) { Last(); }
     StreamingDone = MoveTemp(Release);
     StreamingFor = 0.0f;
 }
@@ -420,6 +413,9 @@ void ATNWKOpeningDirector::OpenTitle()
     ClearSteps();
     Hud->ClearObjective();
     HoldTitleCover();
+    StopRoaming();
+    PlayPhase = ETNWKOpeningPhase::None;
+    GetOffAtOnce();
     StageMercy(false, false);
     SetTime(16, 30);
     PlacePlayer(FVector(-300, -900, 0), 90.0f);
@@ -443,11 +439,11 @@ void ATNWKOpeningDirector::OpenTitle()
         const int32 Choice = bCanContinue ? Button : Button + 1;
         if (Choice == 0)
         {
-            if (!ContinueGame()) { OpenTitle(); }
+            ContinueGame();
         }
         else if (Choice == 1)
         {
-            StartNewGame();
+            AskNewGame();
         }
         else if (Choice == 2)
         {
@@ -468,40 +464,15 @@ void ATNWKOpeningDirector::StartNewGame()
 {
     if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
     bAtEnd = false;
+    Missions->Forget();
     FStoryJournalState* Journal = Story->GetJournalState();
     Journal->Replace(FStoryWorld::NewGame(Journal->World().ContentShared()));
     FiresidesHeard.Reset();
+    NoticesGiven.Reset();
     if (Roam.IsValid()) { Roam->ForgetEverything(); }
+    if (UTNWKSaveSubsystem* Saves = UTNWKSaveSubsystem::Get(this)) { Saves->BeginNewGame(); }
     RequestMission(MissionP01);
     ReleaseTitleCover();
-}
-
-bool ATNWKOpeningDirector::ContinueGame()
-{
-    UTNWKSaveSubsystem* Saves = UTNWKSaveSubsystem::Get(this);
-    const FStorySaveLoadResult Loaded = Saves ? Saves->LoadFromSlot(SaveSlot()) : FStorySaveLoadResult();
-    if (!Saves || !Loaded.bOk)
-    {
-        UE_LOG(LogTNWKOpening, Warning, TEXT("The save could not be loaded: %s"), *Loaded.Message);
-        return false;
-    }
-    // Saves are made only between missions, so the last finished mission says where the player is.
-    FName Completed;
-    const FStoryWorld& World = Story->GetJournalState()->World();
-    for (const FName Mission : Missions3)
-    {
-        if (World.Status(Mission) == EStoryMissionStatus::Complete) { Completed = Mission; }
-    }
-    if (Completed.IsNone())
-    {
-        RequestMission(MissionP01);
-    }
-    else
-    {
-        PlayInterlude(Completed, true);
-    }
-    ReleaseTitleCover();
-    return true;
 }
 
 #if !UE_BUILD_SHIPPING
@@ -525,6 +496,18 @@ void ATNWKOpeningDirector::DebugFreeDay(FName Completed)
     if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
     ClearSteps();
     AddFreeDay(Completed);
+    ReleaseTitleCover();
+}
+
+void ATNWKOpeningDirector::DebugStartMission(FName Mission)
+{
+    const int32 Index = MakeArrayView(Missions3).Find(Mission);
+    if (Index == 0) { StartNewGame(); return; }
+    Missions->Forget();
+    FString Error;
+    if (!Story->DebugSetBeat(Missions3[Index - 1], EStoryBeatPhase::After, Error)) { Problem(Error); return; }
+    if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
+    RequestMission(Mission);
     ReleaseTitleCover();
 }
 
@@ -753,7 +736,10 @@ void ATNWKOpeningDirector::OpenPause()
     Menu.Buttons.Add(LOCTEXT("Settings", "Settings"));
     Menu.Buttons.Add(LOCTEXT("Controls", "Controls"));
     Menu.Buttons.Add(LOCTEXT("PauseQuit", "Quit"));
-    Menu.Footnote = LOCTEXT("PauseNote", "Your place is kept after each finished mission.");
+    Menu.Footnote = PlayPhase == ETNWKOpeningPhase::Mission
+        ? LOCTEXT("PauseNoteMission", "Your place is kept as you play. This mission will go on from its last stopping point.")
+        : LOCTEXT("PauseNote", "Your place is kept as you play.");
+    if (PlayPhase == ETNWKOpeningPhase::Day) { KeepPlace(EStoryAutosaveReason::SafePoint); } // Stopping is as quiet as a day gets.
     UGameplayStatics::SetGamePaused(this, true);
     Hud->OpenMenu(Menu, FTNWKOnMenuChosen::CreateWeakLambda(this, [this](int32 Button)
     {
@@ -830,6 +816,7 @@ void ATNWKOpeningDirector::RequestMission(FName Mission)
     ClearSteps();
     StopRoaming();
     PendingMission = Mission;
+    PlayPhase = ETNWKOpeningPhase::None; // Until its first stage: the day is over and the mission has not begun.
     if (Missions->RequestStart(Mission) == ETNWKStartRequestResult::Refused)
     {
         Problem(FString::Printf(TEXT("%s was refused"), *Mission.ToString()));
@@ -845,6 +832,11 @@ void ATNWKOpeningDirector::HandleMissionEvent(const FTNWKMissionEvent& Event)
         break;
     case ETNWKMissionEventType::Restarted:
         ++Restarts;
+        bStageAgain = true;
+        break;
+    case ETNWKMissionEventType::Resumed:
+        bStageAgain = true;
+        StageMercy(true, true); // Everyone out of sight; the stage about to be entered shows who it needs.
         break;
     case ETNWKMissionEventType::StageReached:
         StageReached(Event.MissionId, Event.StageId);
@@ -853,11 +845,9 @@ void ATNWKOpeningDirector::HandleMissionEvent(const FTNWKMissionEvent& Event)
     {
         RunningMission = NAME_None;
         RunningStage = NAME_None;
-        FString Error;
-        if (UTNWKSaveSubsystem* Saves = UTNWKSaveSubsystem::Get(this); !Saves || !Saves->SaveToSlot(SaveSlot(), Error))
-        {
-            Problem(FString::Printf(TEXT("the save after %s failed: %s"), *Event.MissionId.ToString(), *Error));
-        }
+        ClearSteps();
+        PlayPhase = ETNWKOpeningPhase::Evening;
+        KeepPlace(EStoryAutosaveReason::MissionComplete);
         PlayInterlude(Event.MissionId, false);
         break;
     }
@@ -879,9 +869,22 @@ void ATNWKOpeningDirector::StageReached(FName Mission, FName Stage)
     if (Mission == MissionP01) { BuildP01(Stage); }
     else if (Mission == MissionP02) { BuildP02(Stage); }
     else { BuildC1_01(Stage); }
+
+    // The place to come back to: the mission's start, then each stage its record marks as a checkpoint.
+    PlayPhase = ETNWKOpeningPhase::Mission;
+    const FStoryMissionDef* Record = Story->GetJournalState()->World().Content().FindMission(Mission);
+    const int32 Index = Record ? Record->Stages.IndexOfByPredicate([Stage](const FStoryStage& Each) { return Each.Id == Stage; }) : INDEX_NONE;
+    if (Index != INDEX_NONE && !bStageAgain && (Index == 0 || Record->Stages[Index].bCheckpoint))
+    {
+        const bool bChapter = Index == 0 && CardFor(TEXT("MissionStart")).Kind == ETNWKCoverCardKind::Chapter;
+        KeepPlace(bChapter ? EStoryAutosaveReason::ChapterCard : Index == 0 ? EStoryAutosaveReason::MissionStart : EStoryAutosaveReason::Checkpoint);
+    }
+    bStageAgain = false;
+
     if (CoverApi->IsCovered())
     {
         const FName Work(TEXT("OpeningStageStreaming"));
+        HoldForStreaming(nullptr); // Lets go of the last one first: they share a name.
         CoverAdapter->AddPendingWork(Work);
         HoldForStreaming([this, Work]() { CoverAdapter->CompleteWork(Work); });
     }
@@ -891,6 +894,7 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
 {
     ClearSteps();
     StopRoaming();
+    PlayPhase = ETNWKOpeningPhase::Evening;
     if (Completed == MissionC101)
     {
         // The end of the story so far; coming back to a finished save goes straight to the open valley.
@@ -906,11 +910,10 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         SeatSupper(false);
         SeatFireside(Completed);
         PlacePlayer(FVector(-20, 720, 0), -70.0f);
-        FiresidesHeard.Add(Completed); // A save is made before the talk; coming back to it goes straight on.
+        FiresidesHeard.Add(Completed); // Heard already, or a save too old to say: it goes straight on.
     }
     else if (!FiresidesHeard.Contains(Completed))
     {
-        FiresidesHeard.Add(Completed);
         const bool bFirst = Completed == MissionP01;
         FTNWKCoverCard Card;
         Card.Kind = ETNWKCoverCardKind::Dated;
@@ -936,7 +939,12 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
                 TEXT("p01_rosa_0080"), TEXT("p01_amos_0220"), TEXT("p01_rosa_0090") })
             : TArray<FName>({ TEXT("p02_bea_0030"), TEXT("p02_amos_0100"), TEXT("p02_bea_0040"), TEXT("p02_nathan_0010"), TEXT("p02_amos_0110"), TEXT("p02_nathan_0020"), TEXT("p02_bea_0050"),
                 TEXT("p02_amos_0120"), TEXT("p02_bea_0060"), TEXT("p02_amos_0130"), TEXT("p02_bea_0070"), TEXT("p02_amos_0140"), TEXT("p02_bea_0080"), TEXT("p02_amos_0150"), TEXT("p02_bea_0090") })));
-        Add(Do([this]() { StandPlayer(FPlaces::FireSeat + FVector(-75, -45, 0), 72.0f); }));
+        Add(Do([this, Completed]()
+        {
+            FiresidesHeard.Add(Completed);
+            StandPlayer(FPlaces::FireSeat + FVector(-75, -45, 0), 72.0f);
+            KeepPlace(EStoryAutosaveReason::SafePoint); // The talk isn't to be sat through twice.
+        }));
     }
     if (Completed == MissionP01)
     {
@@ -947,7 +955,6 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         }));
         Add(Use(LOCTEXT("TurnInFirst", "Turn in for the night"), FPlaces::Bedroll + FVector(0, 0, 20), LOCTEXT("SleepFirst", "Lie down")));
         AddFreeDay(Completed);
-        AddNotice();
     }
     else
     {
@@ -958,26 +965,33 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         }));
         Add(Use(LOCTEXT("TurnIn", "Turn in for the night"), FPlaces::Bedroll + FVector(0, 0, 20), LOCTEXT("Sleep", "Lie down")));
         AddFreeDay(Completed);
-        Add(Do([this]() { RequestMission(MissionC101); }));
     }
 }
 
 /** P02 holds the 1891 memory: say so first, and let the player keep the day instead. */
+void ATNWKOpeningDirector::ShowContentNotice(TFunction<void(bool, FTNWKCoverToken)> Answered)
+{
+    FTNWKNoticeRequest Request;
+    Request.Kind = ETNWKNoticeKind::ContentAndPhotosensitivity;
+    Request.MissionId = MissionP02;
+    Request.Title = LOCTEXT("NoticeTitle", "Before you ride");
+    Request.Body = LOCTEXT("NoticeBody", "This mission contains a short memory of a fire in 1891, in which people are shut inside a building. It is shown at night, without flashing light, and the people inside are heard, not seen.");
+    CoverApi->ShowNotice(Request, FTNWKOnNoticeAnswered::CreateWeakLambda(this, [this, Answered = MoveTemp(Answered)](ETNWKNoticeAnswer Given, FTNWKCoverToken Token)
+    {
+        const bool bGo = Given == ETNWKNoticeAnswer::Continue;
+        if (bGo && Token.IsValid()) { NoticesGiven.Add(MissionP02); } // Shown and answered, not skipped by the player's setting.
+        Answered(bGo, Token);
+    }));
+}
+
 void ATNWKOpeningDirector::AddNotice()
 {
-    const TSharedRef<TOptional<bool>> Answer = MakeShared<TOptional<bool>>();
     FTNWKOpeningStep Notice;
     Notice.bUnderCover = true;
-    Notice.Begin = [this, Answer]()
+    Notice.Begin = [this]()
     {
-        FTNWKNoticeRequest Request;
-        Request.Kind = ETNWKNoticeKind::ContentAndPhotosensitivity;
-        Request.MissionId = MissionP02;
-        Request.Title = LOCTEXT("NoticeTitle", "Before you ride");
-        Request.Body = LOCTEXT("NoticeBody", "This mission contains a short memory of a fire in 1891, in which people are shut inside a building. It is shown at night, without flashing light, and the people inside are heard, not seen.");
-        CoverApi->ShowNotice(Request, FTNWKOnNoticeAnswered::CreateWeakLambda(this, [this, Answer](ETNWKNoticeAnswer Given, FTNWKCoverToken Token)
+        ShowContentNotice([this](bool bGo, FTNWKCoverToken Token)
         {
-            const bool bGo = Given == ETNWKNoticeAnswer::Continue;
             if (bGo)
             {
                 RequestMission(MissionP02);
@@ -987,10 +1001,9 @@ void ATNWKOpeningDirector::AddNotice()
             {
                 // The same day goes on, wherever Amos was standing.
                 ClearSteps();
-                AddSetOut(MissionP01);
-                AddNotice();
+                AddAfterMorning(MissionP01);
             }
-        }));
+        });
     };
     Notice.Tick = [](float) { return false; }; // The answer replaces these steps.
     Add(MoveTemp(Notice));
@@ -1030,6 +1043,7 @@ void ATNWKOpeningDirector::ClearSteps()
     if (Hud.IsValid()) { Hud->ClearPrompt(); }
     if (ATNWKPlayerCharacter* Amos = Player()) { Amos->LocomotionIntentHandler.Unbind(); }
     bCarrying = false;
+    bScuffling = false;
     Escort = nullptr;
     AfterSteps = nullptr;
     if (StepCover.IsValid())
@@ -1499,6 +1513,7 @@ FTNWKConversationHandle ATNWKOpeningDirector::Talk(const TArray<FName>& Lines)
     {
         Problem(FString::Printf(TEXT("the conversation at %s did not start"), *Lines[0].ToString()));
     }
+    LatestTalk = Handle;
     return Handle;
 }
 

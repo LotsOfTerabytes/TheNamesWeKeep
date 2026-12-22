@@ -156,6 +156,50 @@ bool FTNWKRuntimeMissionTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKRuntimeResumeTest, "TNWK.Missions.Runtime.Resume", TNWKStoryRuntimeTests::RuntimeTestFlags)
+
+bool FTNWKRuntimeResumeTest::RunTest(const FString& Parameters)
+{
+	// Every required mission, stopped at every stage: picked up, it is exactly as it was at its latest checkpoint.
+	const TUniquePtr<FStoryJournalState> Any = TNWKStoryRuntimeTests::StateAt(*this, TEXT("P01"), EStoryBeatPhase::Running);
+	if (!Any.IsValid())
+	{
+		return false;
+	}
+	const FTNWKMissionWriteScope Scope(TEXT("RuntimeTest"));
+	int32 Stops = 0;
+	for (const FStoryMissionDef& Mission : Any->World().Content().Missions)
+	{
+		if (!Mission.bRequired) { continue; }
+		const TUniquePtr<FStoryJournalState> State = TNWKStoryRuntimeTests::StateAt(*this, *Mission.Id.ToString(), EStoryBeatPhase::Running);
+		if (!State.IsValid()) { continue; }
+		FName Checkpoint = State->World().State().Checkpoint.IsSet() ? State->World().State().Checkpoint->Stage : FName();
+		int32 Length = State->World().State().Checkpoint.IsSet() ? State->World().State().Checkpoint->JournalLength : 0;
+		for (const FStoryStage& Stage : Mission.Stages)
+		{
+			FTNWKStoryMissionRuntime Playing(*State);
+			Playing.ReachStage(Stage.Id);
+			if (Stage.bCheckpoint)
+			{
+				Checkpoint = Stage.Id;
+				Length = State->World().Journal().Num();
+			}
+			FStoryJournalState Loaded(State->World().ContentShared());
+			Loaded.Replace(FStoryWorld(State->World()));
+			FTNWKStoryMissionRuntime Runtime(Loaded);
+			const FTNWKRestartResult Back = Runtime.ReturnToCheckpoint();
+			TestTrue(FString::Printf(TEXT("%s.%s: back to %s (%s)"), *Mission.Id.ToString(), *Stage.Id.ToString(), *Checkpoint.ToString(), *Back.Result.Message),
+				Back.Result.bOk && Back.RestartStage == Checkpoint && Loaded.World().Journal().Num() == Length && Loaded.World().State().Active == Mission.Id);
+			++Stops;
+		}
+	}
+	TestTrue(FString::Printf(TEXT("all of them (%d)"), Stops), Stops > 100);
+
+	const TUniquePtr<FStoryJournalState> Between = TNWKStoryRuntimeTests::StateAt(*this, TEXT("P02"), EStoryBeatPhase::After);
+	TestTrue(TEXT("nothing to pick up between missions"), Between.IsValid() && FTNWKStoryMissionRuntime(*Between).ReturnToCheckpoint().Result.Code == TNWKRuntimeCodes::NoMission);
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKRuntimeCargoTest, "TNWK.Missions.Runtime.Cargo", TNWKStoryRuntimeTests::RuntimeTestFlags)
 
 bool FTNWKRuntimeCargoTest::RunTest(const FString& Parameters)

@@ -34,7 +34,7 @@ void UTNWKSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	TArray<FDateTime> Times;
 	for (int32 I = 1; I <= AutosaveSlots; ++I)
 	{
-		Times.Add(FStorySaveFile::Modified(GetSlotPath(AutosaveSlot(I))));
+		Times.Add(FStorySaveFile::SavedAt(GetSlotPath(AutosaveSlot(I))));
 	}
 	Rotation.Reset(Times);
 }
@@ -190,7 +190,6 @@ bool UTNWKSaveSubsystem::SaveToSlotAsync(const FString& Slot, FString& OutError)
 	EnsureTicking();
 	LastSaveMs = (FPlatformTime::Seconds() - Began) * 1000.0;
 	WorstSaveMs = FMath::Max(WorstSaveMs, LastSaveMs);
-	++SavesStarted;
 	UE_LOG(LogTNWKSave, Log, TEXT("Saving %s: %.2f ms of game thread"), *Slot, LastSaveMs);
 	return true;
 }
@@ -221,6 +220,7 @@ void UTNWKSaveSubsystem::ServeAutosave()
 	if (SaveToSlotAsync(AutosaveSlot(Rotation.Next() + 1), Error))
 	{
 		Gate.NoteSaved(Now);
+		++AutosavesStarted;
 	}
 	else
 	{
@@ -341,7 +341,7 @@ TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetNewest() const
 	{
 		for (const bool bBackup : { false, true })
 		{
-			const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Slot, bBackup));
+			const FDateTime Modified = FStorySaveFile::SavedAt(GetSlotPath(Slot, bBackup));
 			if (Modified > FDateTime::MinValue()) { Out.Add({ Slot, bBackup, Modified }); }
 		}
 	};
@@ -380,7 +380,7 @@ TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetFallbacks(const FString& Slot
 	TArray<FStorySaveCandidate> Out;
 	auto Consider = [&Out](const FString& Candidate, bool bBackup)
 	{
-		const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Candidate, bBackup));
+		const FDateTime Modified = FStorySaveFile::SavedAt(GetSlotPath(Candidate, bBackup));
 		if (Modified > FDateTime::MinValue())
 		{
 			Out.Add({ Candidate, bBackup, Modified });
@@ -396,7 +396,7 @@ TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetFallbacks(const FString& Slot
 	Out.Sort([](const FStorySaveCandidate& A, const FStorySaveCandidate& B) { return A.Modified > B.Modified; });
 	if (IsValidSlot(Slot))
 	{
-		const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Slot, true));
+		const FDateTime Modified = FStorySaveFile::SavedAt(GetSlotPath(Slot, true));
 		if (Modified > FDateTime::MinValue())
 		{
 			Out.Insert(FStorySaveCandidate{ Slot, true, Modified }, 0);

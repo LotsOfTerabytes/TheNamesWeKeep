@@ -80,6 +80,8 @@ public:
     static constexpr int32 MenuZOrder = 1100;
     /** The objective line fades after this long (DESIGN.md, HUD). */
     static constexpr float ObjectiveSeconds = 6.0f;
+    /** The one word that says a save was made is gone in this. */
+    static constexpr float SavedSeconds = 1.6f;
 
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
@@ -90,6 +92,10 @@ public:
     /** Brings the line back (Tab or the touchpad). */
     void ShowObjectiveAgain();
     const FText& GetObjective() const { return Objective; }
+
+    /** "Saved", small and brief in the top right corner; a failed save stays as long as an objective, in the error colour. */
+    void ShowSaved(bool bOk);
+    float GetSavedOpacity() const;
 
     void SetPrompt(const FTNWKPlayPrompt& InPrompt);
     void ClearPrompt();
@@ -130,6 +136,8 @@ private:
     FText Objective;
     FText ObjectiveSupport;
     double ObjectiveShownAt = -1000.0;
+    double SavedShownAt = -1000.0;
+    bool bSaveFailed = false;
     TOptional<FTNWKPlayPrompt> Prompt;
     TOptional<FTNWKPlayMenu> Menu;
     FTNWKOnMenuChosen MenuChosen;

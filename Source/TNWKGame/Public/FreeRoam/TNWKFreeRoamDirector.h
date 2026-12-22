@@ -221,6 +221,8 @@ public:
     /** The activity under way, or None. */
     FName GetActiveActivity() const;
     FName GetCarrying() const { return Carrying; }
+    /** While something is under way: where the player stood when it began, and will stand again. */
+    bool GetStoodPlace(FVector& OutFeet, float& OutYaw) const;
     /** Ends whatever is under way and puts down whatever is carried (a mission or a scene is starting). */
     void StopActivity();
 

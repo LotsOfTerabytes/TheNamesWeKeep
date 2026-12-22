@@ -119,6 +119,17 @@ bool FTNWKSaveFileTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("and the next write recovers"), FStorySaveFile::Write(Path, TEXT("three"), Error)
 		&& FStorySaveFile::Read(Path, Text, bFromBackup) && Text == TEXT("three") && !bFromBackup);
 
+	// Which of two saves is newer comes from the saves themselves: file times are whole seconds.
+	const auto Save = [](const TCHAR* When) { return FString::Printf(TEXT("{\n  \"format\": \"x\",\n  \"build\": \"reference\",\n  \"savedAt\": \"%s\",\n  \"summary\": {}\n}\n"), When); };
+	FStorySaveFile::Write(Path, Save(TEXT("2026-12-22T14:26:26.221Z")), Error);
+	const FDateTime First = FStorySaveFile::SavedAt(Path);
+	FStorySaveFile::Write(Path, Save(TEXT("2026-12-22T14:26:26.231Z")), Error);
+	TestTrue(TEXT("ten milliseconds apart"), FStorySaveFile::SavedAt(Path) - First == FTimespan::FromMilliseconds(10));
+	TestTrue(TEXT("the backup keeps its own"), FStorySaveFile::SavedAt(FStorySaveFile::BackupPath(Path)) == First);
+	FFileHelper::SaveStringToFile(TEXT("{ \"savedAt\": \"20"), *Path);
+	TestTrue(TEXT("a cut-off file has the time it was written"), FDateTime::UtcNow() - FStorySaveFile::SavedAt(Path) < FTimespan::FromMinutes(1));
+	TestTrue(TEXT("no file, no time"), FStorySaveFile::SavedAt(Path + TEXT(".gone")) == FDateTime::MinValue());
+
 	Files.DeleteDirectory(*Dir, false, true);
 	return !HasAnyErrors();
 }

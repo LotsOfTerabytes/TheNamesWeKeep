@@ -80,7 +80,7 @@ bool FTNWKSaveIsolationTest::RunTest(const FString& Parameters)
 	{
 		const FString Theirs = FPaths::Combine(FStorySaveFolder::Player(), Slot + TEXT(".tnwksave"));
 		TestFalse(FString::Printf(TEXT("a player's %s can't be seen"), *Slot), FStorySaveFile::Exists(Theirs));
-		TestTrue(TEXT("nor its time"), FStorySaveFile::Modified(Theirs) == FDateTime::MinValue());
+		TestTrue(TEXT("nor its time"), FStorySaveFile::SavedAt(Theirs) == FDateTime::MinValue());
 	}
 	TestFalse(TEXT("nor by a roundabout path"), FStorySaveFolder::MayUse(FPaths::Combine(FStorySaveFolder::Get(), TEXT("../../SaveGames/auto_1.tnwksave"))));
 

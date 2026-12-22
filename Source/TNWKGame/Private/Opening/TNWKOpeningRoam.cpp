@@ -65,6 +65,7 @@ void ATNWKOpeningDirector::SetupRoam()
     {
         if (Atmosphere.IsValid()) { Atmosphere->SetClockMinutes(Minutes); }
         DressForHour(FMath::FloorToInt32(Minutes / 60.0f));
+        KeepPlace(EStoryAutosaveReason::Sleep); // Only sleeping moves the clock this way, and behind its cover.
     };
     Roam->BeginSession(Hooks);
 
@@ -129,6 +130,10 @@ void ATNWKOpeningDirector::EndRoam()
 
 void ATNWKOpeningDirector::HandleRoamEvent(const FTNWKRoamEvent& Event)
 {
+    if (Event.Kind == ETNWKRoamEventKind::SafePoint || Event.Kind == ETNWKRoamEventKind::PlaceFound || Event.Kind == ETNWKRoamEventKind::ActivityEnded)
+    {
+        KeepPlace(EStoryAutosaveReason::SafePoint); // The quiet moments: a while with nothing wrong, somewhere new, something finished.
+    }
     if (!Sound) { return; }
     const FVector At = Event.Activity ? Event.Activity->WhereNow() : PlayerLocation();
     if (Event.Kind == ETNWKRoamEventKind::ActivityStroke || Event.Kind == ETNWKRoamEventKind::ActivityBegan || Event.Kind == ETNWKRoamEventKind::CarrySetDown)
@@ -172,6 +177,7 @@ void ATNWKOpeningDirector::StageDay()
     }
     PlacePlayer(FVector(0, 690, 0), -90.0f);
     bRoaming = true;
+    PlayPhase = ETNWKOpeningPhase::Day;
 }
 
 void ATNWKOpeningDirector::StopRoaming()
@@ -240,13 +246,24 @@ void ATNWKOpeningDirector::AddFreeDay(FName Completed)
     Card.Kind = ETNWKCoverCardKind::Dated;
     Card.Title = bFirst ? LOCTEXT("DayOneTitle", "Morning") : bLast ? LOCTEXT("DayThreeTitle", "The Day After") : LOCTEXT("DayTwoTitle", "A Clear Day");
     Card.Line = LOCTEXT("DayLine", "Mercy");
-    Add(Cover(Card, [this]() { StageDay(); }));
-    if (bLast)
+    Add(Cover(Card, [this]()
+    {
+        StageDay();
+        KeepPlace(EStoryAutosaveReason::Sleep);
+    }));
+    AddAfterMorning(Completed);
+}
+
+void ATNWKOpeningDirector::AddAfterMorning(FName Completed)
+{
+    if (Completed == FName(TEXT("C1_01")))
     {
         Add(Until(LOCTEXT("DayLast", "Nothing has to be done today. The valley is open."), [](float) { return false; }));
         return;
     }
     AddSetOut(Completed);
+    if (Completed == FName(TEXT("P01"))) { AddNotice(); }
+    else { Add(Do([this]() { RequestMission(TEXT("C1_01")); })); }
 }
 
 void ATNWKOpeningDirector::AddSetOut(FName Completed)

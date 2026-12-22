@@ -202,6 +202,18 @@ namespace TNWKMissionTests
 				Out.Result = FTNWKRuntimeResult::Error(TEXT("BadReason"), TEXT("not a failure condition of the running mission"));
 				return Out;
 			}
+			return Truncate(Mission);
+		}
+
+		virtual FTNWKRestartResult ReturnToCheckpoint() override
+		{
+			Note(TEXT("ReturnToCheckpoint"));
+			return Truncate(Active());
+		}
+
+		FTNWKRestartResult Truncate(FName Mission)
+		{
+			FTNWKRestartResult Out;
 			for (int32 i = Journal.Num() - 1; i >= 0; --i)
 			{
 				const FFakeEvent& E = Journal[i];
