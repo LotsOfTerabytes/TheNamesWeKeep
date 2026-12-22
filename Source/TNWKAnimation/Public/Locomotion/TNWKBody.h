@@ -97,6 +97,8 @@ private:
         double Heel = 0.0;
         /** Share of the stance or of the swing that has passed. */
         double Part = 0.0;
+        /** Share of the swing per second. */
+        double Rate = 0.0;
         bool bSwing = false;
 
         FVector From = FVector::ZeroVector;

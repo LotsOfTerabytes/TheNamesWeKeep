@@ -71,6 +71,7 @@ void FTNWKBody::RaiseFoot(FFoot& Foot) const
     using namespace TNWKBodyRules;
     Foot.bSwing = true;
     Foot.Part = 0.0;
+    Foot.Rate = 0.0;
     Foot.FromNormal = Foot.Normal;
     Foot.From = Foot.End - Foot.Normal * (Body.AnkleHeight * Body.Scale);
     Foot.Ground = Foot.From;
@@ -279,10 +280,13 @@ void FTNWKBody::TickFeet(const FTNWKBodyInput& In, const FGait& Gait, double Ste
         }
 
         const double Away = FVector::Dist2D(Foot.Ground, Home) / Body.Scale;
-        const double Rate = bWalking ? Gait.CyclesPerSecond / (1.0 - Gait.Stance) * Hurry
+        const double WantRate = bWalking ? Gait.CyclesPerSecond / (1.0 - Gait.Stance) * Hurry
             : 1.0 / FMath::GetMappedRangeValueClamped(FVector2D(10.0, 45.0), FVector2D(0.32, 0.2), Away);
-        Foot.Part = FMath::Min(1.0, Foot.Part + Rate * Step);
-        const double Remain = (1.0 - Foot.Part) / Rate;
+        // Hurrying eases in, so the place the foot is heading for never jumps.
+        Foot.Rate = Foot.Rate > 0.0 ? Foot.Rate + (WantRate - Foot.Rate) * Follow(14.0, Step) : WantRate;
+        const double Reached = Foot.Part + Foot.Rate * Step;
+        const double Remain = (1.0 - Reached) / Foot.Rate; // Below zero when it landed part way through this frame.
+        Foot.Part = FMath::Min(1.0, Reached);
 
         // Land where the hip will be, a little ahead of it, turned as far as the body will have turned.
         const double Turning = FMath::Clamp(TurnRate * Remain, -40.0, 40.0);
@@ -291,10 +295,13 @@ void FTNWKBody::TickFeet(const FTNWKBodyInput& In, const FGait& Gait, double Ste
         {
             Foot.Target += FRotator(0.0, Turning * 0.5, 0.0).RotateVector(Along) * (Gait.Travel * Gait.Front);
         }
-        if (FVector::DistSquared2D(Foot.Target, Foot.ProbedAt) > FMath::Square(9.0))
+        if (FVector::DistSquared2D(Foot.Target, Foot.ProbedAt) > FMath::Square(Reached >= 1.0 ? 1.5 : 9.0))
         {
             ProbeFoot(In, Foot);
         }
+        // Between probes the ground carries on at the slope that was found.
+        const FVector Past = Foot.Target - Foot.ProbedAt;
+        const double TargetZ = Foot.ProbedZ - (Foot.Normal.X * Past.X + Foot.Normal.Y * Past.Y) / FMath::Max(Foot.Normal.Z, 0.5);
 
         double WantYaw = In.YawDegrees + Turning + SideSign(Side) * ToesOut;
         if (bWalking && Speed > 20.0)
@@ -307,16 +314,16 @@ void FTNWKBody::TickFeet(const FTNWKBodyInput& In, const FGait& Gait, double Ste
         Foot.Heel = FMath::Lerp(Foot.FromHeel, bWalking ? -14.0 * Moving * (1.0 - Gait.Run) : 0.0, Through);
 
         // Up early onto a step, down late off one, and clear of the ground in between.
-        const double Rise = Foot.ProbedZ - Foot.From.Z;
+        const double Rise = TargetZ - Foot.From.Z;
         const double Climb = Rise > 0.0 ? FMath::SmoothStep(0.0, 0.55, Foot.Part) : FMath::SmoothStep(0.35, 1.0, Foot.Part);
-        const double Clear = Gait.Lift * FMath::Sin(UE_DOUBLE_PI * FMath::Pow(Foot.Part, 0.8));
+        const double Clear = Gait.Lift * FMath::Square(FMath::Sin(UE_DOUBLE_PI * FMath::Pow(Foot.Part, 0.82)));
         Foot.Ground = FVector(FMath::Lerp(Foot.From.X, Foot.Target.X, Through), FMath::Lerp(Foot.From.Y, Foot.Target.Y, Through),
             Foot.From.Z + Rise * Climb + Clear);
         if (Foot.Part >= 1.0)
         {
             Foot.bSwing = false;
             Foot.Part = 0.0;
-            Foot.Ground = FVector(Foot.Target.X, Foot.Target.Y, Foot.ProbedZ);
+            Foot.Ground = FVector(Foot.Target.X, Foot.Target.Y, TargetZ);
             const double Weight = FMath::Clamp(0.25 + Speed / 520.0 * 0.65 + In.LoadKg / 45.0 * 0.25, 0.0, 1.0);
             Out.bFootDown[Side] = true;
             Out.FootAt[Side] = Foot.Ground;
@@ -448,6 +455,10 @@ void FTNWKBody::SettleHips(const FTNWKBodyInput& In, const FGait& Gait, double S
         if (!Foot.bSwing)
         {
             Needed[Side] = DropFor(Foot, Side, bBehind ? EasyHeel : 0.0);
+            if (bBehind && bWalking)
+            {
+                Needed[Side] = FMath::Min(Needed[Side], Base + FMath::Lerp(8.0, 2.0, Gait.Run)); // A trailing foot lets go before it drags the body down.
+            }
         }
         else if (Foot.Part > 0.45)
         {
@@ -473,15 +484,15 @@ void FTNWKBody::SettleHips(const FTNWKBodyInput& In, const FGait& Gait, double S
         {
             return FVector::DistSquared(RaisedEnd(In, Foot, Raised), Hip) > Longest * Longest;
         };
-        const double MostNow = Leading[Side] < 0.0 ? FMath::Min(HeelMost, FMath::Max(Foot.Heel, 0.0) + 520.0 * Step) : 0.0;
-        double Heel = bWalking && Leading[Side] < 0.0 ? FMath::Min(MostNow, 24.0 * Moving * FMath::SmoothStep(0.55, 1.0, Foot.Part)) : 0.0;
+        const double MostNow = Leading[Side] < 0.0 ? FMath::Min(HeelMost, FMath::Max(Foot.Heel, 0.0) + FMath::Lerp(520.0, 800.0, Gait.Run) * Step) : 0.0;
+        double Heel = bWalking && Leading[Side] < 0.0 ? FMath::Min(MostNow, FMath::Lerp(24.0, 48.0, Gait.Run) * Moving * FMath::SmoothStep(FMath::Lerp(0.55, 0.4, Gait.Run), 1.0, Foot.Part)) : 0.0;
         if (TooFar(Heel))
         {
             if (TooFar(MostNow))
             {
                 Heel = MostNow;
                 const double More = DropFor(Foot, Side, Heel) - HipDrop.Value;
-                if (More > 2.5 && !(Feet[1 - Side].bSwing && Feet[1 - Side].Part < 0.7 && More < 7.0))
+                if (More > FMath::Lerp(2.5, 1.0, Gait.Run) && !(Gait.Run < 0.4 && Feet[1 - Side].bSwing && Feet[1 - Side].Part < 0.7 && More < 7.0))
                 {
                     RaiseFoot(Foot);
                     continue;
@@ -792,10 +803,10 @@ void FTNWKBody::PoseLegs(const FTNWKBodyInput& In, FTNWKFigurePose& Pose) const
         const FVector Pole = FRotator(0.0, Turned * 0.7, 0.0).Vector();
         FVector ToEnd = ToFigure(In, Foot.End) - Pose.HipLocation[Side];
         const double Asked = ToEnd.Size() / Body.LegLength();
-        if (Foot.bSwing && Asked > 0.965)
+        if (Foot.bSwing && Asked > 0.94)
         {
             // A swinging leg eases towards straight; a knee that locks in one frame reads as a pop.
-            ToEnd *= (0.965 + 0.03 * (1.0 - FMath::Exp((0.965 - Asked) / 0.03))) / Asked;
+            ToEnd *= (0.94 + 0.055 * (1.0 - FMath::Exp((0.94 - Asked) / 0.055))) / Asked;
         }
         const TNWKLimb::FSolve Leg = TNWKLimb::SolveLeg(ToEnd, Body.Thigh, Body.Shank, Pole);
         Pose.Hip[Side] = Leg.Upper;

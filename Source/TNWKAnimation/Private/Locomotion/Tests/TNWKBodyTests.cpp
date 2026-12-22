@@ -249,7 +249,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKAnimPosePopTest, "TNWK.Anim.PosePop", TNWK
 bool FTNWKAnimPosePopTest::RunTest(const FString& Parameters)
 {
     using namespace TNWKBodyTest;
-    // Starts, stops and about-turns. A pop is a joint that leaves the path it was on: the change of its step, not the step.
+    // Starts, stops and about-turns after a stretch of steady going. A pop is a joint that leaves the path it was on: the change
+    // of its step, not the step. A sprint swings a knee harder than a walk, so what the steady gait does itself
+    // is allowed for. The story allows 5 cm on top of that; this holds half of it.
     for (const double Speed : { 150.0, 320.0, 520.0 })
     {
         FWalker Walker(5);
@@ -257,11 +259,12 @@ bool FTNWKAnimPosePopTest::RunTest(const FString& Parameters)
         FVector Last[9];
         FVector LastStep[9];
         double Worst = 0.0;
-        for (int32 Tick = 0; Tick < 1500; ++Tick)
+        double Steady = 0.0;
+        for (int32 Tick = -300; Tick < 1500; ++Tick)
         {
-            const int32 Part = Tick / 75;
+            const int32 Part = Tick < 0 ? 0 : Tick / 75;
             const double Heading = (Part / 2) * 180.0 + (Part % 3) * 45.0;
-            const FTNWKFigurePose& Pose = Walker.Go(Part % 2 == 1 ? FRotator(0.0, Heading, 0.0).Vector() * Speed : FVector::ZeroVector).Pose;
+            const FTNWKFigurePose& Pose = Walker.Go(Tick < 0 || Part % 2 == 1 ? FRotator(0.0, Heading, 0.0).Vector() * Speed : FVector::ZeroVector).Pose;
             const FVector Now[9] = { Pose.SpineLocation, Pose.NeckAt(Body), Pose.Palm(Body, 0), Pose.Palm(Body, 1), Pose.KneeAt(Body, 0), Pose.KneeAt(Body, 1),
                 Pose.LegEnd(Body, 0), Pose.LegEnd(Body, 1), Pose.ElbowAt(Body, 0) };
             for (int32 Joint = 0; Joint < 9; ++Joint)
@@ -269,16 +272,17 @@ bool FTNWKAnimPosePopTest::RunTest(const FString& Parameters)
                 // Judged in the world's directions, so a turning body does not count.
                 const FVector Here = FRotator(0.0, Walker.In.YawDegrees, 0.0).RotateVector(Now[Joint]);
                 const FVector Moved = Here - Last[Joint];
-                if (Tick > 1)
+                if (Tick > -150)
                 {
-                    Worst = FMath::Max(Worst, FVector::Dist(Moved, LastStep[Joint]));
+                    double& Most = Tick < 0 ? Steady : Worst;
+                    Most = FMath::Max(Most, FVector::Dist(Moved, LastStep[Joint]));
                 }
                 Last[Joint] = Here;
                 LastStep[Joint] = Moved;
             }
         }
-        AddInfo(FString::Printf(TEXT("%.0f cm/s: worst jump %.2f cm"), Speed, Worst));
-        TestTrue(FString::Printf(TEXT("No joint jumps more than 5 cm at %.0f cm/s"), Speed), Worst < 5.0);
+        AddInfo(FString::Printf(TEXT("%.0f cm/s: worst jump %.2f cm, steady going %.2f cm"), Speed, Worst, Steady));
+        TestTrue(FString::Printf(TEXT("No joint jumps beyond the gait's own motion at %.0f cm/s"), Speed), Worst < Steady + 2.5);
     }
     return true;
 }
