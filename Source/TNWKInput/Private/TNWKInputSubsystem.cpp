@@ -109,7 +109,7 @@ namespace TNWKInputSubsystemPrivate
         Plain.Sensitivity = 1.0f;
         Plain.Exponent = 1.0f;
         Plain.bInvert = false;
-        for (const FKey& Key : { EKeys::MouseX, EKeys::MouseY, EKeys::Mouse2D })
+        for (const FKey& Key : { EKeys::MouseX, EKeys::MouseY, EKeys::Mouse2D, EKeys::MouseWheelAxis })
         {
             PlayerInput.SetAxisProperties(Key, Plain);
         }
@@ -235,6 +235,8 @@ void UTNWKInputSubsystem::SetMenuOpen(bool bOpen)
     if (bMenuOpen != bOpen)
     {
         bMenuOpen = bOpen;
+        // Nothing is sampled while a menu pauses the game, so what was held before it says nothing about now.
+        Buttons.Reset();
         ApplyContexts();
     }
 }
@@ -286,6 +288,7 @@ void UTNWKInputSubsystem::RebuildMappings()
 bool UTNWKInputSubsystem::IsAnyKeyHeld(ETNWKInputAction Action, ETNWKInputFamily Family) const
 {
     const UEnhancedPlayerInput* PlayerInput = TNWKInputSubsystemPrivate::FindPlayerInput(Controller.Get());
+    const auto IsHeld = [this, PlayerInput](const FKey& Key) { return Key.IsValid() && (HeldKeys.Contains(Key) || (PlayerInput && PlayerInput->IsPressed(Key))); };
     const TConstArrayView<FTNWKInputBindingRow> Table = FTNWKInputActionRegistry::GetRows();
     for (int32 Row = 0; Row < Table.Num(); ++Row)
     {
@@ -296,13 +299,13 @@ bool UTNWKInputSubsystem::IsAnyKeyHeld(ETNWKInputAction Action, ETNWKInputFamily
         for (int32 Slot = 0; Slot < TNWKInputSlotCount; ++Slot)
         {
             const FKey& Key = Bindings.GetRowKey(Row, Family, Slot);
-            if (Key.IsValid() && (HeldKeys.Contains(Key) || (PlayerInput && PlayerInput->IsPressed(Key))))
+            if (IsHeld(Key))
             {
                 return true;
             }
         }
     }
-    return false;
+    return IsContextLive(ETNWKInputContext::Shared) && IsHeld(FTNWKInputActionRegistry::GetReservedKey(Action, Family));
 }
 
 void UTNWKInputSubsystem::IgnoreHeldButtons()
@@ -388,6 +391,7 @@ void UTNWKInputSubsystem::SampleFrame(float DeltaSeconds, FTNWKInputSnapshot& Ou
 
     OutSnapshot.LookMouseDegrees = FTNWKInputMath::MouseCountsToDegrees(ReadAxis(ETNWKInputAction::Look, ETNWKInputFamily::KeyboardMouse), Tuning);
     OutSnapshot.LookStickDegrees = FTNWKInputMath::StickToDegrees(ReadAxis(ETNWKInputAction::Look, ETNWKInputFamily::Gamepad), Tuning, DeltaSeconds);
+    OutSnapshot.ZoomSteps = static_cast<float>(ReadAxis(ETNWKInputAction::Zoom, ETNWKInputFamily::KeyboardMouse).X);
     OutSnapshot.Device = Devices.GetDevice();
 }
 
@@ -421,6 +425,12 @@ ETNWKRebindResult UTNWKInputSubsystem::ClearBinding(const FTNWKBindingRef& Ref)
 void UTNWKInputSubsystem::ResetBindings(ETNWKInputFamily Family)
 {
     Bindings.ResetFamily(Family);
+    FinishRebind(ETNWKRebindResult::Done);
+}
+
+void UTNWKInputSubsystem::SetBindings(const FTNWKInputBindingSet& NewBindings)
+{
+    Bindings = NewBindings;
     FinishRebind(ETNWKRebindResult::Done);
 }
 

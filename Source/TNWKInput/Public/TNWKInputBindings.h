@@ -26,7 +26,7 @@ enum class ETNWKRebindResult : uint8
     KeyNotAllowed,
     /** Nothing changed; OutConflicts names the actions already using the key. */
     Conflict,
-    /** Nothing changed; the swap would leave Confirm, Back, Pause or a direction with no key. */
+    /** Nothing changed; the swap would leave the other action without a key it must have, or hand it Escape or Options. */
     WouldUnbindRequired
 };
 

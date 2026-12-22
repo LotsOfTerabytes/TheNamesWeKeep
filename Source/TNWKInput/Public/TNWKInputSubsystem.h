@@ -34,14 +34,18 @@ public:
     /** The controller must use UEnhancedPlayerInput. Safe to call again for a new controller after travel. */
     void Attach(APlayerController* PlayerController);
     void Detach();
+    bool IsAttachedTo(const APlayerController* PlayerController) const { return PlayerController && Controller.Get() == PlayerController; }
 
     /** OnFoot, Riding or Carry. Kept while a menu is open. */
     void SetGameplayContext(ETNWKInputContext NewContext);
     ETNWKInputContext GetGameplayContext() const { return GameplayContext; }
 
-    /** The menu context replaces all gameplay input. */
+    /** The menu context replaces all gameplay input. A key held as a menu opens or closes does nothing until it comes up. */
     void SetMenuOpen(bool bOpen);
     bool IsMenuOpen() const { return bMenuOpen; }
+
+    /** The same for something that closed without being a menu, such as a choice answered with the Use key. */
+    void IgnoreHeldButtons();
 
     /**
      * One frame of input. Call exactly once per frame, after the engine has processed player input: mouse counts
@@ -59,6 +63,8 @@ public:
         ETNWKConflictPolicy Policy, TArray<FTNWKBindingRef>* OutConflicts = nullptr);
     ETNWKRebindResult ClearBinding(const FTNWKBindingRef& Ref);
     void ResetBindings(ETNWKInputFamily Family);
+    /** The whole layout at once. */
+    void SetBindings(const FTNWKInputBindingSet& NewBindings);
 
     const FTNWKInputTuning& GetTuning() const { return Tuning; }
     /** Takes effect on the next sampled frame. */
@@ -89,7 +95,6 @@ private:
     bool IsContextLive(ETNWKInputContext Context) const;
     void ApplyContexts();
     void RebuildMappings();
-    void IgnoreHeldButtons();
     bool IsAnyKeyHeld(ETNWKInputAction Action, ETNWKInputFamily Family) const;
     ETNWKRebindResult FinishRebind(ETNWKRebindResult Result);
 

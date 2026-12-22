@@ -144,6 +144,11 @@ bool FTNWKInputRebindTest::RunTest(const FString& Parameters)
 
     TestTrue(TEXT("Pause can't be left without a key"), Bindings.Rebind(MakeRef(EContext::Shared, EAction::Whistle, Kbm, 1), EKeys::Escape,
         ETNWKConflictPolicy::Swap, &Conflicts) == ETNWKRebindResult::WouldUnbindRequired);
+    TestTrue(TEXT("Nor hand Escape over"), Bindings.RebindInGameplay(EAction::Pause, Kbm, 0, EKeys::H, ETNWKConflictPolicy::Swap, &Conflicts) == ETNWKRebindResult::WouldUnbindRequired);
+    FTNWKInputBindingSet Moved;
+    TestTrue(TEXT("Pause may move to a free key"), Moved.RebindInGameplay(EAction::Pause, Kbm, 0, EKeys::P, ETNWKConflictPolicy::Refuse) == ETNWKRebindResult::Done);
+    TestTrue(TEXT("Escape is still nobody else's"), Moved.RebindInGameplay(EAction::Whistle, Kbm, 0, EKeys::Escape, ETNWKConflictPolicy::Swap) == ETNWKRebindResult::KeyNotAllowed
+        && Moved.RebindInGameplay(EAction::Whistle, Pad, 0, EKeys::Gamepad_Special_Right, ETNWKConflictPolicy::Swap) != ETNWKRebindResult::Done);
     TestTrue(TEXT("Nor cleared"), Bindings.Clear(MakeRef(EContext::Shared, EAction::Pause, Kbm)) == ETNWKRebindResult::WouldUnbindRequired);
     TestTrue(TEXT("An optional action can be cleared"), Bindings.Clear(MakeRef(EContext::Shared, EAction::Whistle, Kbm)) == ETNWKRebindResult::Done);
 
@@ -381,6 +386,12 @@ bool FTNWKInputContextSetTest::RunTest(const FString& Parameters)
         && HasMapping(EContext::Shared, EAction::MoveForward, Kbm, EKeys::Up));
     TestTrue(TEXT("Each device has its own action"), HasMapping(EContext::OnFoot, EAction::Primary, Pad, EKeys::Gamepad_FaceButton_Bottom)
         && !HasMapping(EContext::OnFoot, EAction::Primary, Kbm, EKeys::Gamepad_FaceButton_Bottom));
+
+    FTNWKInputBindingSet Paused;
+    Paused.RebindInGameplay(EAction::Pause, Kbm, 0, EKeys::P, ETNWKConflictPolicy::Refuse);
+    Set->Build(Paused, false);
+    TestTrue(TEXT("Escape pauses even when Pause has moved"), HasMapping(EContext::Shared, EAction::Pause, Kbm, EKeys::P) && HasMapping(EContext::Shared, EAction::Pause, Kbm, EKeys::Escape));
+    Set->Build(Bindings, false);
 
     const UInputMappingContext* Before = Set->GetMappingContext(EContext::OnFoot);
     Bindings.RebindInGameplay(EAction::Primary, Kbm, 0, EKeys::G, ETNWKConflictPolicy::Refuse);

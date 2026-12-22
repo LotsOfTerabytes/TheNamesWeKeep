@@ -57,6 +57,14 @@ public:
     /** False for axes, stick directions, touch, the console key, the Windows keys, and keys of the other family. */
     static bool IsBindableKey(const FKey& Key, ETNWKInputFamily Family);
 
+    /**
+     * Escape and Options. They always pause, whatever else Pause is bound to, and no other gameplay action can take
+     * them, so there is no layout a player can't get out of. An invalid key for every other action.
+     */
+    static FKey GetReservedKey(ETNWKInputAction Action, ETNWKInputFamily Family);
+    /** True when the key belongs to another action for good. */
+    static bool IsReservedFrom(ETNWKInputContext Context, ETNWKInputAction Action, const FKey& Key);
+
     /** The digital echoes of a stick (Gamepad_LeftStick_Up and the rest). */
     static bool IsStickDirection(const FKey& Key);
 };

@@ -9,7 +9,8 @@ class FConfigFile;
  *
  * Mouse: degrees turned = mouse counts x MouseDegreesPerCount. Nothing else touches it: no frame time, no field of
  * view, no smoothing, no acceleration. One count is one step reported by the mouse, so at 1000 counts per inch the
- * default of 0.05 is a full turn in 18 cm of hand movement.
+ * default of 0.05 is a full turn in 18 cm of hand movement. Up and down is four fifths of that, so a small movement of
+ * the hand doesn't throw the view at the sky.
  *
  * Stick: degrees turned = shaped deflection (0..1) x StickDegreesPerSecond x frame time.
  */
@@ -21,7 +22,7 @@ struct TNWKINPUT_API FTNWKInputTuning
     static constexpr float MaxHoldSeconds = 2.0f;
 
     float MouseDegreesPerCountX = 0.05f;
-    float MouseDegreesPerCountY = 0.05f;
+    float MouseDegreesPerCountY = 0.04f;
     bool bInvertMouseX = false;
     bool bInvertMouseY = false;
 

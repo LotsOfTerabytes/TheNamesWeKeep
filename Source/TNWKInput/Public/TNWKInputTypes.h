@@ -42,6 +42,11 @@ enum class ETNWKInputAction : uint8
     Pause,
     /** Look at the thing worth noticing. */
     Focus,
+    Jump,
+    /** Show the objective line again. */
+    Objective,
+    /** Mouse wheel: the camera closer or further. */
+    Zoom,
     Count UMETA(Hidden)
 };
 
@@ -106,6 +111,9 @@ struct FTNWKInputSnapshot
     /** Degrees to turn this frame: X yaw right, Y pitch up. Sensitivity and invert are applied. */
     FVector2D LookStickDegrees = FVector2D::ZeroVector;
     FVector2D LookMouseDegrees = FVector2D::ZeroVector;
+
+    /** Wheel notches: positive brings the camera closer. */
+    float ZoomSteps = 0.0f;
 
     ETNWKInputDevice Device = ETNWKInputDevice::Unknown;
     FTNWKButtonState Buttons[TNWKInputActionCount];

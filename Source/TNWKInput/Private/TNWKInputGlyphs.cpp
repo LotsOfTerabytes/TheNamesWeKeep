@@ -49,6 +49,7 @@ namespace TNWKInputGlyphsPrivate
         if (Key == EKeys::ThumbMouseButton2) { return "Mouse.Thumb2"; }
         if (Key == EKeys::MouseScrollUp) { return "Mouse.WheelUp"; }
         if (Key == EKeys::MouseScrollDown) { return "Mouse.WheelDown"; }
+        if (Key == EKeys::MouseWheelAxis) { return "Mouse.Wheel"; }
         if (Key == EKeys::Mouse2D) { return "Mouse.Move"; }
         return NAME_None;
     }

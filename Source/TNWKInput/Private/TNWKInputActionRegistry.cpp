@@ -59,16 +59,16 @@ namespace TNWKInputRegistryPrivate
         Run.bCanToggle = true;
         Run.bContinuous = true;
         Run.bEndsWhenStill = true;
-        AddInfo(EAction::WalkToggle, TEXT("WalkToggle"), LOCTEXT("WalkToggle", "Walk or jog"));
+        AddInfo(EAction::WalkToggle, TEXT("WalkToggle"), LOCTEXT("WalkToggle", "Walk slowly"));
 
-        FTNWKInputActionInfo& Primary = AddInfo(EAction::Primary, TEXT("Primary"), LOCTEXT("Primary", "Use, or confirm"));
+        FTNWKInputActionInfo& Primary = AddInfo(EAction::Primary, TEXT("Primary"), LOCTEXT("Primary", "Use"));
         Primary.bCanToggle = true;
         Primary.bRequired = true;
-        FTNWKInputActionInfo& Back = AddInfo(EAction::Back, TEXT("Back"), LOCTEXT("Back", "Set down, or back out"));
+        FTNWKInputActionInfo& Back = AddInfo(EAction::Back, TEXT("Back"), LOCTEXT("Back", "Set down, or get up"));
         Back.bCanToggle = true;
         Back.bRequired = true;
         AddInfo(EAction::Adjust, TEXT("Adjust"), LOCTEXT("Adjust", "Turn or adjust")).bCanToggle = true;
-        AddInfo(EAction::Mount, TEXT("Mount"), LOCTEXT("Mount", "Mount, dismount, or doors")).bCanToggle = true;
+        AddInfo(EAction::Mount, TEXT("Mount"), LOCTEXT("Mount", "Mount, or get down")).bCanToggle = true;
 
         FTNWKInputActionInfo& Aim = AddInfo(EAction::Aim, TEXT("Aim"), LOCTEXT("Aim", "Aim"));
         Aim.bCanToggle = true;
@@ -76,11 +76,15 @@ namespace TNWKInputRegistryPrivate
         AddInfo(EAction::Camera, TEXT("Camera"), LOCTEXT("Camera", "Centre the camera, or swap shoulder"));
         AddInfo(EAction::Whistle, TEXT("Whistle"), LOCTEXT("Whistle", "Whistle for the horse"));
         AddInfo(EAction::Map, TEXT("Map"), LOCTEXT("Map", "Map"));
-        AddInfo(EAction::Journal, TEXT("Journal"), LOCTEXT("Journal", "Journal"));
+        AddInfo(EAction::Journal, TEXT("Journal"), LOCTEXT("Journal", "Notebook"));
         AddInfo(EAction::Pause, TEXT("Pause"), LOCTEXT("Pause", "Pause")).bRequired = true;
         FTNWKInputActionInfo& Focus = AddInfo(EAction::Focus, TEXT("Focus"), LOCTEXT("Focus", "Look closer"));
         Focus.bCanToggle = true;
         Focus.bContinuous = true;
+
+        AddInfo(EAction::Jump, TEXT("Jump"), LOCTEXT("Jump", "Jump"));
+        AddInfo(EAction::Objective, TEXT("Objective"), LOCTEXT("Objective", "Show the objective again"));
+        AddInfo(EAction::Zoom, TEXT("Zoom"), LOCTEXT("Zoom", "Camera closer or further")).bAnalog = true;
 
         // Shared: live on foot, riding and carrying. R1, R2 and the left mouse button stay free for US-GPL-02.
         AddRow(EContext::Shared, EAction::Move, None, None, EKeys::Gamepad_Left2D);
@@ -96,6 +100,10 @@ namespace TNWKInputRegistryPrivate
         AddRow(EContext::Shared, EAction::Pause, EKeys::Escape, None, EKeys::Gamepad_Special_Right);
         AddRow(EContext::Shared, EAction::Focus, EKeys::C, EKeys::ThumbMouseButton, EKeys::Gamepad_LeftShoulder);
 
+        AddRow(EContext::Shared, EAction::Objective, EKeys::Tab, None, None);
+        AddRow(EContext::Shared, EAction::Zoom, EKeys::MouseWheelAxis, None, None);
+        AddRow(EContext::OnFoot, EAction::Jump, EKeys::SpaceBar, None, EKeys::Gamepad_DPad_Down);
+
         // One button per role, so the four face buttons mean the same thing on foot, riding and carrying.
         for (const EContext Context : { EContext::OnFoot, EContext::Riding, EContext::Carry })
         {
@@ -109,7 +117,7 @@ namespace TNWKInputRegistryPrivate
             AddRow(Context, EAction::Run, EKeys::LeftShift, None, EKeys::Gamepad_LeftThumbstick);
             AddRow(Context, EAction::Aim, EKeys::RightMouseButton, None, EKeys::Gamepad_LeftTrigger);
         }
-        for (const EContext Context : { EContext::OnFoot, EContext::Carry })
+        for (const EContext Context : { EContext::OnFoot, EContext::Riding, EContext::Carry })
         {
             AddRow(Context, EAction::WalkToggle, EKeys::LeftControl, None, None);
         }
@@ -185,6 +193,16 @@ bool FTNWKInputActionRegistry::CanBeActiveTogether(ETNWKInputContext A, ETNWKInp
 ETNWKInputFamily FTNWKInputActionRegistry::GetKeyFamily(const FKey& Key)
 {
     return Key.IsGamepadKey() ? ETNWKInputFamily::Gamepad : ETNWKInputFamily::KeyboardMouse;
+}
+
+FKey FTNWKInputActionRegistry::GetReservedKey(ETNWKInputAction Action, ETNWKInputFamily Family)
+{
+    return Action != ETNWKInputAction::Pause ? FKey() : Family == ETNWKInputFamily::Gamepad ? EKeys::Gamepad_Special_Right : EKeys::Escape;
+}
+
+bool FTNWKInputActionRegistry::IsReservedFrom(ETNWKInputContext Context, ETNWKInputAction Action, const FKey& Key)
+{
+    return Context != ETNWKInputContext::Menu && Action != ETNWKInputAction::Pause && (Key == EKeys::Escape || Key == EKeys::Gamepad_Special_Right);
 }
 
 bool FTNWKInputActionRegistry::IsStickDirection(const FKey& Key)

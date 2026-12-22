@@ -66,6 +66,13 @@ void UTNWKInputContextSet::Build(const FTNWKInputBindingSet& Bindings, bool bSwa
                     MappingContext->MapKey(GetAction(Table[Row].Action, Family), bSwapSticks ? TNWKInputContextSetPrivate::SwapStick(Key) : Key);
                 }
             }
+            // Escape and Options pause even when the player has given Pause another key.
+            const FKey Reserved = FTNWKInputActionRegistry::GetReservedKey(Table[Row].Action, Family);
+            if (Table[Row].Context != ETNWKInputContext::Menu && Reserved.IsValid()
+                && Bindings.GetRowKey(Row, Family, 0) != Reserved && Bindings.GetRowKey(Row, Family, 1) != Reserved)
+            {
+                MappingContext->MapKey(GetAction(Table[Row].Action, Family), Reserved);
+            }
         }
     }
 }

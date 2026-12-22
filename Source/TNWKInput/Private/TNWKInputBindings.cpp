@@ -199,6 +199,11 @@ ETNWKRebindResult FTNWKInputBindingSet::ApplyRebind(TConstArrayView<int32> Targe
         }
         for (const FDisplaced& Entry : Displaced)
         {
+            // Escape and Options are Pause's own: the other action can't have one in exchange.
+            if (FTNWKInputActionRegistry::IsReservedFrom(Table[Entry.Row].Context, Table[Entry.Row].Action, Entry.Replacement))
+            {
+                return ETNWKRebindResult::WouldUnbindRequired;
+            }
             Candidate.Rows[Entry.Row].Keys[F][Entry.Slot] = Entry.Replacement;
         }
         // The key given up may itself clash where the displaced action also lives.
@@ -215,6 +220,10 @@ ETNWKRebindResult FTNWKInputBindingSet::ApplyRebind(TConstArrayView<int32> Targe
         }
     }
 
+    if (FTNWKInputActionRegistry::IsReservedFrom(Table[TargetRows[0]].Context, Table[TargetRows[0]].Action, Key))
+    {
+        return ETNWKRebindResult::KeyNotAllowed;
+    }
     Rows = MoveTemp(Candidate.Rows);
     return ETNWKRebindResult::Done;
 }
@@ -330,7 +339,8 @@ void FTNWKInputBindingSet::Read(const FConfigFile& File)
             Text.ParseIntoArray(Parts, TEXT(","), false);
             for (int32 Slot = 0; Slot < TNWKInputSlotCount; ++Slot)
             {
-                Rows[Row].Keys[F][Slot] = Parts.IsValidIndex(Slot) ? TNWKInputBindingsPrivate::TextToKey(Parts[Slot], Family) : FKey();
+                const FKey Saved = Parts.IsValidIndex(Slot) ? TNWKInputBindingsPrivate::TextToKey(Parts[Slot], Family) : FKey();
+                Rows[Row].Keys[F][Slot] = FTNWKInputActionRegistry::IsReservedFrom(Table[Row].Context, Table[Row].Action, Saved) ? FKey() : Saved;
             }
             if (Rows[Row].Keys[F][0] == Rows[Row].Keys[F][1])
             {
