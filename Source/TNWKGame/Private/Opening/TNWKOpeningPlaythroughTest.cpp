@@ -28,6 +28,12 @@
 #include "Opening/TNWKOpeningDirector.h"
 #include "Opening/TNWKOpeningValley.h"
 #include "FreeRoam/TNWKFreeRoamDirector.h"
+#include "Behaviour/TNWKHorseBehaviourComponent.h"
+#include "Horse/TNWKHorse.h"
+#include "Music/TNWKMusicDirector.h"
+#include "Paper/TNWKPaperSubsystem.h"
+#include "Weather/TNWKWeatherController.h"
+#include "Wildlife/TNWKWildlifeDirector.h"
 #include "Opening/TNWKOpeningSettings.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Play/TNWKPlayHudSubsystem.h"
@@ -329,7 +335,7 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
     Shoot(TEXT("title"));
     ClickOn(2, TEXT("Settings"));
     Shoot(TEXT("settings"));
-    ClickOn(8, TEXT("Settings")); // Mouse speed, one step up; then back down with the left arrow.
+    ClickOn(9, TEXT("Settings")); // Mouse speed, one step up; then back down with the left arrow.
     ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("A click steps the mouse speed up"), UTNWKOpeningSettings::Get()->MouseSpeed, 6); }, 0.1f));
     Tap(EKeys::Left);
     ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("Left steps it down"), UTNWKOpeningSettings::Get()->MouseSpeed, 5); }, 0.2f));
@@ -644,6 +650,97 @@ bool FTNWKOpeningContinueTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Escape pauses after the notice"), Director && UGameplayStatics::IsGamePaused(Director));
     }, 0.4f));
     Tap(EKeys::Escape);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningLivingTest, "TNWK.Game.OpeningLiving",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** The valley is alive on a free day: animals about, a horse that comes when called, a map and a notebook to open. By the real keys. */
+bool FTNWKOpeningLivingTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    const auto Tap = [](const FKey& Which)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Which]() { Key(Which, true); Key(Which, false); }, 0.1f));
+    };
+    const auto Shoot = [](const TCHAR* Name)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Name]() { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/l_%s.png"), Name), true, false); }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.0f));
+    };
+    const auto Reading = [this](bool bOpen, const TCHAR* What)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, bOpen, What]()
+        {
+            const ATNWKOpeningDirector* Director = FindDirector();
+            if (!TestNotNull(TEXT("The opening director"), Director)) { return; }
+            TestEqual(What, Director->GetGameInstance()->GetSubsystem<UTNWKPaperSubsystem>()->IsOpen(), bOpen);
+            TestEqual(FString::Printf(TEXT("%s: play waits only while it is open"), What), UGameplayStatics::IsGamePaused(Director), bOpen);
+        }, 0.7f));
+    };
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]()
+    {
+        if (ATNWKOpeningDirector* Director = FindDirector()) { Director->DebugFreeDay(TEXT("P02")); }
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { FindDirector()->DebugPlace(FVector2D(-6500, 17000), 100.0f); }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(8.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        ATNWKOpeningDirector* Director = FindDirector();
+        const FTNWKWildlifeSimulation& Animals = UTNWKWildlifeDirector::Get(Director)->GetSimulation();
+        const FVector Here = UGameplayStatics::GetPlayerPawn(Director, 0)->GetActorLocation();
+        double Nearest = 1.0e9;
+        double WorstGround = 0.0;
+        TMap<FName, int32> Kinds;
+        for (const FTNWKWildlifeAgent& Each : Animals.GetAgents())
+        {
+            Nearest = FMath::Min(Nearest, FVector::Dist2D(Each.Position, Here));
+            if (Each.State == ETNWKWildlifeState::Feeding) { WorstGround = FMath::Max(WorstGround, FMath::Abs(Each.Position.Z - FTNWKValleyShape::Get().HeightAt(Each.Position.X, Each.Position.Y))); }
+            Kinds.FindOrAdd(Animals.GetSpecies()[Each.Species].SpeciesId)++;
+        }
+        FString List;
+        for (const TPair<FName, int32>& Each : Kinds) { List += FString::Printf(TEXT("%s %d, "), *Each.Key.ToString(), Each.Value); }
+        AddInfo(FString::Printf(TEXT("Animals: %snearest %.0f m; feeding animals at most %.0f cm off the ground"), *List, Nearest / 100.0, WorstGround));
+        TestTrue(TEXT("There are animals about"), Animals.GetAgents().Num() > 0);
+        AddInfo(FString::Printf(TEXT("Weather %d, music sounding: %d"), static_cast<int32>(UTNWKWeatherController::Get(Director->GetWorld())->GetNow().State), UTNWKMusicDirector::Get(Director)->IsSounding() ? 1 : 0));
+        // Leave the horse forty metres off, then call it.
+        ATNWKHorse* Horse = Director->GetHorse();
+        Horse->GetBehaviour()->Stay();
+        Horse->SetActorLocation(FTNWKValleyShape::Get().On(Here.X - 2800.0, Here.Y + 2800.0, 99.0), false, nullptr, ETeleportType::TeleportPhysics);
+    }));
+    Shoot(TEXT("valley"));
+    Tap(EKeys::H);
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(12.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        const double Off = FVector::Dist2D(Director->GetHorse()->GetActorLocation(), UGameplayStatics::GetPlayerPawn(Director, 0)->GetActorLocation());
+        TestTrue(FString::Printf(TEXT("The horse comes to a whistle (%.1f m away)"), Off / 100.0), Off < 700.0);
+    }));
+    Shoot(TEXT("whistle"));
+    Tap(EKeys::M);
+    Reading(true, TEXT("M opens the map"));
+    Shoot(TEXT("map"));
+    Tap(EKeys::J);
+    Reading(true, TEXT("J turns to the notebook"));
+    Shoot(TEXT("notebook"));
+    Tap(EKeys::J);
+    Reading(false, TEXT("J puts it away"));
+    Tap(EKeys::M);
+    Reading(true, TEXT("The map again"));
+    Tap(EKeys::Escape);
+    Reading(false, TEXT("Escape puts it away"));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        TestFalse(TEXT("Escape did not open the pause menu as well"), Director->GetGameInstance()->GetSubsystem<UTNWKPlayHudSubsystem>()->IsMenuOpen());
+        for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
+    }, 0.3f));
     return true;
 }
 

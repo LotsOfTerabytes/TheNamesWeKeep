@@ -69,11 +69,11 @@ bool UTNWKOpeningSound::Hear(const FVector& Location, float& OutGain, float& Out
     return true;
 }
 
-void UTNWKOpeningSound::PlayAt(ETNWKSynthSound Sound, const FVector& Location, float Gain)
+void UTNWKOpeningSound::PlayAt(ETNWKSynthSound Sound, const FVector& Location, float Gain, float Speed)
 {
     float Near = 0.0f;
     float Pan = 0.0f;
-    if (Synth.IsValid() && Hear(Location, Near, Pan)) { Synth->Play(Sound, Gain * Near, Pan, FMath::FRandRange(0.92f, 1.08f)); }
+    if (Synth.IsValid() && Hear(Location, Near, Pan)) { Synth->Play(Sound, Gain * Near, Pan, Speed * FMath::FRandRange(0.92f, 1.08f)); }
 }
 
 void UTNWKOpeningSound::PlayFlat(ETNWKSynthSound Sound, float Gain)

@@ -23,6 +23,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/HUD.h"
+#include "Behaviour/TNWKHorseBehaviourComponent.h"
 #include "Horse/TNWKHorse.h"
 #include "Horse/TNWKHorseRiderComponent.h"
 #include "Interaction/TNWKInteractableComponent.h"
@@ -153,6 +154,7 @@ void ATNWKOpeningDirector::BeginPlay()
     AddPerson(TEXT("harker"), LOCTEXT("Harker", "Harker"), Coat(TEXT("harker"), 0.42f), true, false, 1.03f);
     BuildSets();
     SetupRoam();
+    SetupLiving();
 
     if (ATNWKPlayerCharacter* Amos = Player())
     {
@@ -173,10 +175,13 @@ void ATNWKOpeningDirector::BeginPlay()
     {
         PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ATNWKOpeningDirector::OpenPause);
         PC->InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ATNWKOpeningDirector::OpenPause);
-        PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
-        PC->InputComponent->BindKey(EKeys::Gamepad_DPad_Up, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
+        PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ATNWKOpeningDirector::OpenMap);
+        PC->InputComponent->BindKey(EKeys::Gamepad_DPad_Right, IE_Pressed, this, &ATNWKOpeningDirector::OpenMap);
+        PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
+        PC->InputComponent->BindKey(EKeys::Gamepad_Special_Left, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
+        PC->InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ATNWKOpeningDirector::Whistle);
+        PC->InputComponent->BindKey(EKeys::Gamepad_DPad_Up, IE_Pressed, this, &ATNWKOpeningDirector::Whistle);
         PC->InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ATNWKOpeningDirector::ShowObjectiveAgain);
-        PC->InputComponent->BindKey(EKeys::Gamepad_Special_Left, IE_Pressed, this, &ATNWKOpeningDirector::ShowObjectiveAgain);
     }
     Sound = NewObject<UTNWKOpeningSound>(this);
     Sound->RegisterComponent();
@@ -255,6 +260,7 @@ void ATNWKOpeningDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
     {
         Amos->LocomotionIntentHandler.Unbind();
     }
+    EndLiving();
     EndRoam();
     CoverAdapter.Reset();
     Super::EndPlay(EndPlayReason);
@@ -568,8 +574,10 @@ void ATNWKOpeningDirector::OpenControls(TFunction<void()> Back)
     Menu.Body.Add(LOCTEXT("CtlRun", "Run or gallop:  hold Shift, or push the left stick all the way.  Ctrl walks.  Space jumps"));
     Menu.Body.Add(LOCTEXT("CtlUse", "Use what is in front of you:  E, or Cross. Hold it when the prompt says so"));
     Menu.Body.Add(LOCTEXT("CtlMount", "Mount and get down:  F, or Triangle. The horse pulls up first"));
+    Menu.Body.Add(LOCTEXT("CtlWhistle", "Whistle for the horse:  H, or D-pad up"));
+    Menu.Body.Add(LOCTEXT("CtlPaper", "Map:  M, or D-pad right.  Notebook:  J, or Share"));
     Menu.Body.Add(LOCTEXT("CtlChoose", "Choose an answer:  arrow keys and E, the mouse, or the D-pad and Cross"));
-    Menu.Body.Add(LOCTEXT("CtlObjective", "Show the objective again:  Tab, or Share"));
+    Menu.Body.Add(LOCTEXT("CtlObjective", "Show the objective again:  Tab. It is in the notebook too"));
     Menu.Body.Add(LOCTEXT("CtlPause", "Pause:  Escape, or Options"));
     Menu.Buttons.Add(LOCTEXT("CtlBack", "Back"));
     Hud->OpenMenu(Menu, FTNWKOnMenuChosen::CreateWeakLambda(this, [Back = MoveTemp(Back)](int32) { Back(); }));
@@ -580,7 +588,7 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
     UTNWKOpeningSettings* Settings = UTNWKOpeningSettings::Get();
     const auto Change = [this, Back, Settings](int32 Button, int32 Delta, bool bWrap)
     {
-        if (Button == 7)
+        if (Button == 8)
         {
             Settings->bSmootherMotion = !Settings->bSmootherMotion;
             Settings->SaveConfig();
@@ -588,16 +596,16 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
             OpenSettings(Back, Button);
             return;
         }
-        if (Button >= 4 && Button <= 6)
+        if (Button >= 5 && Button <= 7)
         {
             // The camera's own comfort options (US-GPL-07), kept in their own store.
             FTNWKCameraComfort Comfort = UTNWKCameraComfortSettings::Get()->GetComfort();
-            if (Button == 4)
+            if (Button == 5)
             {
                 Comfort.bInvertYMouse = !Comfort.bInvertYMouse;
                 Comfort.bInvertYGamepad = Comfort.bInvertYMouse;
             }
-            else if (Button == 5)
+            else if (Button == 6)
             {
                 const float Next = Comfort.HorizontalFOV + 5.0f * static_cast<float>(Delta);
                 Comfort.HorizontalFOV = bWrap && Next > 100.0f ? 70.0f : FMath::Clamp(Next, 70.0f, 100.0f);
@@ -611,7 +619,7 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
             OpenSettings(Back, Button);
             return;
         }
-        int32* Value = Button == 0 ? &Settings->MouseSpeed : Button == 1 ? &Settings->Brightness : Button == 2 ? &Settings->Sound : Button == 3 ? &Settings->Voices : nullptr;
+        int32* Value = Button == 0 ? &Settings->MouseSpeed : Button == 1 ? &Settings->Brightness : Button == 2 ? &Settings->Sound : Button == 3 ? &Settings->Voices : Button == 4 ? &Settings->Music : nullptr;
         if (!Value) { return; }
         const int32 Most = Button == 1 ? UTNWKOpeningSettings::MaxBrightness : UTNWKOpeningSettings::MaxMouseSpeed;
         const int32 Least = Button >= 2 ? 0 : 1;
@@ -624,13 +632,14 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
     FTNWKPlayMenu Menu;
     Menu.Title = LOCTEXT("Settings", "Settings");
     Menu.bFullScreen = false;
-    Menu.BackButton = 8;
+    Menu.BackButton = 9;
     Menu.FirstSelected = Row;
     Menu.Body.Add(LOCTEXT("SettingsHelp", "Left and right change a setting, or click it to step it up."));
     Menu.Buttons.Add(FText::Format(LOCTEXT("MouseSpeed", "Mouse speed: {0} of {1}"), Settings->MouseSpeed, UTNWKOpeningSettings::MaxMouseSpeed));
     Menu.Buttons.Add(FText::Format(LOCTEXT("Brightness", "Brightness: {0} of {1}"), Settings->Brightness, UTNWKOpeningSettings::MaxBrightness));
     Menu.Buttons.Add(Settings->Sound > 0 ? FText::Format(LOCTEXT("Sound", "Sound: {0} of 10"), Settings->Sound) : LOCTEXT("SoundOff", "Sound: off"));
     Menu.Buttons.Add(Settings->Voices > 0 ? FText::Format(LOCTEXT("Voices", "Voices: {0} of 10"), Settings->Voices) : LOCTEXT("VoicesOff", "Voices: off"));
+    Menu.Buttons.Add(Settings->Music > 0 ? FText::Format(LOCTEXT("Music", "Music: {0} of 10"), Settings->Music) : LOCTEXT("MusicOff", "Music: off"));
     const FTNWKCameraComfort& Comfort = UTNWKCameraComfortSettings::Get()->GetComfort();
     Menu.Buttons.Add(Comfort.bInvertYMouse ? LOCTEXT("InvertOn", "Look up and down: reversed") : LOCTEXT("InvertOff", "Look up and down: normal"));
     Menu.Buttons.Add(FText::Format(LOCTEXT("Fov", "Field of view: {0} degrees"), FMath::RoundToInt(Comfort.HorizontalFOV)));
@@ -640,7 +649,7 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
     Menu.OnAdjust = [Change](int32 Button, int32 Delta) { Change(Button, Delta, false); };
     Hud->OpenMenu(Menu, FTNWKOnMenuChosen::CreateWeakLambda(this, [Back, Change](int32 Button)
     {
-        if (Button == 8) { Back(); }
+        if (Button == 9) { Back(); }
         else { Change(Button, 1, true); }
     }));
 }
@@ -672,7 +681,7 @@ void ATNWKOpeningDirector::KeepMouse(float DeltaSeconds)
     // The engine drops mouse movement until the window has captured the mouse, and a cover or a menu can lose that.
     // Take it back whenever Amos has control, so looking round never waits for a click.
     CaptureIn -= DeltaSeconds;
-    if (CaptureIn > 0.0f || !bHasControl || Hud->IsMenuOpen() || Subtitles->IsChoiceOpen() || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().IsActive())
+    if (CaptureIn > 0.0f || !bHasControl || Hud->IsMenuOpen() || IsReading() || Subtitles->IsChoiceOpen() || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().IsActive())
     {
         return;
     }
@@ -718,13 +727,11 @@ void ATNWKOpeningDirector::LookToSpeaker(float DeltaSeconds)
 void ATNWKOpeningDirector::UpdateSound(float DeltaSeconds)
 {
     if (!Sound || !Wagon || !Coach) { return; }
-    const FVector At = PlayerLocation();
-    const bool bIndoors = FMath::Abs(At.X) < 400.0 && FMath::Abs(At.Y - 1200.0) < 300.0;
     const bool bPaper = CoverApi->IsCovered();
     const ATNWKGreyboxWagon* Rolling = Coach->GetSpeed() > Wagon->GetSpeed() ? Coach : Wagon;
-    Sound->SetBeds((bPaper ? 0.10f : bIndoors ? 0.16f : 0.42f) * (Person(HeardFrom) && Person(HeardFrom)->GetFigure()->IsSpeaking() ? 0.6f : 1.0f) /* The wind drops under a voice. */, FMath::Clamp(Rolling->GetSpeed() / 520.0f, 0.0f, 1.0f), Rolling->GetActorLocation(), UTNWKOpeningSettings::Get()->Volume());
+    Sound->SetBeds(0.0f /* Wind and crickets come from the soundscape (TickLiving). */, FMath::Clamp(Rolling->GetSpeed() / 520.0f, 0.0f, 1.0f), Rolling->GetActorLocation(), UTNWKOpeningSettings::Get()->Volume());
     const bool bNight = Fire && Fire->IsLit() && !bPaper;
-    Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, bNight && At.X < 150000.0 ? (bIndoors ? 0.25f : 1.0f) : 0.0f);
+    Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, 0.0f);
     BellIn -= DeltaSeconds;
     if (Coach->GetSpeed() > 60.0f && BellIn <= 0.0f)
     {
@@ -759,7 +766,7 @@ void ATNWKOpeningDirector::CheckSpeakerSeen(float DeltaSeconds)
 
 void ATNWKOpeningDirector::OpenPause()
 {
-    if (Hud->IsMenuOpen() || Subtitles->IsChoiceOpen() || CoverApi->GetPhase() != ETNWKCoverPhase::Clear)
+    if (Hud->IsMenuOpen() || IsReading() || Subtitles->IsChoiceOpen() || CoverApi->GetPhase() != ETNWKCoverPhase::Clear)
     {
         return;
     }
@@ -1067,6 +1074,7 @@ void ATNWKOpeningDirector::Tick(float DeltaSeconds)
     if (Escort) { Escort(DeltaSeconds); }
     TickSteps(DeltaSeconds);
     TickRoam(DeltaSeconds);
+    TickLiving(DeltaSeconds);
 
     if (PlayerFigure)
     {
@@ -1592,6 +1600,7 @@ void ATNWKOpeningDirector::StandPlayer(const FVector& Location, float Yaw)
 
 void ATNWKOpeningDirector::PlaceHorse(const FVector& Location, float Yaw)
 {
+    if (UTNWKHorseBehaviourComponent* Mind = Horse->GetBehaviour()) { Mind->Stay(); }
     Horse->ClearIntents();
     Horse->GetCharacterMovement()->StopMovementImmediately();
     Horse->SetActorLocationAndRotation(Location + FVector(0, 0, 99.0), FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);

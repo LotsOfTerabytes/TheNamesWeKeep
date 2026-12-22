@@ -1,6 +1,7 @@
 #include "Wiring/TNWKProofWiringSubsystem.h"
 
 #include "Atmosphere/TNWKAtmosphereDirector.h"
+#include "Barks/TNWKTalkDirector.h"
 #include "Conversation/TNWKConversationAssets.h"
 #include "Conversation/TNWKConversationDirector.h"
 #include "Cover/TNWKCoverSubsystem.h"
@@ -176,6 +177,7 @@ void UTNWKProofWiringSubsystem::Unwire()
     {
         // The database and story view must be cleared before they go (SetLineDatabase's contract).
         Conversations->SetLineDatabase(nullptr, nullptr);
+        if (UTNWKTalkDirector* Talkers = UTNWKTalkDirector::Get(Conversations)) { Talkers->SetLines(nullptr, nullptr); }
     }
     if (LineDatabase)
     {
@@ -275,6 +277,7 @@ void UTNWKProofWiringSubsystem::WireDialogue(UTNWKStorySubsystem* StorySubsystem
         UE_LOG(LogTNWKPlayer, Warning, TEXT("Proof wiring: no dialogue chunks; run node tools/import-screenplay.js to write Saved/Dialogue/lines.json."));
     }
     Conversations->SetLineDatabase(LineDatabase, LineStoryView.Get());
+    if (UTNWKTalkDirector* Talkers = UTNWKTalkDirector::Get(World)) { Talkers->SetLines(LineDatabase, LineStoryView.Get()); }
     RefreshPlayerCastAlias();
 }
 

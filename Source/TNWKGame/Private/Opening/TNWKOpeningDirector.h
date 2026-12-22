@@ -35,6 +35,7 @@ class UTNWKStorySubsystem;
 class UTNWKSubtitleSubsystem;
 struct FTNWKMissionEvent;
 struct FTNWKRoamEvent;
+struct FTNWKWildlifeEvent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTNWKOpening, Log, All);
 
@@ -165,6 +166,17 @@ private:
     void StopRoaming();
     void TickRoam(float DeltaSeconds);
     void OpenNotebook();
+
+    // ---- what lives and sounds in the valley (TNWKOpeningWorld.cpp) ----
+    void SetupLiving();
+    void EndLiving();
+    void TickLiving(float DeltaSeconds);
+    void HandleWildlife(const FTNWKWildlifeEvent& Event);
+    /** Calls the horse, on a free day. */
+    void Whistle();
+    void OpenMap();
+    void OpenPaper(bool bMap);
+    bool IsReading() const;
     /** Lamps, fire and indoor light for the hour. */
     void DressForHour(int32 Hour);
 
@@ -285,6 +297,9 @@ private:
     TWeakObjectPtr<UTNWKFreeRoamDirector> Roam;
     FDelegateHandle RoamHandle;
     bool bRoaming = false;
+    bool bHorseHeld = false;
+    bool bWasRiding = false;
+    float LivingIn = 0.0f;
     int32 DressedHour = -1;
     TArray<int32> DayStops;
     TArray<float> DayWaits;

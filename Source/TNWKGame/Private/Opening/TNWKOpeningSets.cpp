@@ -303,7 +303,7 @@ void ATNWKOpeningDirector::BuildSets()
     Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Horse = World->SpawnActor<ATNWKHorse>(FPlaces::MercyWagon + FVector(400, -300, 99), FRotator(0, 90, 0), Always);
     UTNWKGreyboxFigure* Body = NewObject<UTNWKGreyboxFigure>(Horse);
-    Body->SetupAttachment(Horse->GetRootComponent());
+    Body->SetupAttachment(Horse->GetBodyPivot()); // Leans, rears and steps with the horse.
     Body->SetRelativeLocation(FVector(0, 0, -95));
     Body->RegisterComponent();
     Body->BuildHorse(FLinearColor(0.26f, 0.13f, 0.07f));

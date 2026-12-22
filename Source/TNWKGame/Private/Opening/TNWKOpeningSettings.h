@@ -34,6 +34,10 @@ public:
     UPROPERTY(Config)
     int32 Voices = 8;
 
+    /** 0 (off) to 10. */
+    UPROPERTY(Config)
+    int32 Music = 5;
+
     /**
      * Off keeps the decided upscaler (XeSS, or TSR where it is missing). On uses temporal AA upsampling: a softer
      * picture that costs this laptop about a third as much, so the view follows the hand sooner and more evenly.
@@ -42,6 +46,7 @@ public:
     bool bSmootherMotion = false;
 
     float VoiceVolume() const { return static_cast<float>(FMath::Clamp(Voices, 0, 10)) / 10.0f; }
+    float MusicVolume() const { return FMath::Square(static_cast<float>(FMath::Clamp(Music, 0, 10)) / 10.0f) * 1.6f; }
     float Volume() const { return FMath::Square(static_cast<float>(FMath::Clamp(Sound, 0, 10)) / 10.0f) * 1.6f; }
     float MouseDegreesPerCount() const { return 0.05f * FMath::Pow(1.25f, static_cast<float>(FMath::Clamp(MouseSpeed, 1, MaxMouseSpeed) - 5)); }
     float BrightnessStops() const { return 0.35f * static_cast<float>(FMath::Clamp(Brightness, 1, MaxBrightness) - 4); }

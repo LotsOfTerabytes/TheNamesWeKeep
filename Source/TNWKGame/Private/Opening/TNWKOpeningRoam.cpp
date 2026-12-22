@@ -19,6 +19,7 @@
 #include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
+#include "Weather/TNWKWeatherController.h"
 #include "WorldState/TNWKStorySubsystem.h"
 
 #define LOCTEXT_NAMESPACE "TNWKOpeningRoam"
@@ -159,10 +160,15 @@ void ATNWKOpeningDirector::StageDay()
         FTNWKMissionLockSpec Spec;
         Spec.MissionId = TEXT("free_day");
         Spec.ClockMode = ETNWKAtmosphereClockMode::Free;
-        Spec.bLockWeather = true;
-        Spec.Weather = ETNWKAtmosphereWeather::FairCumulus;
+        Spec.bLockWeather = false;
         Atmosphere->ApplyMissionLockSpec(Spec);
         Atmosphere->SetClockMinutes(8 * 60 + 10);
+    }
+    if (UTNWKWeatherController* Weather = UTNWKWeatherController::Get(GetWorld()))
+    {
+        // A fair morning, and after that whatever the valley's own weather brings.
+        Weather->SetNow(ETNWKWeather::FairCumulus);
+        Weather->ReleaseToForecast();
     }
     PlacePlayer(FVector(0, 690, 0), -90.0f);
     bRoaming = true;
@@ -217,17 +223,12 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
         if (CoverApi->IsCovered() || !bLooking || To.Size() > 20000.0) { DressForHour(Hour); }
     }
 
-    // A horse left behind out of sight is brought up near the road, the way a whistle would (US-HOR-02 has the real one).
-    if (!Amos->GetHorse() && FVector::Dist2D(Horse->GetActorLocation(), Amos->GetActorLocation()) > 9000.0 && PC->PlayerCameraManager)
+    // A whistle carries only so far: a horse left well behind, out of sight, is brought up near the road.
+    if (!Amos->GetHorse() && FVector::Dist2D(Horse->GetActorLocation(), Amos->GetActorLocation()) > 14000.0 && PC->PlayerCameraManager)
     {
         const FVector Behind = Amos->GetActorLocation() - PC->PlayerCameraManager->GetCameraRotation().Vector().GetSafeNormal2D() * 2600.0;
         PlaceHorse(FTNWKValleyShape::Get().On(Behind.X, Behind.Y), static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw));
     }
-}
-
-void ATNWKOpeningDirector::OpenNotebook()
-{
-    if (bRoaming && Roam.IsValid() && !CoverApi->IsCovered() && Roam->GetActiveActivity().IsNone()) { Roam->OpenNotebook(PlayerLocation()); }
 }
 
 /** The day after Completed: the story's next step is there to be taken up, and nothing hurries it. */

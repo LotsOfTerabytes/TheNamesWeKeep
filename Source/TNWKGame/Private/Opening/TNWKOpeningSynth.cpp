@@ -62,6 +62,23 @@ FTNWKOpeningSynth::FTNWKOpeningSynth()
     Slot(ETNWKSynthSound::Pour) = Rub(13, 1.1f, 500.0f, 2600.0f, [](float A) { return FMath::Min(A * 9.0f, 1.0f) * FMath::Min((1.0f - A) * 5.0f, 1.0f) * (0.8f + 0.2f * FMath::Sin(A * 160.0f) * FMath::Sin(A * 47.0f)); });
     Slot(ETNWKSynthSound::Paper) = Rub(15, 0.34f, 1800.0f, 6500.0f, [](float A) { return FMath::Square(FMath::Sin(PI * FMath::Min(A * 1.7f, 1.0f))) + 0.5f * FMath::Square(FMath::Sin(PI * FMath::Clamp(A * 2.6f - 1.4f, 0.0f, 1.0f))); });
     Slot(ETNWKSynthSound::Bell) = Strike(17, 0.75f, { { 2093.0f, 0.5f, 0.16f }, { 3340.0f, 0.28f, 0.10f }, { 4710.0f, 0.12f, 0.06f } }, 0.0f, 200.0f, 2000.0f, 0.01f);
+    {
+        // Two notes through the teeth, the second rising: a tone with breath in it.
+        TArray<float>& Out = Slot(ETNWKSynthSound::Whistle);
+        Out.SetNumZeroed(FMath::RoundToInt32(0.85f * RateF));
+        FRandomStream Breath(19);
+        float Phase = 0.0f;
+        for (int32 Index = 0; Index < Out.Num(); ++Index)
+        {
+            const float T = static_cast<float>(Index) / RateF;
+            const bool bSecond = T > 0.32f;
+            const float A = bSecond ? (T - 0.32f) / 0.53f : T / 0.26f;
+            if (A >= 1.0f) { continue; }
+            const float Hz = bSecond ? 1500.0f + 620.0f * FMath::Square(FMath::Sin(A * PI * 0.62f)) : 1980.0f - 260.0f * A;
+            Phase += 2.0f * PI * Hz / RateF;
+            Out[Index] = FMath::Pow(FMath::Sin(PI * A), 0.6f) * (FMath::Sin(Phase) + 0.10f * Breath.FRandRange(-1.0f, 1.0f));
+        }
+    }
     for (TArray<float>& Buffer : Buffers) { Normalise(Buffer, 0.7f); }
 }
 

@@ -36,7 +36,7 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     /** At a place in the world: fades with distance and pans with the camera. */
-    void PlayAt(ETNWKSynthSound Sound, const FVector& Location, float Gain = 1.0f);
+    void PlayAt(ETNWKSynthSound Sound, const FVector& Location, float Gain = 1.0f, float Speed = 1.0f);
     /** In the player's ear: paper, menus. */
     void PlayFlat(ETNWKSynthSound Sound, float Gain = 1.0f);
     /** Wind 0 to 1; the loudest moving vehicle and where it is; the player's volume 0 to 1. */

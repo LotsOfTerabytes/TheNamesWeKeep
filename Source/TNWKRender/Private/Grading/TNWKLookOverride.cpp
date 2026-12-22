@@ -69,7 +69,8 @@ void TNWKLookOverrides::Validate(const FTNWKLookOverrideEntry& Entry, TArray<FSt
 	for (const float Level : { 0.02f, 0.18f, 0.7f })
 	{
 		const FVector3f Lab = TNWKOKLab::FromLinear(Entry.Grade.Apply(FLinearColor(Level, Level, Level, 1.f)));
-		if (FMath::Sqrt(Lab.Y * Lab.Y + Lab.Z * Lab.Z) > 0.02f)
+		// Relative to lightness as well: a tint in deep shadow is a small number but a strong colour.
+		if (FMath::Sqrt(Lab.Y * Lab.Y + Lab.Z * Lab.Z) > FMath::Min(0.02f, 0.04f * Lab.X))
 		{
 			OutProblems.Add(FString::Printf(TEXT("%s tints greys (at %.2f)"), *Name.ToString(), Level));
 			break;

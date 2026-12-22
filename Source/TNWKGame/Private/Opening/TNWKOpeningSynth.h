@@ -15,6 +15,7 @@ enum class ETNWKSynthSound : uint8
     Pour,
     Paper,
     Bell,
+    Whistle,
     Count
 };
 
