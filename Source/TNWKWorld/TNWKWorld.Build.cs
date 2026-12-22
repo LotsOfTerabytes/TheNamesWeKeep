@@ -17,7 +17,8 @@ public class TNWKWorld : ModuleRules
             "InputCore",
             "Json",
             "TNWKCore",
-            "TNWKPlatform"
+            "TNWKPlatform",
+            "TNWKRender"
         });
     }
 }
