@@ -17,6 +17,8 @@ public class TNWKGame : ModuleRules
             "EnhancedInput",
             "AudioExtensions",
             "ImageCore",
+            "Json",
+            "ProceduralMeshComponent",
             "TNWKCore",
             "TNWKPlatform",
             "TNWKAnimation",

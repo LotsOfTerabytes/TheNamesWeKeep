@@ -34,6 +34,8 @@
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSettings.h"
 #include "Opening/TNWKOpeningSound.h"
+#include "FreeRoam/TNWKFreeRoamDirector.h"
+#include "Opening/TNWKOpeningValley.h"
 #include "Player/TNWKCameraComfortSettings.h"
 #include "Player/TNWKGameplayCameraComponent.h"
 #include "Player/TNWKDefaultPlayerInputSource.h"
@@ -150,6 +152,7 @@ void ATNWKOpeningDirector::BeginPlay()
     AddPerson(TEXT("driver"), LOCTEXT("Driver", "Driver"), FLinearColor(0.24f, 0.20f, 0.15f), true, false, 1.0f);
     AddPerson(TEXT("harker"), LOCTEXT("Harker", "Harker"), Coat(TEXT("harker"), 0.42f), true, false, 1.03f);
     BuildSets();
+    SetupRoam();
 
     if (ATNWKPlayerCharacter* Amos = Player())
     {
@@ -170,6 +173,8 @@ void ATNWKOpeningDirector::BeginPlay()
     {
         PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ATNWKOpeningDirector::OpenPause);
         PC->InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ATNWKOpeningDirector::OpenPause);
+        PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
+        PC->InputComponent->BindKey(EKeys::Gamepad_DPad_Up, IE_Pressed, this, &ATNWKOpeningDirector::OpenNotebook);
         PC->InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ATNWKOpeningDirector::ShowObjectiveAgain);
         PC->InputComponent->BindKey(EKeys::Gamepad_Special_Left, IE_Pressed, this, &ATNWKOpeningDirector::ShowObjectiveAgain);
     }
@@ -250,6 +255,7 @@ void ATNWKOpeningDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
     {
         Amos->LocomotionIntentHandler.Unbind();
     }
+    EndRoam();
     CoverAdapter.Reset();
     Super::EndPlay(EndPlayReason);
 }
@@ -457,6 +463,8 @@ void ATNWKOpeningDirector::StartNewGame()
     bAtEnd = false;
     FStoryJournalState* Journal = Story->GetJournalState();
     Journal->Replace(FStoryWorld::NewGame(Journal->World().ContentShared()));
+    FiresidesHeard.Reset();
+    if (Roam.IsValid()) { Roam->ForgetEverything(); }
     RequestMission(MissionP01);
     ReleaseTitleCover();
 }
@@ -502,6 +510,21 @@ void ATNWKOpeningDirector::DebugStartAfter(FName Completed)
     PlayInterlude(Completed, true);
     ReleaseTitleCover();
 }
+
+void ATNWKOpeningDirector::DebugFreeDay(FName Completed)
+{
+    FString Error;
+    if (!Story->DebugSetBeat(Completed, EStoryBeatPhase::After, Error)) { Problem(Error); return; }
+    if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
+    ClearSteps();
+    AddFreeDay(Completed);
+    ReleaseTitleCover();
+}
+
+void ATNWKOpeningDirector::DebugPlace(const FVector2D& At, float Yaw)
+{
+    PlacePlayer(FTNWKValleyShape::Get().On(At.X, At.Y), Yaw);
+}
 #endif
 
 void ATNWKOpeningDirector::ShowEnd()
@@ -514,12 +537,20 @@ void ATNWKOpeningDirector::ShowEnd()
         ? LOCTEXT("EndReturned", "The packets went back to the camp clerk. Mercy ate beans.")
         : LOCTEXT("EndKept", "The packets stayed in the jar. Mercy ate meat.");
     Menu.Body.Add(LOCTEXT("EndBody", "Mercy will remember what you did with the wages."));
+    Menu.Buttons.Add(LOCTEXT("EndStay", "Stay in the valley"));
     Menu.Buttons.Add(LOCTEXT("EndTitleButton", "Back to the title"));
     Menu.Buttons.Add(LOCTEXT("EndQuit", "Quit"));
     Hud->ClearObjective();
     Hud->OpenMenu(Menu, FTNWKOnMenuChosen::CreateWeakLambda(this, [this](int32 Button)
     {
-        if (Button == 0) { OpenTitle(); }
+        if (Button == 0)
+        {
+            bAtEnd = false;
+            ClearSteps();
+            AddFreeDay(MissionC101);
+            ReleaseTitleCover();
+        }
+        else if (Button == 1) { OpenTitle(); }
         else { UKismetSystemLibrary::QuitGame(this, Controller(), EQuitPreference::Quit, false); }
     }));
     bAtEnd = true;
@@ -692,7 +723,7 @@ void ATNWKOpeningDirector::UpdateSound(float DeltaSeconds)
     const ATNWKGreyboxWagon* Rolling = Coach->GetSpeed() > Wagon->GetSpeed() ? Coach : Wagon;
     Sound->SetBeds((bPaper ? 0.10f : bIndoors ? 0.16f : 0.42f) * (Person(HeardFrom) && Person(HeardFrom)->GetFigure()->IsSpeaking() ? 0.6f : 1.0f) /* The wind drops under a voice. */, FMath::Clamp(Rolling->GetSpeed() / 520.0f, 0.0f, 1.0f), Rolling->GetActorLocation(), UTNWKOpeningSettings::Get()->Volume());
     const bool bNight = Fire && Fire->IsLit() && !bPaper;
-    Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, bNight && At.X < 30000.0 ? (bIndoors ? 0.25f : 1.0f) : 0.0f);
+    Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, bNight && At.X < 150000.0 ? (bIndoors ? 0.25f : 1.0f) : 0.0f);
     BellIn -= DeltaSeconds;
     if (Coach->GetSpeed() > 60.0f && BellIn <= 0.0f)
     {
@@ -793,6 +824,7 @@ FTNWKCoverCard ATNWKOpeningDirector::CardFor(FName Reason) const
 void ATNWKOpeningDirector::RequestMission(FName Mission)
 {
     ClearSteps();
+    StopRoaming();
     PendingMission = Mission;
     if (Missions->RequestStart(Mission) == ETNWKStartRequestResult::Refused)
     {
@@ -854,9 +886,12 @@ void ATNWKOpeningDirector::StageReached(FName Mission, FName Stage)
 void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
 {
     ClearSteps();
+    StopRoaming();
     if (Completed == MissionC101)
     {
-        Add(Cover(FTNWKCoverCard(), [this]() { ShowEnd(); }));
+        // The end of the story so far; coming back to a finished save goes straight to the open valley.
+        if (bFromSave) { StageMercy(true, true); PlacePlayer(FVector(0, 690, 0), -90.0f); AddFreeDay(Completed); }
+        else { Add(Cover(FTNWKCoverCard(), [this]() { ShowEnd(); })); }
         return;
     }
     if (bFromSave)
@@ -906,7 +941,8 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
             if (bPlayerSeated) { StandPlayer(FVector(-60, 1190, 0), 0.0f); }
             return true;
         }));
-        Add(Use(LOCTEXT("MeetRosa", "When you are ready to ride for the mail, go to Rosa's wagon"), FPlaces::MercyWagon + FVector(100, 0, 60), LOCTEXT("RideOut", "Set out with Rosa in the morning"), 0.0f, 320.0f));
+        Add(Use(LOCTEXT("TurnInFirst", "Turn in for the night"), FPlaces::Bedroll + FVector(0, 0, 20), LOCTEXT("SleepFirst", "Lie down")));
+        AddFreeDay(Completed);
         // P02 holds the 1891 memory: say so first, and let the player stay in Mercy instead.
         const TSharedRef<TOptional<bool>> Answer = MakeShared<TOptional<bool>>();
         FTNWKOpeningStep Notice;
@@ -943,6 +979,7 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
             return true;
         }));
         Add(Use(LOCTEXT("TurnIn", "Turn in for the night"), FPlaces::Bedroll + FVector(0, 0, 20), LOCTEXT("Sleep", "Lie down")));
+        AddFreeDay(Completed);
         Add(Do([this]() { RequestMission(MissionC101); }));
     }
 }
@@ -1028,6 +1065,7 @@ void ATNWKOpeningDirector::Tick(float DeltaSeconds)
     UpdateSound(DeltaSeconds);
     if (Escort) { Escort(DeltaSeconds); }
     TickSteps(DeltaSeconds);
+    TickRoam(DeltaSeconds);
 
     if (PlayerFigure)
     {
@@ -1572,6 +1610,12 @@ void ATNWKOpeningDirector::SetTime(int32 Hour, int32 Minute)
         Spec.Notes = TEXT("TEMP early playable");
         Sky->ApplyMissionLockSpec(Spec);
     }
+    DressForHour(Hour);
+}
+
+void ATNWKOpeningDirector::DressForHour(int32 Hour)
+{
+    DressedHour = Hour;
     if (Lamp) { Lamp->SetActorHiddenInGame(Hour >= 6 && Hour < 18); }
     if (LampGlow) { LampGlow->SetIntensity(Hour >= 20 || Hour < 5 ? 260.0f : 420.0f); } // Lit against what is left of the daylight.
     const bool bNight = Hour >= 18 || Hour < 5;

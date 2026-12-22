@@ -8,7 +8,7 @@
 
 namespace
 {
-    TWeakObjectPtr<UTNWKOpeningSound> Current;
+    TWeakObjectPtr<UTNWKOpeningSound> PlayingNow;
 }
 
 UTNWKSynthWave::UTNWKSynthWave(const FObjectInitializer& ObjectInitializer)
@@ -30,14 +30,14 @@ int32 UTNWKSynthWave::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSampl
 
 UTNWKOpeningSound* UTNWKOpeningSound::Get(const UWorld* World)
 {
-    UTNWKOpeningSound* Sound = Current.Get();
+    UTNWKOpeningSound* Sound = PlayingNow.Get();
     return Sound && Sound->GetWorld() == World ? Sound : nullptr;
 }
 
 void UTNWKOpeningSound::BeginPlay()
 {
     Super::BeginPlay();
-    Current = this;
+    PlayingNow = this;
     Synth = MakeShared<FTNWKOpeningSynth, ESPMode::ThreadSafe>();
     Wave = NewObject<UTNWKSynthWave>(this);
     Wave->Synth = Synth;
@@ -52,7 +52,7 @@ void UTNWKOpeningSound::BeginPlay()
 void UTNWKOpeningSound::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     if (Stream) { Stream->Stop(); }
-    if (Current.Get() == this) { Current.Reset(); }
+    if (PlayingNow.Get() == this) { PlayingNow.Reset(); }
     Super::EndPlay(EndPlayReason);
 }
 

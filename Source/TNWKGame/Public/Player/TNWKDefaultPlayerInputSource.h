@@ -36,8 +36,8 @@ public:
     float GamepadYawRate = 220.0f;
     float GamepadPitchRate = 140.0f;
 
-    /** Mouse degrees per count. Raw: no acceleration. */
-    float MouseDegreesPerCount = 0.16f;
+    /** Mouse degrees per count, so 18 cm of desk turns right round at 1000 DPI. Raw: DefaultInput.ini takes off the 0.07 the engine puts on every mouse axis. */
+    float MouseDegreesPerCount = 0.05f;
 
     /** Vertical look as a share of horizontal, so a small hand movement does not throw the view at the sky. */
     float MousePitchScale = 0.8f;

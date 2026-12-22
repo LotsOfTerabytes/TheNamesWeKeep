@@ -11,6 +11,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Math/RandomStream.h"
 #include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKOpeningValley.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "PhysicsEngine/BodySetup.h"
 
@@ -72,8 +73,8 @@ void ATNWKOpeningDirector::BuildSets()
     // The horizon: one wide plane just below every set, and hills around each place.
     ATNWKGreyboxSet* Land = NewSet(FVector::ZeroVector);
     Land->SetFixed();
-    Land->Add(EShape::Cube, FVector(0, 30000, -62), FVector(400000, 400000, 100), Earth);
-    AddHills(*Land, FVector2D(0, 0), 24000.0, 11);
+    for (const double Far : { FPlaces::Road.X, FPlaces::Bunkhouse.X }) { Land->Add(EShape::Cube, FVector(Far, 30000, -62), FVector(300000, 400000, 100), Earth); }
+    GetWorld()->SpawnActor<ATNWKOpeningValley>()->Build();
     AddHills(*Land, FVector2D(FPlaces::Bunkhouse), 20000.0, 14);
 
     // ---- Mercy ----

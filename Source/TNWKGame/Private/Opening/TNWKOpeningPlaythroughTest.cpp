@@ -26,6 +26,8 @@
 #include "Misc/Paths.h"
 #include "Opening/TNWKOpeningAutoInput.h"
 #include "Opening/TNWKOpeningDirector.h"
+#include "Opening/TNWKOpeningValley.h"
+#include "FreeRoam/TNWKFreeRoamDirector.h"
 #include "Opening/TNWKOpeningSettings.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Play/TNWKPlayHudSubsystem.h"
@@ -384,6 +386,21 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("P01 has begun"), Director && Director->GetStagesReached().Contains(TEXT("P01.carry")));
     }));
     Walk(TEXT("after the title"));
+    const TSharedRef<double> YawFrom = MakeShared<double>(0.0);
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([YawFrom]()
+    {
+        // 600 counts of raw mouse, the way the viewport hands them over.
+        APlayerController* Controller = FindDirector()->GetWorld()->GetFirstPlayerController();
+        *YawFrom = Controller->PlayerCameraManager->GetCameraRotation().Yaw;
+        FInputKeyEventArgs Args = FInputKeyEventArgs::CreateSimulated(EKeys::MouseX, IE_Axis, 600.0f, 1);
+        Args.DeltaTime = 1.0f / 30.0f;
+        Controller->InputKey(Args);
+    }, 0.3f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, YawFrom]()
+    {
+        const double Turned = FMath::Abs(FRotator::NormalizeAxis(FindDirector()->GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraRotation().Yaw - *YawFrom));
+        TestTrue(FString::Printf(TEXT("600 mouse counts turn the view 30 degrees (%.1f)"), Turned), FMath::IsNearlyEqual(Turned, 30.0, 1.5));
+    }, 0.6f));
     Tap(EKeys::Escape);
     Expect(TEXT("After Escape"), true, true);
     Shoot(TEXT("pause"));
@@ -631,3 +648,49 @@ bool FTNWKOpeningContinueTest::RunTest(const FString& Parameters)
 }
 
 #endif
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningValleyTest, "TNWK.Game.OpeningValley",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** A free day: the ground holds at every named place, a horse can be ridden there, and there is something to do. */
+bool FTNWKOpeningValleyTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        if (ATNWKOpeningDirector* Director = FindDirector()) { Director->SetAutoPlay(0, false); Director->DebugFreeDay(TEXT("P02")); }
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        if (!TestNotNull(TEXT("The opening director"), Director)) { return; }
+        TestTrue(TEXT("The day belongs to the player"), Director->IsRoaming());
+        TestTrue(TEXT("Things to do"), UTNWKFreeRoamDirector::Get(Director)->NumActivities() >= 20);
+        for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
+    }));
+
+    struct FView { const TCHAR* Name; FVector2D At; float Yaw; };
+    static const FView Views[] = {
+        { TEXT("yard"), FVector2D(0, 690), -90.0f }, { TEXT("yard_north"), FVector2D(-2600, -300), 20.0f }, { TEXT("road_north"), FVector2D(9000, -3200), 0.0f },
+        { TEXT("pool"), FVector2D(44100, -3600), -90.0f }, { TEXT("claim"), FVector2D(28800, 32300), 50.0f }, { TEXT("bridge"), FVector2D(-9500, -4900), 222.0f },
+        { TEXT("archive"), FVector2D(-20500, 69500), 115.0f }, { TEXT("ruins"), FVector2D(-61500, 67600), 155.0f }, { TEXT("pass"), FVector2D(72600, -25600), 155.0f }, { TEXT("valley"), FVector2D(-6500, 17000), 100.0f } };
+    int32 Index = 0;
+    for (const FView& View : Views)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([View]() { FindDirector()->DebugPlace(View.At, View.Yaw); }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.6f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, View, Index]()
+        {
+            const double Ground = FTNWKValleyShape::Get().HeightAt(View.At);
+            const double Feet = PawnLocation().Z - 90.0;
+            TestTrue(FString::Printf(TEXT("%s: stands on the ground (%.0f cm off)"), View.Name, Feet - Ground), FMath::Abs(Feet - Ground) < 60.0);
+            if (FApp::CanEverRender()) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/v_%02d_%s.png"), Index, View.Name), true, false); }
+        }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));
+        ++Index;
+    }
+    return true;
+}

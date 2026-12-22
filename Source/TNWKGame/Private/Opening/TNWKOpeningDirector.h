@@ -28,11 +28,13 @@ class UTNWKCoverSubsystem;
 class UTNWKFocusTargetComponent;
 class UTNWKGreyboxFigure;
 class UTNWKOpeningSound;
+class UTNWKFreeRoamDirector;
 class UTNWKMissionDirector;
 class UTNWKPlayHudSubsystem;
 class UTNWKStorySubsystem;
 class UTNWKSubtitleSubsystem;
 struct FTNWKMissionEvent;
+struct FTNWKRoamEvent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTNWKOpening, Log, All);
 
@@ -89,6 +91,9 @@ public:
 #if !UE_BUILD_SHIPPING
     /** Tests: begin in Mercy as if Completed had just been finished. */
     void DebugStartAfter(FName Completed);
+    /** Tests and look-round shots: a free day, standing (or riding) anywhere in the valley. */
+    void DebugFreeDay(FName Completed);
+    void DebugPlace(const FVector2D& At, float Yaw);
     void DebugTalk(const TArray<FName>& Lines) { Talk(Lines); }
 #endif
 
@@ -96,6 +101,8 @@ public:
     void SetAutoPlay(int32 Option, bool bInFailCoach);
     const FTNWKOpeningGoal& GetGoal() const { return Goal; }
     bool IsAtEnd() const { return bAtEnd; }
+    bool IsRoaming() const { return bRoaming; }
+    ATNWKHorse* GetHorse() const { return Horse; }
     int32 GetRestarts() const { return Restarts; }
     /** Anything that went wrong: a refused start, a missing line. Empty after a clean run. */
     const TArray<FString>& GetProblems() const { return Problems; }
@@ -148,6 +155,18 @@ private:
     void LookToSpeaker(float DeltaSeconds);
     /** The camera starts again behind Amos, facing the way he does. */
     void FaceCamera();
+
+    // ---- the days between missions (TNWKOpeningRoam.cpp) ----
+    void SetupRoam();
+    void EndRoam();
+    void HandleRoamEvent(const FTNWKRoamEvent& Event);
+    void StageDay();
+    void AddFreeDay(FName Completed);
+    void StopRoaming();
+    void TickRoam(float DeltaSeconds);
+    void OpenNotebook();
+    /** Lamps, fire and indoor light for the hour. */
+    void DressForHour(int32 Hour);
 
     // ---- steps ----
     FTNWKOpeningStep Do(TFunction<void()> Work);
@@ -262,6 +281,13 @@ private:
     TObjectPtr<UTNWKOpeningSound> Sound;
     TArray<FVector> Markers;
     TSet<TWeakObjectPtr<AActor>> Dressed;
+
+    TWeakObjectPtr<UTNWKFreeRoamDirector> Roam;
+    FDelegateHandle RoamHandle;
+    bool bRoaming = false;
+    int32 DressedHour = -1;
+    TArray<int32> DayStops;
+    TArray<float> DayWaits;
 
     // ---- running state ----
     TArray<FTNWKOpeningStep> Steps;

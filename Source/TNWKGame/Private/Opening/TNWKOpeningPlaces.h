@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-/** Mercy is the proof map's yard at the origin. The other sets stand 600 m apart, so none shows from another. */
+/** Mercy is the proof map's yard at the origin. The open valley lies round it (TNWKOpeningValley); the other sets stand 3 km off, so none shows from another. */
 struct FTNWKOpeningPlaces
 {
     // Mercy (TNWKProofMapLayout): the reading room is 8 m x 6 m at (0, 1200), its 86 cm doorway at (0, 900).
@@ -21,15 +21,15 @@ struct FTNWKOpeningPlaces
     static inline const FVector StoveAt = FVector(300, 1010, 0);
 
     // The road to Riggs Station runs along +Y from here.
-    static inline const FVector Road = FVector(60000, 0, 0);
+    static inline const FVector Road = FVector(300000, 0, 0);
     static constexpr double LogY = 17000.0;
     static constexpr double StationY = 31000.0;
 
     // Black Creek, 1891: a bunkhouse end wall and its east door.
-    static inline const FVector Bunkhouse = FVector(-60000, 0, 0);
+    static inline const FVector Bunkhouse = FVector(-300000, 0, 0);
 
     // The dry pass: camp at the near end, the coach comes down from the far end.
-    static inline const FVector Pass = FVector(60000, 60000, 0);
+    static inline const FVector Pass = FVector(300000, 60000, 0);
     static constexpr double AmbushY = 15000.0;
     static constexpr double TreeY = 15600.0;
     static constexpr double CoachStartY = 27000.0;

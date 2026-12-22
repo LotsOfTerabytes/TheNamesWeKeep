@@ -9,6 +9,7 @@
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialExpressionVertexColor.h"
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
@@ -79,6 +80,9 @@ namespace
 
     UTexture2D* MakeMap(const TCHAR* Name, float (*Shade)(float, float))
     {
+        // What is already made and committed is left alone: delete an asset to have it made again.
+        const FString Path = FString::Printf(TEXT("/Game/Maps/Proof/%s"), Name);
+        if (FPackageName::DoesPackageExist(Path)) { return LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("%s.%s"), *Path, Name)); }
         UPackage* Package = nullptr;
         UTexture2D* Texture = Fresh<UTexture2D>(Name, Package);
         TArray<uint8> Pixels;
@@ -114,16 +118,25 @@ namespace
         Expression->DefaultValue = Value;
         return Expression;
     }
+
 }
+
+static bool MakeGrain(const TCHAR* Name, UTexture2D* EarthMap, bool bPainted);
 
 int32 UTNWKGreyMaterialsCommandlet::Main(const FString& Params)
 {
     UTexture2D* EarthMap = MakeMap(TEXT("TEMP_T_Earth"), &Earth);
     UTexture2D* BoardMap = MakeMap(TEXT("TEMP_T_Boards"), &Boards);
     if (!EarthMap || !BoardMap) { return 1; }
+    // One colour a thing, and ground painted by its vertices.
+    return MakeGrain(TEXT("TEMP_M_Grain"), EarthMap, false) && MakeGrain(TEXT("TEMP_M_Painted"), EarthMap, true) ? 0 : 1;
+}
 
+static bool MakeGrain(const TCHAR* Name, UTexture2D* EarthMap, bool bPainted)
+{
+    if (FPackageName::DoesPackageExist(FString::Printf(TEXT("/Game/Maps/Proof/%s"), Name))) { return true; }
     UPackage* Package = nullptr;
-    UMaterial* Material = Fresh<UMaterial>(TEXT("TEMP_M_Grain"), Package);
+    UMaterial* Material = Fresh<UMaterial>(Name, Package);
     Material->PreEditChange(nullptr);
     Material->GetExpressionCollection().Empty();
 
@@ -161,8 +174,10 @@ int32 UTNWKGreyMaterialsCommandlet::Main(const FString& Params)
     UMaterialExpressionVectorParameter* Colour = Node<UMaterialExpressionVectorParameter>(Material);
     Colour->ParameterName = TEXT("Color");
     Colour->DefaultValue = FLinearColor(0.3f, 0.3f, 0.3f);
+    UMaterialExpression* Paint = Colour;
+    if (bPainted) { Paint = Node<UMaterialExpressionVertexColor>(Material); }
     UMaterialExpressionMultiply* Tinted = Node<UMaterialExpressionMultiply>(Material);
-    Tinted->A.Expression = Colour;
+    Tinted->A.Expression = Paint;
     Tinted->B.Expression = Grain;
     UMaterialExpressionMultiply* Lit = Node<UMaterialExpressionMultiply>(Material);
     Lit->A.Expression = Colour;
@@ -179,5 +194,5 @@ int32 UTNWKGreyMaterialsCommandlet::Main(const FString& Params)
     Outputs->Specular.Expression = Specular;
     Material->bUsedWithInstancedStaticMeshes = true;
     Material->PostEditChange();
-    return Save(Package, Material) ? 0 : 1;
+    return Save(Package, Material);
 }
