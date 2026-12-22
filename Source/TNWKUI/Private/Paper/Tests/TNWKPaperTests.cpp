@@ -103,6 +103,17 @@ bool FTNWKPaperMapDiscoveryTest::RunTest(const FString& Parameters)
     Map.SetStory({ Id(TEXT("C3_03")) }, { Id(TEXT("C3_03")) }, NAME_None);
     TestTrue(TEXT("After C3_03 it is there"), Map.GetMark(Lark) != ETNWKPlaceMark::Unknown);
 
+    // The valley's own roads replace the drawn ones inside it, and the drawn ones carry on outside.
+    FTNWKSurveyMapModel Valley;
+    const FBox2D Ground(FVector2D(-80000.0, -57600.0), FVector2D(92800.0, 96000.0));
+    Valley.Frames.Add(FTNWKMapFrame::Ground(Ground, FVector2D::ZeroVector, Mercy.At, 0.0f, 1.0f / 4.2f));
+    Valley.SetSurvey(Valley.Frames[0], { { FVector2D(-2200.0, 4600.0), FVector2D(-20000.0, 70500.0), FVector2D(-17500.0, 94000.0) } }, {});
+    TestTrue(TEXT("The road is laid, and goes on to Riggs"), Valley.GetSurvey().Num() > 1);
+    TestFalse(TEXT("The drawn road makes way"), Valley.IsStrokeShown(*Sheet.FindRoad(Id(TEXT("riggs_road")))));
+    TestTrue(TEXT("The laid one shows"), Valley.IsStrokeShown(Valley.GetSurvey()[0]));
+    Valley.UpdatePlayer(FVector(-23100.0, 73500.0, 0.0), 0.0f);
+    TestTrue(TEXT("The valley's archive is the sheet's"), Valley.GetMark(*Sheet.FindPlace(Id(TEXT("black_creek_archive")))) == ETNWKPlaceMark::Visited);
+
     Map.SetPin(FVector2f(300.0f, 300.0f));
     const FTNWKMapMarks Kept = FTNWKMapMarks::FromString(Map.GetMarks().ToString());
     TestTrue(TEXT("Marks survive the save"), Kept.Visited == Map.GetMarks().Visited);

@@ -98,9 +98,9 @@ int32 STNWKSurveyMap::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 void STNWKSurveyMap::PaintStrokes(const FCanvas& Canvas) const
 {
     const float Nearer = FMath::Clamp(FMath::Sqrt(View.Zoom), 1.0f, 3.0f);
-    for (const FTNWKMapStroke& Stroke : FTNWKSurveySheet::Get().Strokes)
+    const auto Draw = [&](const FTNWKMapStroke& Stroke)
     {
-        if (!Model->IsStrokeShown(Stroke)) { continue; }
+        if (!Model->IsStrokeShown(Stroke)) { return; }
         TArray<FVector2f> Points;
         Points.Reserve(Stroke.Points.Num());
         FVector2f Least(UE_BIG_NUMBER, UE_BIG_NUMBER);
@@ -112,7 +112,7 @@ void STNWKSurveyMap::PaintStrokes(const FCanvas& Canvas) const
             Most = FVector2f::Max(Most, At);
             Points.Add(At);
         }
-        if (Most.X < -10.0f || Most.Y < -10.0f || Least.X > Canvas.Size.X + 10.0f || Least.Y > Canvas.Size.Y + 10.0f) { continue; }
+        if (Most.X < -10.0f || Most.Y < -10.0f || Least.X > Canvas.Size.X + 10.0f || Least.Y > Canvas.Size.Y + 10.0f) { return; }
 
         const float Scale = Canvas.Geometry.Scale;
         switch (Stroke.Ink)
@@ -156,7 +156,9 @@ void STNWKSurveyMap::PaintStrokes(const FCanvas& Canvas) const
             break;
         }
         }
-    }
+    };
+    for (const FTNWKMapStroke& Stroke : FTNWKSurveySheet::Get().Strokes) { Draw(Stroke); }
+    for (const FTNWKMapStroke& Stroke : Model->GetSurvey()) { Draw(Stroke); }
 
     for (const FTNWKMapLabel& Label : FTNWKSurveySheet::Get().Labels)
     {

@@ -210,6 +210,16 @@ public:
     /** Degrees clockwise from north. */
     float GetHeading() const { return Heading; }
 
+    /** Somebody or a signpost has named a place: it is pencilled in. Whoever says so keeps it; it is not in GetMarks(). */
+    void HearOf(FName Place) { Told.Add(Place); }
+
+    /**
+     * Draws the roads and the creek where the world really has them. Inside Frame's bounds the sheet's own roads (and its
+     * creek, when one is given) make way; outside, they carry on. Points are world centimetres. Call once per level.
+     */
+    void SetSurvey(const FTNWKMapFrame& Frame, const TArray<TArray<FVector2D>>& Roads, const TArray<FVector2D>& Creek);
+    const TArray<FTNWKMapStroke>& GetSurvey() const { return Survey; }
+
     ETNWKPlaceMark GetMark(const FTNWKMapPlace& Place) const;
     bool IsStrokeShown(const FTNWKMapStroke& Stroke) const;
 
@@ -235,6 +245,9 @@ private:
     FTNWKMapMarks Marks;
     TSet<FName> Started;
     TSet<FName> Completed;
+    TSet<FName> Told;
+    TArray<FTNWKMapStroke> Survey;
+    bool bSurveyedWater = false;
     FName MercyState;
     FName Errand;
     FVector2f Player = FVector2f::ZeroVector;

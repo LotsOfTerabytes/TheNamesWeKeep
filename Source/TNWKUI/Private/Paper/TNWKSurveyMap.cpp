@@ -8,6 +8,12 @@ namespace TNWKSurveyMapPrivate
     static constexpr float CanterUnitsPerMinute = 65.0f;
     static constexpr float CloseByUnits = 16.0f;
 
+    static FName SurveyId()
+    {
+        static const FName Id(TEXT("surveyed"));
+        return Id;
+    }
+
     static float Length(const TArray<FVector2f>& Points)
     {
         float Total = 0.0f;
@@ -252,13 +258,110 @@ ETNWKPlaceMark FTNWKSurveyMapModel::GetMark(const FTNWKMapPlace& Place) const
     {
         return ETNWKPlaceMark::Visited;
     }
-    const bool bHeardOf = Place.bHeardOfFromStart || Place.Id == Errand || (!Place.HeardOfWith.IsNone() && Started.Contains(Place.HeardOfWith));
+    const bool bHeardOf = Place.bHeardOfFromStart || Place.Id == Errand || Told.Contains(Place.Id) || (!Place.HeardOfWith.IsNone() && Started.Contains(Place.HeardOfWith));
     return bHeardOf ? ETNWKPlaceMark::HeardOf : ETNWKPlaceMark::Unknown;
 }
 
 bool FTNWKSurveyMapModel::IsStrokeShown(const FTNWKMapStroke& Stroke) const
 {
+    const bool bRoad = Stroke.Ink == ETNWKMapInk::Road || Stroke.Ink == ETNWKMapInk::Trail;
+    if (Survey.Num() > 0 && Stroke.Id != TNWKSurveyMapPrivate::SurveyId() && (bRoad || (bSurveyedWater && Stroke.Ink == ETNWKMapInk::Water)))
+    {
+        return false; // The survey holds what is left of it.
+    }
     return Stroke.HiddenUntil.IsNone() || Completed.Contains(Stroke.HiddenUntil);
+}
+
+void FTNWKSurveyMapModel::SetSurvey(const FTNWKMapFrame& Frame, const TArray<TArray<FVector2D>>& Roads, const TArray<FVector2D>& Creek)
+{
+    using namespace TNWKSurveyMapPrivate;
+
+    Survey.Reset();
+    bSurveyedWater = Creek.Num() > 1;
+    const auto Lay = [this, &Frame](const TArray<FVector2D>& World, ETNWKMapInk Ink, float WidthPx)
+    {
+        if (World.Num() < 2) { return; }
+        FTNWKMapStroke& Stroke = Survey.AddDefaulted_GetRef();
+        Stroke.Ink = Ink;
+        Stroke.WidthPx = WidthPx;
+        Stroke.Id = SurveyId();
+        for (const FVector2D& Each : World)
+        {
+            float Unused = 0.0f;
+            Frame.ToSheet(Each, 0.0f, Stroke.Points.AddDefaulted_GetRef(), Unused);
+        }
+    };
+    for (const TArray<FVector2D>& Road : Roads) { Lay(Road, ETNWKMapInk::Road, 2.4f); }
+    Lay(Creek, ETNWKMapInk::Water, 5.0f);
+    const int32 NumLaid = Survey.Num();
+    if (NumLaid == 0) { return; }
+
+    FBox2f Covered(ForceInit);
+    for (const FVector2D& Corner : { Frame.WorldBounds.Min, Frame.WorldBounds.Max })
+    {
+        FVector2f At;
+        float Unused = 0.0f;
+        Frame.ToSheet(Corner, 0.0f, At, Unused);
+        Covered += At;
+    }
+
+    // Where a road leaves the surveyed ground, it picks up from the nearest end of one that was laid.
+    const auto Join = [this, NumLaid](const FVector2f& From, ETNWKMapInk Ink) -> FVector2f
+    {
+        FVector2f Best = From;
+        float Nearest = 40.0f;
+        for (int32 Index = 0; Index < NumLaid; ++Index)
+        {
+            const FTNWKMapStroke& Laid = Survey[Index];
+            if ((Laid.Ink == ETNWKMapInk::Water) != (Ink == ETNWKMapInk::Water)) { continue; }
+            for (const FVector2f& End : { Laid.Points[0], Laid.Points.Last() })
+            {
+                const float Away = FVector2f::Distance(End, From);
+                if (Away < Nearest) { Nearest = Away; Best = End; }
+            }
+        }
+        return Best;
+    };
+    for (const FTNWKMapStroke& Drawn : FTNWKSurveySheet::Get().Strokes)
+    {
+        const bool bRoad = Drawn.Ink == ETNWKMapInk::Road || Drawn.Ink == ETNWKMapInk::Trail;
+        if (!bRoad && !(bSurveyedWater && Drawn.Ink == ETNWKMapInk::Water)) { continue; }
+
+        const int32 Steps = FMath::Max(1, FMath::CeilToInt32(Length(Drawn.Points) / 4.0f));
+        FTNWKMapStroke Piece;
+        const auto Keep = [this, &Piece, &Drawn]()
+        {
+            if (Piece.Points.Num() > 2)
+            {
+                Piece.Ink = Drawn.Ink;
+                Piece.WidthPx = Drawn.WidthPx;
+                Piece.Id = SurveyId();
+                Piece.HiddenUntil = Drawn.HiddenUntil;
+                Survey.Add(Piece);
+            }
+            Piece.Points.Reset();
+        };
+        bool bWasInside = false;
+        for (int32 Step = 0; Step <= Steps; ++Step)
+        {
+            FVector2f At;
+            FVector2f Direction;
+            Along(Drawn.Points, static_cast<float>(Step) / static_cast<float>(Steps), At, Direction);
+            const bool bInside = Covered.IsInside(At);
+            if (!bInside)
+            {
+                if (bWasInside) { Piece.Points.Add(Join(At, Drawn.Ink)); }
+                Piece.Points.Add(At);
+            }
+            else if (Piece.Points.Num() > 0)
+            {
+                Piece.Points.Add(Join(At, Drawn.Ink));
+                Keep();
+            }
+            bWasInside = bInside;
+        }
+        Keep();
+    }
 }
 
 void FTNWKSurveyMapModel::SetPin(const FVector2f& Sheet)
