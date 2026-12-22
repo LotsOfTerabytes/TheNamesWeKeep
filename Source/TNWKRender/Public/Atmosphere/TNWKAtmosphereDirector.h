@@ -5,6 +5,7 @@
 #include "Atmosphere/TNWKAtmosphereClock.h"
 #include "Atmosphere/TNWKAtmosphereState.h"
 #include "Atmosphere/TNWKAtmosphereTypes.h"
+#include "Grading/TNWKGrade.h"
 #include "TNWKAtmosphereDirector.generated.h"
 
 class ATNWKAtmosphereRig;
@@ -13,11 +14,16 @@ class FOutputDevice;
 class ITNWKStoryDateSource;
 class ITNWKWeatherSource;
 class UCurveFloat;
+class UMaterialInstanceDynamic;
 class UMaterialParameterCollection;
 class UMaterialParameterCollectionInstance;
 class UTNWKAtmosphereStack;
+class UTNWKExposureProfile;
+class UTNWKLookOverrideRegistryAsset;
 class UTNWKMissionAtmosphereLock;
 class UTNWKSeasonProfile;
+struct FTNWKColourScriptTile;
+struct FTNWKLookOverrideEntry;
 
 /**
  * The Atmosphere Director (US-REN-01, WORLD_STREAMING_ARCHITECTURE.md §4): the only writer of sun, moon,
@@ -67,10 +73,11 @@ public:
 
 	/** The Fire System's glow (US-GPL-04), 0 and up. */
 	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
-	/** The player's own brightness, in stops around the graded look. A display setting: it is not part of the state. */
-	void SetPlayerBrightness(float Stops);
+	void SetFireGlow(float InFireGlow);
 
-	void SetFireGlow(float FireGlow);
+	/** The player's own brightness, in stops around the graded look. A display setting: it is not part of the state. */
+	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
+	void SetPlayerBrightness(float Stops);
 
 	/** Called by gameplay at mission start behind the start fade. Replaces any active lock. */
 	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
@@ -91,8 +98,24 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
 	bool RequestLookOverride(const FTNWKLookOverrideRequest& Request, UObject* Caller);
 
+	/** Requests a built-in or registry-asset override by name: RequestLookOverrideByName(TEXT("LO_Memory1891"), this). */
+	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
+	bool RequestLookOverrideByName(FName OverrideName, UObject* Caller);
+
 	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
 	void ReleaseLookOverride(FName OverrideName);
+
+	/**
+	 * The next frame is a new place or time seen fresh: grade, indoor light and lamps arrive settled instead of
+	 * blending. A clock jump is noticed without this; a move under cover at the same hour is not.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
+	void MarkCut() { bCutPending = true; }
+
+	/** Rises at every cut, so others that blend with the light (lamps) can cut with it. */
+	int32 GetCutCount() const { return CutCount; }
+
+	const FTNWKGradeValues& GetGrade() const { return GradeBlender.Get(); }
 
 	// ---- Clock ---------------------------------------------------------------------------------
 
@@ -167,6 +190,9 @@ private:
 	void BuildInputsAndEvaluate();
 	void CheckComponentGuard();
 	void PushToComponents();
+	void PushBlended(float DeltaSeconds);
+	void PushCloudSheet(float DeltaSeconds);
+	const FTNWKLookOverrideEntry* FindOverrideEntry(FName OverrideName) const;
 	void PushToWorldParameters();
 
 	UPROPERTY(Transient)
@@ -191,6 +217,15 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UTNWKSeasonProfile> ExplicitProfile;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UTNWKExposureProfile> ExposureProfile;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTNWKLookOverrideRegistryAsset> OverrideAsset;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> CloudSheetMaterial;
+
 	/** Keeps the active lock's clock curve loaded (the clock holds it weakly). */
 	UPROPERTY(Transient)
 	TObjectPtr<UCurveFloat> ActiveClockCurve;
@@ -205,6 +240,18 @@ private:
 	float PlayerBrightness = 0.f;
 	FTNWKAtmosphereProvenance Provenance;
 	bool bPushedValid = false;
+
+	FTNWKGradeBlender GradeBlender;
+	FTNWKGradeValues OverrideGrade;
+	FName TileMissionId;
+	const FTNWKColourScriptTile* Tile = nullptr;
+	float SkyShare = 1.f;
+	float PushedSkyIntensity = 0.f;
+	FVector2D CloudOffset = FVector2D::ZeroVector;
+	double PreviousMinutes = 0.0;
+	int32 CutCount = 0;
+	bool bCutPending = true;
+	bool bCutThisFrame = true;
 
 	// Season values for every profile id (asset values or code defaults); stable addresses.
 	FTNWKSeasonValues SeasonValues[TNWKSeasonProfileCount];

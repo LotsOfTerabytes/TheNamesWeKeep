@@ -5,14 +5,17 @@
 #include "Atmosphere/TNWKAtmosphereRig.h"
 #include "Atmosphere/TNWKAtmosphereSettings.h"
 #include "Atmosphere/TNWKAtmosphereSources.h"
+#include "Atmosphere/TNWKCloudLook.h"
 #include "Atmosphere/TNWKLocationVolume.h"
 #include "Atmosphere/TNWKMissionAtmosphereLock.h"
 #include "Atmosphere/TNWKSeasonProfile.h"
+#include "Atmosphere/TNWKSolarModel.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Curves/CurveFloat.h"
 #include "Engine/Engine.h"
@@ -21,6 +24,10 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Grading/TNWKLookOverride.h"
+#include "Lighting/TNWKExposureProfile.h"
+#include "LookCam/TNWKColourScript.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
@@ -131,6 +138,15 @@ void UTNWKAtmosphereDirector::Initialize(FSubsystemCollectionBase& Collection)
 	Stack->InitialiseDefaultLayers();
 
 	LoadSeasonProfiles();
+	if (!Settings->ExposureProfile.IsNull() && PackageExistsFor(Settings->ExposureProfile.ToSoftObjectPath()))
+	{
+		ExposureProfile = Settings->ExposureProfile.LoadSynchronous();
+	}
+	if (!Settings->LookOverrideRegistry.IsNull() && PackageExistsFor(Settings->LookOverrideRegistry.ToSoftObjectPath()))
+	{
+		OverrideAsset = Settings->LookOverrideRegistry.LoadSynchronous();
+	}
+	PreviousMinutes = Clock.GetMinutes();
 }
 
 void UTNWKAtmosphereDirector::Deinitialize()
@@ -335,26 +351,39 @@ void UTNWKAtmosphereDirector::BindRig(UWorld& InWorld)
 		return;
 	}
 
-	// Fixed post settings the director owns. Vignette, grain, fringe and motion blur stay off everywhere
-	// (the 1891 memory is sharp); the film response and LUTs arrive with US-REN-04.
+	// Fixed settings the director owns; everything else arrives with the first frame.
+	const FTNWKExposureRanges Eye = ExposureProfile ? ExposureProfile->Ranges : FTNWKExposureRanges();
 	if (UPostProcessComponent* Post = Rig->GetPostProcess())
 	{
 		FPostProcessSettings& S = Post->Settings;
+		FTNWKGradeBlender::WriteFilm(S);
 		S.bOverride_AutoExposureSpeedUp = true;
-		S.AutoExposureSpeedUp = 3.0f;
+		S.AutoExposureSpeedUp = Eye.DarkenStopsPerSecond; // The engine names these for the scene: up is into a brighter one.
 		S.bOverride_AutoExposureSpeedDown = true;
-		S.AutoExposureSpeedDown = 3.0f; // Stepping out of a lamplit room must not leave the player blind for seconds.
-		S.bOverride_VignetteIntensity = true;
-		S.VignetteIntensity = 0.f;
-		S.bOverride_FilmGrainIntensity = true;
-		S.FilmGrainIntensity = 0.f;
-		S.bOverride_SceneFringeIntensity = true;
-		S.SceneFringeIntensity = 0.f;
-		// Opens the shadows without lifting black, so a face under a hat brim still reads.
-		S.bOverride_ColorGammaShadows = true;
-		S.ColorGammaShadows = FVector4(1.f, 1.f, 1.f, 1.18f);
-		S.bOverride_MotionBlurAmount = true;
-		S.MotionBlurAmount = 0.f;
+		S.AutoExposureSpeedDown = Eye.BrightenStopsPerSecond;
+	}
+	if (UDirectionalLightComponent* Sun = Rig->GetSun())
+	{
+		Sun->SetLightColor(TNWKSolarLight::SunTopColour());
+	}
+	if (USkyAtmosphereComponent* Air = Rig->GetSkyAtmosphere())
+	{
+		Air->SetAerialPespectiveViewDistanceScale(GetDefault<UTNWKAtmosphereSettings>()->AerialPerspectiveScale);
+	}
+
+	CloudSheetMaterial = nullptr;
+	const FSoftObjectPath& SheetPath = GetDefault<UTNWKAtmosphereSettings>()->CloudSheetMaterial;
+	if (!SheetPath.IsNull() && PackageExistsFor(SheetPath))
+	{
+		if (UMaterialInterface* Sheet = Cast<UMaterialInterface>(SheetPath.TryLoad()))
+		{
+			CloudSheetMaterial = UMaterialInstanceDynamic::Create(Sheet, this);
+			Rig->GetCloudSheet()->SetMaterial(0, CloudSheetMaterial);
+		}
+	}
+	else
+	{
+		UE_LOG(LogTNWKAtmosphere, Log, TEXT("No cloud sheet at '%s'; the sky has no clouds or stars."), *SheetPath.ToString());
 	}
 
 	const FSoftObjectPath& CloudPath = GetDefault<UTNWKAtmosphereSettings>()->VolumetricCloudMaterial;
@@ -392,6 +421,10 @@ void UTNWKAtmosphereDirector::RouteForPreset()
 	if (Cloud)
 	{
 		Cloud->SetVisibility(bVolumetricCloudsRouted);
+	}
+	if (UStaticMeshComponent* Sheet = Rig ? Rig->GetCloudSheet() : nullptr)
+	{
+		Sheet->SetVisibility(CloudSheetMaterial && !bVolumetricCloudsRouted);
 	}
 }
 
@@ -540,11 +573,39 @@ bool UTNWKAtmosphereDirector::RequestLookOverride(const FTNWKLookOverrideRequest
 		OverrideWeight = Request.BlendInSeconds <= 0.f ? 1.f : 0.f;
 	}
 	ActiveOverride = Request;
+	const FTNWKLookOverrideEntry* Entry = FindOverrideEntry(Request.OverrideName);
+	OverrideGrade = Entry ? Entry->Grade : FTNWKGradeValues();
 	bHasOverride = true;
 	bOverrideReleasing = false;
 	OverrideMissionId = Mission;
 	UE_LOG(LogTNWKAtmosphere, Log, TEXT("Look override %s accepted in %s from %s."), *Request.OverrideName.ToString(), *Mission.ToString(), *CallerName);
 	return true;
+}
+
+const FTNWKLookOverrideEntry* UTNWKAtmosphereDirector::FindOverrideEntry(FName OverrideName) const
+{
+	if (OverrideAsset)
+	{
+		for (const FTNWKLookOverrideEntry& Entry : OverrideAsset->Entries)
+		{
+			if (Entry.Request.OverrideName == OverrideName)
+			{
+				return &Entry;
+			}
+		}
+	}
+	return TNWKLookOverrides::Find(OverrideName);
+}
+
+bool UTNWKAtmosphereDirector::RequestLookOverrideByName(FName OverrideName, UObject* Caller)
+{
+	FTNWKLookOverrideRequest Request;
+	if (const FTNWKLookOverrideEntry* Entry = FindOverrideEntry(OverrideName))
+	{
+		Request = Entry->Request;
+	}
+	Request.OverrideName = OverrideName; // An unknown name goes on to be refused and logged like any other.
+	return RequestLookOverride(Request, Caller);
 }
 
 void UTNWKAtmosphereDirector::ReleaseLookOverride(FName OverrideName)
@@ -586,6 +647,11 @@ void UTNWKAtmosphereDirector::StepFrame(float DeltaSeconds)
 {
 	RefreshSources();
 	Clock.Advance(DeltaSeconds);
+	const double Moved = FMath::Abs(FMath::FindDeltaAngleDegrees(PreviousMinutes * 0.25, Clock.GetMinutes() * 0.25)) * 4.0;
+	PreviousMinutes = Clock.GetMinutes();
+	bCutThisFrame = bCutPending || Moved > 3.0 + 2.0 * DeltaSeconds * Clock.GetRate();
+	bCutPending = false;
+	CutCount += bCutThisFrame ? 1 : 0;
 	ResolveStoryDate();
 	ResolveLocation();
 	UpdateOverrideBlend(DeltaSeconds);
@@ -593,7 +659,9 @@ void UTNWKAtmosphereDirector::StepFrame(float DeltaSeconds)
 	if (bIsSoleWriter)
 	{
 		CheckComponentGuard();
+		PushBlended(DeltaSeconds);
 		PushToComponents();
+		PushCloudSheet(DeltaSeconds);
 		PushToWorldParameters();
 	}
 }
@@ -702,6 +770,7 @@ void UTNWKAtmosphereDirector::BuildInputsAndEvaluate()
 	Inputs.ClockMinutes = static_cast<float>(Clock.GetMinutes());
 	Inputs.StoryDate = StoryDate;
 	Inputs.LatitudeDeg = LatitudeDeg;
+	Inputs.Exposure = ExposureProfile ? &ExposureProfile->Ranges : nullptr;
 	for (int32 Index = 0; Index < TNWKSeasonProfileCount; ++Index)
 	{
 		Inputs.SeasonWeights[Index] = SeasonWeights[Index];
@@ -756,7 +825,7 @@ void UTNWKAtmosphereDirector::CheckComponentGuard()
 	const UExponentialHeightFogComponent* Fog = Rig->GetHeightFog();
 	const UPostProcessComponent* Post = Rig->GetPostProcess();
 
-	if (Sun && (Sun->Intensity != Pushed.SunIlluminanceLux || !Sun->GetComponentQuat().Equals(PushedSunQuat, 1.e-3f)))
+	if (Sun && (Sun->Intensity != Pushed.SkySunLux || !Sun->GetComponentQuat().Equals(PushedSunQuat, 1.e-3f)))
 	{
 		Foreign = TEXT("the sun");
 	}
@@ -764,7 +833,7 @@ void UTNWKAtmosphereDirector::CheckComponentGuard()
 	{
 		Foreign = TEXT("the moon");
 	}
-	else if (Sky && Sky->Intensity != Pushed.SkyLightIntensity)
+	else if (Sky && Sky->Intensity != PushedSkyIntensity)
 	{
 		Foreign = TEXT("the sky light");
 	}
@@ -785,6 +854,72 @@ void UTNWKAtmosphereDirector::CheckComponentGuard()
 			FString::Printf(TEXT("%s on the atmosphere rig was written outside the Atmosphere Director"), Foreign));
 		bPushedValid = false; // Re-assert every value this frame.
 	}
+}
+
+void UTNWKAtmosphereDirector::PushBlended(float DeltaSeconds)
+{
+	if (!Rig)
+	{
+		return;
+	}
+
+	// Through a door in under a second, along with the eye.
+	SkyShare = bCutThisFrame ? State.SkyLightShare : FMath::FInterpConstantTo(SkyShare, State.SkyLightShare, DeltaSeconds, 1.5f);
+	if (USkyLightComponent* Sky = Rig->GetSkyLight())
+	{
+		Sky->SetIntensity(State.SkyLightIntensity * SkyShare);
+		PushedSkyIntensity = Sky->Intensity;
+	}
+
+	const UTNWKAtmosphereSettings* Settings = GetDefault<UTNWKAtmosphereSettings>();
+	const FName Mission = GetCurrentMissionId();
+	if (Mission != TileMissionId)
+	{
+		TileMissionId = Mission;
+		Tile = TNWKColourScript::Find(Mission);
+	}
+	FTNWKGradeInputs Inputs;
+	Inputs.SunElevationDeg = State.SunElevationDeg;
+	Inputs.bMorning = State.ClockMinutes < 720.f;
+	const bool bByDate = Provenance.Get(ETNWKAtmosphereField::SeasonIndex) == ETNWKAtmosphereSlot::SeasonProfile
+		&& !ExplicitProfile && !DebugSeason.IsSet();
+	for (int32 Index = 0; Index < TNWKSeasonProfileCount; ++Index)
+	{
+		Inputs.SeasonWeights[Index] = bByDate ? SeasonWeights[Index] : (Index == State.SeasonIndex ? 1.f : 0.f);
+	}
+	Inputs.SeasonStrength = State.SeasonLUTWeight;
+	Inputs.Weather = static_cast<ETNWKAtmosphereWeather>(State.WeatherState);
+	Inputs.WeatherStrength = State.WeatherLUTWeight;
+	Inputs.Lamplit = Location == ETNWKAtmosphereLocation::MercyInterior ? 1.f : 0.f;
+	Inputs.Tile = Tile;
+	Inputs.TileStrength = Settings->MissionGradeStrength;
+	Inputs.Override = OverrideGrade;
+	Inputs.OverrideWeight = State.OverrideWeight;
+	GradeBlender.Update(Inputs, DeltaSeconds, bCutThisFrame);
+	if (UPostProcessComponent* Post = Rig->GetPostProcess())
+	{
+		FTNWKGradeBlender::Write(GradeBlender.Get(), Post->Settings);
+	}
+}
+
+void UTNWKAtmosphereDirector::PushCloudSheet(float DeltaSeconds)
+{
+	if (!Rig || !CloudSheetMaterial || bVolumetricCloudsRouted)
+	{
+		return;
+	}
+	const float Wind = FMath::DegreesToRadians(State.WindDir.Degrees);
+	CloudOffset -= FVector2D(FMath::Cos(Wind), FMath::Sin(Wind)) * (DeltaSeconds * (0.002f + 0.01f * State.WindStrength));
+	CloudSheetMaterial->SetVectorParameterValue(TEXT("CloudOffset"), FLinearColor(static_cast<float>(CloudOffset.X), static_cast<float>(CloudOffset.Y), 0.f, 0.f));
+
+	const FTNWKCloudLook Look = FTNWKCloudLook::Compute(State);
+	const bool bBySun = State.SunElevationDeg > -6.f;
+	const FTNWKSkyPosition Light{ bBySun ? State.SunElevationDeg : State.MoonElevationDeg, bBySun ? State.SunAzimuthDeg.Degrees : State.MoonAzimuthDeg.Degrees };
+	CloudSheetMaterial->SetVectorParameterValue(TEXT("CloudLit"), Look.Lit);
+	CloudSheetMaterial->SetVectorParameterValue(TEXT("CloudShade"), Look.Shade);
+	CloudSheetMaterial->SetVectorParameterValue(TEXT("LightDirection"), FLinearColor(Light.ToDirection()));
+	CloudSheetMaterial->SetScalarParameterValue(TEXT("Cover"), State.CloudCover);
+	CloudSheetMaterial->SetScalarParameterValue(TEXT("StarGlow"), Look.StarGlow);
 }
 
 void UTNWKAtmosphereDirector::PushToComponents()
@@ -808,8 +943,17 @@ void UTNWKAtmosphereDirector::PushToComponents()
 			Sun->SetWorldRotation(PushedSunQuat);
 			PushedSunQuat = Sun->GetComponentQuat();
 		}
-		if (Has(ETNWKAtmosphereField::SunIlluminanceLux)) { Sun->SetIntensity(State.SunIlluminanceLux); }
-		if (Has(ETNWKAtmosphereField::SunColor)) { Sun->SetLightColor(State.SunColor); }
+		if (Has(ETNWKAtmosphereField::SkySunLux)) { Sun->SetIntensity(State.SkySunLux); }
+		if (Has(ETNWKAtmosphereField::SunIlluminanceLux) || Has(ETNWKAtmosphereField::SunClearLux))
+		{
+			// The component lights the sky with all of the sun, and the ground with what the ridge and clouds leave of
+			// it. Each change rebuilds the light, so it moves in 32 steps, too small to see.
+			const float Share = State.SunClearLux > 0.f ? FMath::Clamp(State.SunIlluminanceLux / State.SunClearLux, 0.f, 1.f) : 0.f;
+			const float Stepped = FMath::RoundToFloat(Share * 32.f) / 32.f;
+			Sun->SetDiffuseScale(Stepped);
+			Sun->SetSpecularScale(Stepped);
+			Sun->SetCastShadows(Stepped > 0.f);
+		}
 	}
 	if (UDirectionalLightComponent* Moon = Rig->GetMoon())
 	{
@@ -819,10 +963,13 @@ void UTNWKAtmosphereDirector::PushToComponents()
 			PushedMoonQuat = Moon->GetComponentQuat();
 		}
 		if (Has(ETNWKAtmosphereField::MoonIlluminanceLux)) { Moon->SetIntensity(State.MoonIlluminanceLux); }
+		if (Has(ETNWKAtmosphereField::MoonColor)) { Moon->SetLightColor(State.MoonColor); }
+		if (Has(ETNWKAtmosphereField::MoonDisc)) { Moon->SetAtmosphereSunDiskColorScale(FLinearColor::White * State.MoonDisc); }
 	}
 	if (USkyAtmosphereComponent* Atmosphere = Rig->GetSkyAtmosphere())
 	{
 		if (Has(ETNWKAtmosphereField::AerosolHaze)) { Atmosphere->SetMieScatteringScale(DefaultMieScatteringScale * State.AerosolHaze); }
+		if (Has(ETNWKAtmosphereField::SkyTint)) { Atmosphere->SetSkyAndAerialPerspectiveLuminanceFactor(State.SkyTint); }
 	}
 	if (UExponentialHeightFogComponent* Fog = Rig->GetHeightFog())
 	{
@@ -831,8 +978,7 @@ void UTNWKAtmosphereDirector::PushToComponents()
 	}
 	if (USkyLightComponent* Sky = Rig->GetSkyLight())
 	{
-		if (Has(ETNWKAtmosphereField::SkyLightIntensity)) { Sky->SetIntensity(State.SkyLightIntensity); }
-		if (Has(ETNWKAtmosphereField::SunIlluminanceLux) || Has(ETNWKAtmosphereField::MoonIlluminanceLux) || Has(ETNWKAtmosphereField::GroundAlbedo))
+		if (Has(ETNWKAtmosphereField::SunElevationDeg) || Has(ETNWKAtmosphereField::SunIlluminanceLux) || Has(ETNWKAtmosphereField::MoonIlluminanceLux) || Has(ETNWKAtmosphereField::GroundAlbedo))
 		{
 			Sky->SetLowerHemisphereColor(TNWKAtmosphere::ComputeGroundBounce(State));
 		}
@@ -852,9 +998,6 @@ void UTNWKAtmosphereDirector::PushToComponents()
 		Post->Settings.AutoExposureBias = 1.f + PlayerBrightness
 			+ (Location == ETNWKAtmosphereLocation::MercyInterior ? -0.3f : TNWKAtmosphere::ComputeNightLift(State.SunElevationDeg)); // A lamplit room is metered for its lamp already.
 	}
-	// Cloud cover drives the cloud material and LUT weights drive the composed LUT; both bind when
-	// US-REN-03's cloud material and US-REN-04's grade blender exist.
-
 	Pushed = State;
 	bPushedValid = true;
 }

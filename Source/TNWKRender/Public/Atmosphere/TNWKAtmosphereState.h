@@ -25,6 +25,13 @@ namespace TNWKAtmosphereDefaults
 
 /**
  * Every value the director outputs, in a fixed order (X-macro: Name, Type, Default).
+ *
+ * The sun has three strengths. SkySunLux is what the air receives: it lights the sky, and stays up through
+ * twilight and under cloud. SunClearLux is that light on open ground under a clear sky. SunIlluminanceLux is what
+ * reaches the ground now, after the ridge and the clouds; SunColor is its colour there. MoonDisc is how much of the
+ * moon light belongs to a visible moon (0: a soft night key with no moon in the sky). SkyLightShare is the part of
+ * the sky light that reaches the place the player is in.
+ *
  * The last ten are the `MPC_World` parameters. The order is part of the state hash: append new
  * fields at the end of their group and never reorder (capacity: 64 fields, 20 MPC slots).
  * There is no preset input anywhere in this list (US-REN-01 criterion 3).
@@ -54,6 +61,12 @@ namespace TNWKAtmosphereDefaults
 	X(OverrideWeight,     float,        0.f) \
 	X(WeatherState,       int32,        0) \
 	X(SeasonIndex,        int32,        0) \
+	X(SkySunLux,          float,        0.f) \
+	X(SunClearLux,        float,        0.f) \
+	X(MoonColor,          FLinearColor, TNWKAtmosphereDefaults::White()) \
+	X(MoonDisc,           float,        0.f) \
+	X(SkyTint,            FLinearColor, TNWKAtmosphereDefaults::White()) \
+	X(SkyLightShare,      float,        1.f) \
 	X(Wetness,            float,        0.f) \
 	X(SnowAmount,         float,        0.f) \
 	X(SnowLine,           float,        3200.f) \
@@ -93,7 +106,15 @@ namespace TNWKAtmosphereFields
 		Bit(ETNWKAtmosphereField::SunElevationDeg) | Bit(ETNWKAtmosphereField::SunAzimuthDeg)
 		| Bit(ETNWKAtmosphereField::SunIlluminanceLux) | Bit(ETNWKAtmosphereField::SunColor)
 		| Bit(ETNWKAtmosphereField::MoonElevationDeg) | Bit(ETNWKAtmosphereField::MoonAzimuthDeg)
-		| Bit(ETNWKAtmosphereField::MoonIlluminanceLux);
+		| Bit(ETNWKAtmosphereField::MoonIlluminanceLux) | Bit(ETNWKAtmosphereField::SkySunLux)
+		| Bit(ETNWKAtmosphereField::SunClearLux) | Bit(ETNWKAtmosphereField::MoonColor)
+		| Bit(ETNWKAtmosphereField::MoonDisc);
+
+	/** What cloud cover alone changes. */
+	constexpr FTNWKAtmosphereFieldMask Cloud =
+		Bit(ETNWKAtmosphereField::CloudCover) | Bit(ETNWKAtmosphereField::SunIlluminanceLux)
+		| Bit(ETNWKAtmosphereField::MoonIlluminanceLux) | Bit(ETNWKAtmosphereField::MoonDisc)
+		| Bit(ETNWKAtmosphereField::SkyLightIntensity) | Bit(ETNWKAtmosphereField::SkyTint);
 
 	/** Fields a season profile writes. */
 	constexpr FTNWKAtmosphereFieldMask Season =
@@ -105,9 +126,7 @@ namespace TNWKAtmosphereFields
 
 	/** Fields a weather state writes. */
 	constexpr FTNWKAtmosphereFieldMask Weather =
-		Bit(ETNWKAtmosphereField::CloudCover) | Bit(ETNWKAtmosphereField::CloudType)
-		| Bit(ETNWKAtmosphereField::FogDensity) | Bit(ETNWKAtmosphereField::SunIlluminanceLux)
-		| Bit(ETNWKAtmosphereField::MoonIlluminanceLux) | Bit(ETNWKAtmosphereField::SkyLightIntensity)
+		Cloud | Bit(ETNWKAtmosphereField::CloudType) | Bit(ETNWKAtmosphereField::FogDensity)
 		| Bit(ETNWKAtmosphereField::WeatherLUTWeight) | Bit(ETNWKAtmosphereField::WeatherState)
 		| Bit(ETNWKAtmosphereField::Wetness) | Bit(ETNWKAtmosphereField::SnowAmount)
 		| Bit(ETNWKAtmosphereField::WindDir) | Bit(ETNWKAtmosphereField::WindStrength)

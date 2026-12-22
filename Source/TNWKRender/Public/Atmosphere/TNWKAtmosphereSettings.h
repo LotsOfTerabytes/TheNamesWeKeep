@@ -6,6 +6,8 @@
 #include "TNWKAtmosphereSettings.generated.h"
 
 class UMaterialInterface;
+class UTNWKExposureProfile;
+class UTNWKLookOverrideRegistryAsset;
 class UMaterialParameterCollection;
 class UTNWKSeasonProfile;
 
@@ -41,6 +43,26 @@ public:
 	/** Cloud material for the volumetric cloud component (US-REN-03). Empty or missing: no volumetric clouds. */
 	UPROPERTY(Config, EditAnywhere, Category = "Assets", meta = (AllowedClasses = "/Script/Engine.MaterialInterface"))
 	FSoftObjectPath VolumetricCloudMaterial;
+
+	/** Clouds and stars painted on the sky, cheap enough for every preset. Missing: an empty sky. Made by generate_cloud_sheet.py. */
+	UPROPERTY(Config, EditAnywhere, Category = "Assets", meta = (AllowedClasses = "/Script/Engine.MaterialInterface"))
+	FSoftObjectPath CloudSheetMaterial;
+
+	/** Exposure clamps per kind of place; missing: FTNWKExposureRanges' defaults. */
+	UPROPERTY(Config, EditAnywhere, Category = "Assets")
+	TSoftObjectPtr<UTNWKExposureProfile> ExposureProfile;
+
+	/** Tuned values for approved look overrides; missing: TNWKLookOverrides' defaults. */
+	UPROPERTY(Config, EditAnywhere, Category = "Assets")
+	TSoftObjectPtr<UTNWKLookOverrideRegistryAsset> LookOverrideRegistry;
+
+	/** How far a mission's colour-script tile may pull the grade; 0 leaves base, season and weather alone. */
+	UPROPERTY(Config, EditAnywhere, Category = "Grade", meta = (ClampMin = "0", ClampMax = "1"))
+	float MissionGradeStrength = 1.f;
+
+	/** Air between the player and the hills, times the real distance: a small valley needs more to read as a deep one. */
+	UPROPERTY(Config, EditAnywhere, Category = "Sky", meta = (ClampMin = "0", ClampMax = "3"))
+	float AerialPerspectiveScale = 2.f;
 
 	/** Real minutes per game day (CLAUDE.md item 5: 48). */
 	UPROPERTY(Config, EditAnywhere, Category = "Clock", meta = (ClampMin = "1"))
