@@ -186,6 +186,11 @@ namespace TNWKAtmosphere
 	/** Writes the season fields from one profile's values at weight 1. */
 	TNWKRENDER_API void ApplySeason(const FTNWKSeasonValues& Values, ETNWKSeasonProfileId Season, FTNWKAtmosphereState& Out);
 
+	/** Light the ground throws back up (cd/m2), for the lower half of the sky light: the laptop has no GI to supply it. */
+	TNWKRENDER_API FLinearColor ComputeGroundBounce(const FTNWKAtmosphereState& State);
+	/** Extra exposure, in stops, from low sun into night. */
+	TNWKRENDER_API float ComputeNightLift(float SunElevationDeg);
+
 	/** Exterior exposure clamp (EV100) blended by sun elevation: day 9 to 15, night -3 to 5 (US-REN-02 starting values). */
 	TNWKRENDER_API void ComputeExteriorExposure(float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100);
 

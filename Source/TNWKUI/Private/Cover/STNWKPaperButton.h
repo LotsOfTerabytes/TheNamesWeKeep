@@ -11,6 +11,10 @@ enum class ETNWKGlyph : uint8
     Cross,
     /** DualShock 4 Circle: a ring in a 22 px box. */
     Circle,
+    /** DualShock 4 Square: a square outline in a 22 px box. */
+    Square,
+    /** DualShock 4 Triangle: a triangle outline in a 22 px box. */
+    Triangle,
     /** Keyboard key cap: rounded rectangle 40 px tall, at least 40 px wide, 6 px radius, label in League Gothic 22 px. */
     KeyCap
 };
@@ -56,6 +60,7 @@ public:
         SLATE_ARGUMENT(FText, Label)
         SLATE_ATTRIBUTE(ETNWKGlyph, Glyph)
         SLATE_ATTRIBUTE(FText, KeyLabel)
+        SLATE_ATTRIBUTE(bool, ShowGlyph)
         SLATE_ATTRIBUTE(bool, IsSelected)
         SLATE_ATTRIBUTE(bool, ShowFocusRing)
         /** Pressed from outside (a held confirm key or button), as well as by the mouse. */

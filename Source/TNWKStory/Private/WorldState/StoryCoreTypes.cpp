@@ -49,7 +49,9 @@ bool FStoryCoreValue::StrictEquals(const FStoryCoreValue& Other) const
 	case EStoryCoreValueType::Number:
 		return Number == Other.Number;
 	case EStoryCoreValueType::String:
-		return String.Equals(Other.String, ESearchCase::CaseSensitive);
+		// A packaged build doesn't keep an FName's capitals, so an ID that has been one can come back as "Player".
+		// No two story IDs differ only by capitals: compare them without. The same goes for every ID comparison here.
+		return String.Equals(Other.String, ESearchCase::IgnoreCase);
 	case EStoryCoreValueType::List:
 	default:
 		return false; // arrays are compared by identity in JS
@@ -66,7 +68,7 @@ bool FStoryCoreValue::EqualsOrContains(const FStoryCoreValue& Needle) const
 		}
 		for (const FString& Item : List)
 		{
-			if (Item.Equals(Needle.String, ESearchCase::CaseSensitive))
+			if (Item.Equals(Needle.String, ESearchCase::IgnoreCase))
 			{
 				return true;
 			}
@@ -129,7 +131,7 @@ namespace StoryCoreNames
 			EStoryMissionStatus::Complete, EStoryMissionStatus::Expired };
 		for (EStoryMissionStatus S : All)
 		{
-			if (In.Equals(MissionStatusName(S), ESearchCase::CaseSensitive))
+			if (In.Equals(MissionStatusName(S), ESearchCase::IgnoreCase))
 			{
 				Out = S;
 				return true;

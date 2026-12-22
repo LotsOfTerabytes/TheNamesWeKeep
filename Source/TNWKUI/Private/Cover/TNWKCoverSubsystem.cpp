@@ -1,5 +1,7 @@
 #include "Cover/TNWKCoverSubsystem.h"
 
+#include "Play/TNWKPlayHudSubsystem.h"
+
 #include "Cover/STNWKCoverCard.h"
 #include "Cover/STNWKCoverOverlay.h"
 #include "Cover/STNWKNoticeScreen.h"
@@ -519,8 +521,13 @@ TSharedRef<SWidget> UTNWKCoverSubsystem::BuildContent(const FTNWKCoverCard& Card
         {
             if (const UTNWKPlatformSubsystem* Platform = Instance->GetSubsystem<UTNWKPlatformSubsystem>())
             {
-                // The game is designed around the DualShock 4; until input-device tracking lands, unknown shows its symbols.
                 bController = Platform->GetInputDevice() != ETNWKInputDevice::KeyboardMouse;
+                // Until the platform tracks the device itself, the play HUD knows what the player last used.
+                const UTNWKPlayHudSubsystem* Hud = Instance->GetSubsystem<UTNWKPlayHudSubsystem>();
+                if (Hud && Platform->GetInputDevice() == ETNWKInputDevice::Unknown)
+                {
+                    bController = Hud->IsUsingGamepad();
+                }
             }
         }
 

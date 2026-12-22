@@ -81,6 +81,13 @@ void FTNWKSubtitleModel::EndConversation(int64 ConversationKey)
     }
 }
 
+bool FTNWKSubtitleModel::ClearCaptions()
+{
+    const bool bAny = Cards.RemoveAll([](const FCard& Card) { return Card.bCaption; }) > 0;
+    Revision += bAny ? 1 : 0;
+    return bAny;
+}
+
 bool FTNWKSubtitleModel::ShowCaption(FName CaptionId, const FText& Text, double Now, float DurationSeconds)
 {
     const FString Body = Text.ToString().TrimStartAndEnd();

@@ -1,0 +1,79 @@
+#include "Opening/TNWKOpeningAutoInput.h"
+
+#include "Camera/PlayerCameraManager.h"
+#include "Horse/TNWKHorse.h"
+#include "Opening/TNWKOpeningDirector.h"
+#include "Player/TNWKPlayerCharacter.h"
+#include "Player/TNWKPlayerController.h"
+
+void UTNWKOpeningAutoInput::Setup(ATNWKOpeningDirector* InDirector, ATNWKPlayerController* InController)
+{
+    Director = InDirector;
+    Controller = InController;
+}
+
+void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFrame& OutFrame)
+{
+    OutFrame.Reset();
+    OutFrame.Device = ETNWKInputDevice::KeyboardMouse;
+    const ATNWKPlayerController* PC = Controller.Get();
+    const ATNWKPlayerCharacter* Amos = PC ? PC->GetPlayerCharacter() : nullptr;
+    if (!Director.IsValid() || !Amos)
+    {
+        return;
+    }
+    const FTNWKOpeningGoal& Goal = Director->GetGoal();
+    const ATNWKHorse* Horse = Amos->GetHorse();
+    if (Goal.MoveTo.IsSet())
+    {
+        const FVector From = Horse ? Horse->GetActorLocation() : Amos->GetActorLocation();
+        const FVector To = Goal.MoveTo.GetValue() - From;
+        const double Away = To.Size2D();
+        if (Horse)
+        {
+            // Reins: pace forward, steer towards the goal, and slow before it.
+            const float Off = FMath::FindDeltaAngleDegrees(static_cast<float>(Horse->GetActorRotation().Yaw), static_cast<float>(To.Rotation().Yaw));
+            OutFrame.bMoveFromStick = true;
+            OutFrame.Move.X = FMath::Clamp(Off / 25.0f, -1.0f, 1.0f);
+            OutFrame.Move.Y = Away > Goal.StopWithin ? (Away > 1500.0 && FMath::Abs(Off) < 40.0f ? 0.6 : 0.25) : 0.0;
+        }
+        else if (Away > Goal.StopWithin)
+        {
+            const float CameraYaw = PC->PlayerCameraManager ? static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw) : 0.0f;
+            const FVector Local = FRotator(0, -CameraYaw, 0).RotateVector(To.GetSafeNormal2D());
+            OutFrame.Move = FVector2D(Local.Y, Local.X);
+            // A sped-up run covers half a metre a frame: ease off near a waypoint instead of stepping over it.
+            const double Stride = FMath::Max(1.0, 350.0 * DeltaSeconds);
+            if (Away < Stride * 2.0)
+            {
+                OutFrame.bMoveFromStick = true;
+                OutFrame.Move *= FMath::Clamp(Away / (Stride * 2.0), 0.2, 1.0);
+            }
+        }
+    }
+    if (Goal.MoveTo.IsSet() && PC->PlayerCameraManager && !Horse)
+    {
+        // Look where the goal is, at the pace of a hand on a mouse.
+        const float Want = static_cast<float>((Goal.MoveTo.GetValue() - Amos->GetActorLocation()).Rotation().Yaw);
+        const float Turn = FMath::FindDeltaAngleDegrees(static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw), Want);
+        OutFrame.LookMouseDegrees.X = FMath::Clamp(Turn, -200.0f * DeltaSeconds, 200.0f * DeltaSeconds);
+    }
+    SinceTap += DeltaSeconds;
+    const bool bMayTap = SinceTap > 0.6f;
+    if (Goal.bHoldPrimary)
+    {
+        OutFrame.bPrimaryPressed = !bHeld;
+        OutFrame.bPrimaryDown = true;
+    }
+    else if (Goal.bTapPrimary && bMayTap)
+    {
+        OutFrame.bPrimaryPressed = OutFrame.bPrimaryDown = true;
+        SinceTap = 0.0f;
+    }
+    bHeld = Goal.bHoldPrimary;
+    if (Goal.bTapMount && bMayTap)
+    {
+        OutFrame.bMountPressed = OutFrame.bMountDown = true;
+        SinceTap = 0.0f;
+    }
+}

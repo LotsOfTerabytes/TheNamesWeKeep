@@ -5,6 +5,17 @@
 #include "Lines/TNWKLineDbTypes.h"
 #include "Lines/TNWKLineHash.h"
 #include "Lines/TNWKLineStoryView.h"
+#include "Misc/PackageName.h"
+#include "Sound/SoundBase.h"
+
+namespace
+{
+    constexpr float SilentLineCharsPerSecond = 15.f;
+    constexpr float SilentLineLeadSeconds = 0.5f;
+    constexpr float SilentLineMinSeconds = 1.5f;
+    /** The breath before the next speaker. */
+    constexpr float VoiceTailSeconds = 0.12f;
+}
 
 namespace TNWKLineSourcePrivate
 {
@@ -84,4 +95,33 @@ void FTNWKLineDatabaseLineSource::ConvertRecord(const FTNWKLineDbRecord& Source,
     OutRecord.Text = FText::FromString(Source.SourceText);
     OutRecord.Delivery = TNWKLineSourcePrivate::ToDirectorDelivery(Source.Delivery);
     OutRecord.Condition = Source.ConditionId;
+
+    // A scratch voice, where one has been made (tools/generate-voices.js, then -run=TNWKImportVoices). Its length is the line's.
+    const int32 Length = Source.SourceText.Len();
+    const FString Voice = FString::Printf(TEXT("/Game/Audio/Voice/TEMP_%s"), *Source.LineId.ToString().ToLower());
+    if (FPackageName::DoesPackageExist(Voice))
+    {
+        OutRecord.Sound = TSoftObjectPtr<USoundBase>(FSoftObjectPath(Voice + TEXT(".") + FPackageName::GetShortName(Voice)));
+        if (const USoundBase* Spoken = OutRecord.Sound.LoadSynchronous())
+        {
+            OutRecord.DurationSeconds = Spoken->GetDuration() + VoiceTailSeconds;
+            for (const uint16 Mark : Source.PhraseMarks)
+            {
+                OutRecord.PhraseMarks.Add(OutRecord.DurationSeconds * FMath::Min<int32>(Mark, Length) / FMath::Max(1, Length));
+            }
+            return;
+        }
+        OutRecord.Sound.Reset();
+    }
+
+    // No audio. Give it a reading-time length (the subtitles' 15 characters a second), or the voice
+    // backend would end every line the moment it starts. Phrase marks move from text offsets to seconds with it.
+    if (Length > 0)
+    {
+        OutRecord.DurationSeconds = FMath::Max(SilentLineMinSeconds, SilentLineLeadSeconds + Length / SilentLineCharsPerSecond);
+        for (const uint16 Mark : Source.PhraseMarks)
+        {
+            OutRecord.PhraseMarks.Add(OutRecord.DurationSeconds * FMath::Min<int32>(Mark, Length) / Length);
+        }
+    }
 }

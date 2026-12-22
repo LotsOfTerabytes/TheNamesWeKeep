@@ -53,6 +53,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "TNWK|Proof")
     bool IsWired() const { return bWired; }
 
+    /** Every dialogue chunk has finished loading (or there is no dialogue to load). */
+    bool IsDialogueReady() const;
+
     /** Makes a conversation asset available to scenes by its ConversationId (prototype scenes). */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Proof")
     void RegisterSceneConversation(const UTNWKConversationAsset* Conversation);

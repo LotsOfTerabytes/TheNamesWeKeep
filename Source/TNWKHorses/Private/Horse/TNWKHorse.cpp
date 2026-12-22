@@ -30,6 +30,8 @@ ATNWKHorse::ATNWKHorse()
 
     if (UCharacterMovementComponent* Move = GetCharacterMovement())
     {
+        // A rider steers through intents and never possesses the horse, so it must move and fall with no controller.
+        Move->bRunPhysicsWithNoController = true;
         // The horse turns by its own yaw rate, never by facing its velocity, so backing stays backwards.
         Move->bOrientRotationToMovement = false;
         Move->bUseControllerDesiredRotation = false;

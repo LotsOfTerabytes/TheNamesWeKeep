@@ -278,6 +278,11 @@ void UTNWKProofWiringSubsystem::WireDialogue(UTNWKStorySubsystem* StorySubsystem
     RefreshPlayerCastAlias();
 }
 
+bool UTNWKProofWiringSubsystem::IsDialogueReady() const
+{
+    return !LineDatabase || LineDatabase->GetPendingLoadCount() == 0;
+}
+
 void UTNWKProofWiringSubsystem::WireScenes()
 {
     UWorld* World = GetWorld();

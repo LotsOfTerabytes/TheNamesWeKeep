@@ -85,7 +85,7 @@ int32 FStoryJournalState::BeatOrdinal(FName MissionId, EStoryBeatPhase Phase) co
 int32 FStoryJournalState::BeatPositionOrdinal(FName Position) const
 {
 	FString Text = Position.ToString();
-	if (Text.Equals(TEXT("END"), ESearchCase::CaseSensitive))
+	if (Text.Equals(TEXT("END"), ESearchCase::IgnoreCase))
 	{
 		return EndOrdinal();
 	}

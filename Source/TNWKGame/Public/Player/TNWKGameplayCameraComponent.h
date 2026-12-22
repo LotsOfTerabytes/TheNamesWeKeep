@@ -103,6 +103,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "TNWK|Camera")
     void SetCarryPartner(AActor* Partner);
 
+    /** The horse being ridden (null on foot): it never blocks the camera behind its own rider. */
+    void SetRiddenActor(AActor* Ridden);
+
     /** The listener in a stationary conversation: the talk profile favours them in frame. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Camera")
     void SetListener(AActor* Listener);
@@ -171,6 +174,7 @@ private:
 
     TWeakObjectPtr<AActor> CameraTarget;
     TWeakObjectPtr<AActor> CarryPartner;
+    TWeakObjectPtr<AActor> RiddenActor;
     TWeakObjectPtr<AActor> ListenerActor;
     TWeakObjectPtr<USceneComponent> CloseSubject;
     FTNWKCameraCloseFraming CloseFraming;

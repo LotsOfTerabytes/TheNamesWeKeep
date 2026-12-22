@@ -24,7 +24,7 @@
 namespace TNWKLineTestsPrivate
 {
     // Draft 1 of docs/DIALOGUE_DRAFT.md, as `node tools/import-screenplay.js` reports it. Update with the draft.
-    constexpr int32 ExpectedLines = 433;
+    constexpr int32 ExpectedLines = 469;
     constexpr int32 ExpectedScenes = 36;
     constexpr int32 ExpectedChoices = 11;
     constexpr int32 ExpectedVariants = 22;

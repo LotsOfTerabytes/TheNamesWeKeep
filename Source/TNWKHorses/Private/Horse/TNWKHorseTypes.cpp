@@ -89,7 +89,7 @@ bool TNWKHorseIds::IsValidHorseId(FName HorseId)
     }
     const FString Id = HorseId.ToString();
     static const FString Prefix = TEXT("horse.");
-    if (!Id.StartsWith(Prefix, ESearchCase::CaseSensitive) || Id.Len() == Prefix.Len())
+    if (!Id.StartsWith(Prefix, ESearchCase::IgnoreCase) || Id.Len() == Prefix.Len())
     {
         return false;
     }

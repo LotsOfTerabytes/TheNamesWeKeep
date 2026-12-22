@@ -1,0 +1,56 @@
+{
+  "note": "Direction for the early playable's temporary voices (tools/perform-voices.py). Each voice is invented from its description, never copied from a real person. A cast records the real ones. 'passage' is the performance that fixes the voice; every line is then spoken in that voice.",
+  "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign invents each voice and Qwen3-TTS-12Hz-0.6B-Base speaks the lines in it (both Apache 2.0)",
+  "say": { "Bea": "Bee", "Riggs": "Rigs" },
+  "speakers": {
+    "amos": {
+      "voice": "A 43-year-old American man, a carpenter from the rural West. Low, dry, weathered baritone with a little gravel. Unhurried and understated, talking quietly to someone standing next to him. Natural conversational speech with small hesitations and uneven pacing, not an announcer, not a narrator, no theatrical drawl.",
+      "passage": "Well... we tipped it. That's how it's stuck. Somebody before us built the frame badly, and hung the door well. So. Lift the pins, and mind your fingers."
+    },
+    "nell": {
+      "take": 2,
+      "voice": "A 22-year-old American woman, quick, clever and warm. Youthful, natural medium-pitched voice, calm and wry, talking quietly to her father while they work. Everyday speech, real breaths, words running together, amused and a bit exasperated. Not excited, not a presenter, not polished.",
+      "passage": "I am not sawing a leg off it. I paid two dollars and forty cents for that table! And the floor is level, I rolled a marble on it. So there."
+    },
+    "bea": {
+      "voice": "A 53-year-old American woman who leads a crew. Low, firm, slightly husky voice, worn by weather and work. Calm authority, short plain sentences, dry humour underneath. Speaks across a table without raising her voice. Natural and unpolished.",
+      "passage": "Right. Two things, and then we eat. The flour is for bread. And nobody gets clever tomorrow... I mean it. I've counted what we have, and it isn't much."
+    },
+    "rosa": {
+      "voice": "A 35-year-old American woman, a freight driver. Low-pitched, warm, slightly smoky alto voice, relaxed and dry, with a smile in it. Quiet, close conversation, never shouting or excited. Loose, natural rhythm, not polished.",
+      "passage": "Four cents a hundredweight. Four! For a mile of road the county built. No... I'm going to undercut them, and you can ride alongside and look important."
+    },
+    "tom": {
+      "voice": "A 61-year-old American man, a camp cook. Deep, creaky, slow voice, a bit hoarse, amused by his own jokes and hiding it. Mumbles slightly. Speaks quietly and takes his time. Very natural, like an old man at a kitchen table.",
+      "passage": "It's stew. What's in it? Stew. I've fenced enough in my life to be fond of a receipt... and I have cooked worse than this, for worse people."
+    },
+    "silas": {
+      "voice": "A 26-year-old American man, restless and cocky. Bright tenor voice, quick, a little too loud, eager to impress. Casual natural speech with swagger and impatience.",
+      "passage": "That's three rules, and they're all the same rule. Look, everything's got a name on it till we spend it. I'm only saying what everybody's thinking."
+    },
+    "june": {
+      "voice": "A 30-year-old American woman who runs a laundry. Level, practical alto voice, tired at the end of the day, no patience for sentiment. Dry and blunt. Natural plain speech.",
+      "passage": "When she can afford it. Don't make it a gang press, Silas, gang presses get burned. I'll eat it. I won't thank anybody for it."
+    },
+    "nathan": {
+      "voice": "A 32-year-old American man, a railway brakeman and a dreamer. Friendly, open, medium-pitched voice, cheerful, gets carried away as he talks. Natural easy conversation.",
+      "passage": "No, listen, I've drawn the house. Two floors, and a porch on three sides. June said... well. June said it shorter than that."
+    },
+    "harker": {
+      "voice": "A 40-year-old American man, a company foreman. Smooth, cold, courteous, controlled baritone. Speaks softly and precisely, never raises his voice, faintly bored. Unsettlingly reasonable. Natural speech.",
+      "passage": "That's why we bar it. You were asked to do one thing tonight, Mister Rook. Stand there. It really isn't complicated."
+    },
+    "road_man": {
+      "voice": "A 38-year-old American man, a roadside chancer. Rough, nasal voice, false friendliness, sizing people up. Natural rural speech.",
+      "passage": "Road toll, friend. Bridge fund. Now, I know what you're going to say... that's what the fund's for."
+    },
+    "clerk": {
+      "voice": "A 50-year-old American man, a small-town post clerk. Thin, reedy, polite voice, brisk from repeating himself all day. Natural speech, slightly distracted while sorting letters.",
+      "passage": "Mercy, Mercy... here we are. One for Ward, one for the residents, and, ah, one for you. That's everything till Thursday."
+    },
+    "guard": {
+      "voice": "A 28-year-old American man, frightened and trying not to show it. Breathless, tight, quiet voice. Natural speech.",
+      "passage": "All right. All right, I'm sitting. They'll ask, though... they always ask. I've only had this job since March."
+    }
+  }
+}

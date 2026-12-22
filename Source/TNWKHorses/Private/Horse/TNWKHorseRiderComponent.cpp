@@ -144,13 +144,13 @@ void UTNWKHorseRiderComponent::CompleteMount()
         return;
     }
     USkeletalMeshComponent* Mesh = Horse->GetMesh();
-    if (Mesh && !Mesh->DoesSocketExist(SaddleSocketName))
+    if (Mesh && Mesh->GetSkinnedAsset() && !Mesh->DoesSocketExist(SaddleSocketName))
     {
         UE_LOG(LogTNWKHorses, Warning, TEXT("%s has no socket %s; the rider attaches to the mesh origin."),
             *GetNameSafe(Horse), *SaddleSocketName.ToString());
     }
     SeatedRider->AttachToComponent(Mesh ? static_cast<USceneComponent*>(Mesh) : Horse->GetRootComponent(),
-        FAttachmentTransformRules::SnapToTargetNotIncludingScale, SaddleSocketName);
+        FAttachmentTransformRules::SnapToTargetNotIncludingScale, Mesh && Mesh->GetSkinnedAsset() ? SaddleSocketName : FName(NAME_None));
     MountState = ETNWKMountState::Mounted;
 
     if (ITNWKHorseRider* RiderInterface = Cast<ITNWKHorseRider>(SeatedRider))
@@ -253,7 +253,7 @@ FTransform UTNWKHorseRiderComponent::GetSaddleTransform() const
         return FTransform::Identity;
     }
     const USkeletalMeshComponent* Mesh = Horse->GetMesh();
-    if (Mesh && Mesh->DoesSocketExist(SaddleSocketName))
+    if (Mesh && Mesh->GetSkinnedAsset() && Mesh->DoesSocketExist(SaddleSocketName))
     {
         return Mesh->GetSocketTransform(SaddleSocketName);
     }

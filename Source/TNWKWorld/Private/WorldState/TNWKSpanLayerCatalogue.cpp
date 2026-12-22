@@ -24,7 +24,7 @@ bool UTNWKSpanLayerCatalogue::IsValidLayerName(FName LayerName)
         return false;
     }
     const FString Text = LayerName.ToString();
-    if (!Text.StartsWith(TEXT("L_"), ESearchCase::CaseSensitive))
+    if (!Text.StartsWith(TEXT("L_"), ESearchCase::IgnoreCase))
     {
         return false;
     }

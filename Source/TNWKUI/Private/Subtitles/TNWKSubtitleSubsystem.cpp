@@ -232,6 +232,11 @@ void UTNWKSubtitleSubsystem::HandleConversationEnded(int64 ConversationKey)
     PushCards();
 }
 
+void UTNWKSubtitleSubsystem::ClearCaptions()
+{
+    if (Model.ClearCaptions()) { PushCards(); }
+}
+
 void UTNWKSubtitleSubsystem::ShowCaption(FName CaptionId, const FText& Text, float DurationSeconds)
 {
     if (Model.ShowCaption(CaptionId, Text, NowSeconds(), DurationSeconds))

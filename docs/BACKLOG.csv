@@ -2959,7 +2959,7 @@ Scope.
 - Lint rules for US-TLS-02: ID, speaker and subtitle on every line; at most three options; no choice timer in C2_05, C6_01 or C6_05; one speaker per bridge line; fixed lines match the bible.
 
 Acceptance criteria.
-1. Given the draft, when imported, then the database holds one line per spoken line (433 in draft 1, the count `tools/import-screenplay.js` reports), 36 scenes, 11 choices and 22 variants, fixed lines are flagged and locked, and an unchanged re-import alters zero IDs.
+1. Given the draft, when imported, then the database holds one line per spoken line (437 in draft 1, the count `tools/import-screenplay.js` reports), 36 scenes, 11 choices and 22 variants, fixed lines are flagged and locked, and an unchanged re-import alters zero IDs.
 2. Given an imported script, when a writer edits, reorders, inserts and deletes lines, then survivors keep their IDs, new lines get never-used IDs, deleted IDs are retired, and edited lines with recorded audio turn `Stale`.
 3. Given a 100,000-line synthetic script in five languages, when imported on the reference laptop, then import and validation finish in under 10 minutes, one changed mission reimports in under 15 s, and a 1,000,000-line runtime index answers a lookup in at most 2 µs.
 4. Given a deleted recording and a `TEMP_` line, when the nightly report runs, then both are listed as missing by mission, character and language.

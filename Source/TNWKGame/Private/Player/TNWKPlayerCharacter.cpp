@@ -713,6 +713,7 @@ void ATNWKPlayerCharacter::OnHorseMounted(ATNWKHorse* Horse, ETNWKMountSide Side
         SaddleHeightOffset = static_cast<float>(RiderComponent->GetSaddleTransform().GetLocation().Z - Horse->GetActorLocation().Z);
     }
     // The horse cannot implement the camera target interface, so the rider drives the Mounted profile.
+    GameplayCamera->SetRiddenActor(Horse);
     GameplayCamera->SetModeActive(ETNWKCameraMode::Mounted, true);
     Focus->SetFocusSuspended(true);
 }
@@ -753,6 +754,7 @@ void ATNWKPlayerCharacter::RestoreOnFoot()
     CurrentHorse.Reset();
     SetActorEnableCollision(true);
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    GameplayCamera->SetRiddenActor(nullptr);
     GameplayCamera->SetModeActive(ETNWKCameraMode::Mounted, false);
     Focus->SetFocusSuspended(false);
 }

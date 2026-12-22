@@ -1,0 +1,307 @@
+// The Names We Keep: unofficial fan concept. The early playable: P01, P02 and C1_01 from start to finish in grey-box
+// (the slice US-GPL-18 describes). This actor stages each mission stage as a short list of steps; the mission director
+// (US-GPL-01) decides stages, choices, failures and completion, and is the only thing that writes story state.
+// The set, the cast and the step scripts are TEMP: production missions are UTNWKMissionScriptAsset data over real sets.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Cover/TNWKCoverTypes.h"
+#include "GameFramework/Actor.h"
+#include "Player/TNWKPlayerTypes.h"
+#include "Conversation/TNWKConversationTypes.h"
+#include "TNWKOpeningDirector.generated.h"
+
+class ATNWKGreyboxPerson;
+class ATNWKGreyboxFire;
+class ATNWKGreyboxSet;
+class ATNWKGreyboxWagon;
+class ATNWKHorse;
+class ATNWKPlayerCharacter;
+class ATNWKPlayerController;
+class ATNWKLocationVolume;
+class UPointLightComponent;
+class FTNWKMissionCoverAdapter;
+class UTNWKAtmosphereDirector;
+class UTNWKConversationDirector;
+class UTNWKCoverSubsystem;
+class UTNWKFocusTargetComponent;
+class UTNWKGreyboxFigure;
+class UTNWKOpeningSound;
+class UTNWKMissionDirector;
+class UTNWKPlayHudSubsystem;
+class UTNWKStorySubsystem;
+class UTNWKSubtitleSubsystem;
+struct FTNWKMissionEvent;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogTNWKOpening, Log, All);
+
+/** What an automated playthrough should do now. The player's own input is never routed through this. */
+struct FTNWKOpeningGoal
+{
+    TOptional<FVector> MoveTo;
+    float StopWithin = 70.0f;
+    /** Hold the primary button (true for as long as it is wanted), or tap it. */
+    bool bHoldPrimary = false;
+    bool bTapPrimary = false;
+    bool bTapMount = false;
+};
+
+/** One beat of play. Begin runs once; Tick runs until it returns true. */
+struct FTNWKOpeningStep
+{
+    /** Shown when the step begins; empty keeps the current line. */
+    FText Objective;
+    TFunction<void()> Begin;
+    TFunction<bool(float)> Tick;
+    /** Runs while the screen is covered (a cover step). Every other step waits for the reveal. */
+    bool bUnderCover = false;
+};
+
+/** Something to use: a place, a plain verb, and a hold if the act takes effort. */
+struct FTNWKOpeningTarget
+{
+    FVector Location = FVector::ZeroVector;
+    FText Verb;
+    float HoldSeconds = 0.0f;
+    float Range = 210.0f;
+};
+
+UCLASS(NotBlueprintable)
+class ATNWKOpeningDirector : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ATNWKOpeningDirector();
+
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void Tick(float DeltaSeconds) override;
+
+    void OpenTitle();
+    /** The controls page, over the title or the pause menu; Back returns to it. */
+    void OpenControls(TFunction<void()> Back);
+    void OpenSettings(TFunction<void()> Back, int32 Row = 0);
+    void ApplySettings();
+    void StartNewGame();
+    bool ContinueGame();
+#if !UE_BUILD_SHIPPING
+    /** Tests: begin in Mercy as if Completed had just been finished. */
+    void DebugStartAfter(FName Completed);
+    void DebugTalk(const TArray<FName>& Lines) { Talk(Lines); }
+#endif
+
+    /** Automated playthrough: Option picks the first or second answer to every choice; bFailCoach lets the first coach go. */
+    void SetAutoPlay(int32 Option, bool bInFailCoach);
+    const FTNWKOpeningGoal& GetGoal() const { return Goal; }
+    bool IsAtEnd() const { return bAtEnd; }
+    int32 GetRestarts() const { return Restarts; }
+    /** Anything that went wrong: a refused start, a missing line. Empty after a clean run. */
+    const TArray<FString>& GetProblems() const { return Problems; }
+    /** Every stage reached, in order: "P01.carry" ... */
+    const TArray<FString>& GetStagesReached() const { return StagesReached; }
+    FString Describe() const;
+    /** Names and target marks, drawn on the canvas so they read in any light. */
+    void DrawLabels(class AHUD& Screen, float ScreenHeight) const;
+
+    /** auto_1 for a player; automated runs use auto_2 and auto_3, so they never touch a real save. */
+    const TCHAR* SaveSlot() const;
+    bool HasSave() const;
+
+private:
+    // ---- setup (TNWKOpeningDirector.cpp) ----
+    bool BindServices();
+    void RegisterScripts();
+    void DressLevel();
+    void AddPerson(FName Id, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale = 1.0f);
+
+    // ---- sets (TNWKOpeningSets.cpp) ----
+    void BuildSets();
+
+    // ---- flow ----
+    void HandleMissionEvent(const FTNWKMissionEvent& Event);
+    void StageReached(FName Mission, FName Stage);
+    void RequestMission(FName Mission);
+    /** What happens between missions, in Mercy. */
+    void PlayInterlude(FName Completed, bool bFromSave);
+    void ShowEnd();
+    void OpenPause();
+    void ShowObjectiveAgain();
+    /** Keeps the current cover up until the world around the player has streamed in. */
+    void HoldForStreaming(TFunction<void()> Release);
+    static void CaptureSkyAtOnce(bool bAtOnce);
+    void CutAfterCover(UWorld* World, ELevelTick TickType, float DeltaSeconds);
+    void HoldTitleCover();
+    void ReleaseTitleCover();
+    FTNWKCoverCard CardFor(FName Reason) const;
+    void Problem(const FString& What);
+
+    void ClearSteps();
+    void Add(FTNWKOpeningStep&& Step) { Steps.Add(MoveTemp(Step)); }
+    void TickSteps(float DeltaSeconds);
+    void UpdateControl();
+    void KeepMouse(float DeltaSeconds);
+    void CheckSpeakerSeen(float DeltaSeconds);
+    void UpdateSound(float DeltaSeconds);
+    /** At table: turns the view towards whoever is talking, unless the player is looking round for themself. */
+    void LookToSpeaker(float DeltaSeconds);
+    /** The camera starts again behind Amos, facing the way he does. */
+    void FaceCamera();
+
+    // ---- steps ----
+    FTNWKOpeningStep Do(TFunction<void()> Work);
+    FTNWKOpeningStep Wait(float Seconds);
+    FTNWKOpeningStep Until(const FText& Objective, TFunction<bool(float)> Done);
+    FTNWKOpeningStep Say(TArray<FName> Lines);
+    FTNWKOpeningStep GoTo(const FText& Objective, const FVector& Location, float Radius);
+    FTNWKOpeningStep Use(const FText& Objective, const FVector& Location, const FText& Verb, float HoldSeconds = 0.0f, float Range = 210.0f);
+    FTNWKOpeningStep UseOneOf(const FText& Objective, TArray<FTNWKOpeningTarget> Targets, TFunction<void(int32)> OnUsed);
+    FTNWKOpeningStep Slide(AActor* What, const FTransform& To, float Seconds);
+    FTNWKOpeningStep Cover(const FTNWKCoverCard& Card, TFunction<void()> Work);
+    FTNWKOpeningStep MountUp(const FText& Objective);
+    FTNWKOpeningStep GetDown(const FText& Objective);
+    /** Two spoken options on the dialogue choice panel. */
+    FTNWKOpeningStep Choose(TArray<FText> Options, TFunction<void(int32)> OnChosen);
+
+    // ---- missions (TNWKOpeningMissions.cpp) ----
+    void BuildP01(FName Stage);
+    void BuildP02(FName Stage);
+    void BuildC1_01(FName Stage);
+    FTNWKOpeningStep CarryTable(const FText& Objective, const FVector& Destination, float Radius);
+    FTNWKOpeningStep RideTo(const FText& Objective, const FVector& Destination, float Radius, TArray<FName> Lines);
+    FTNWKOpeningStep Scuffle(const FText& Objective);
+    FTNWKOpeningStep StopCoachAtTree();
+    FTNWKOpeningStep StopCoachOnTheBend();
+    void StageMercy(bool bDoorOff, bool bTableInside);
+    void SeatSupper(bool bPlayerToo);
+    void UpdateWagonEscort(double StopY);
+
+    // ---- helpers ----
+    ATNWKGreyboxPerson* Person(FName Id) const;
+    ATNWKPlayerCharacter* Player() const;
+    ATNWKPlayerController* Controller() const;
+    ATNWKHorse* PlayerHorse() const { return Horse; }
+    const FTNWKPlayerInputFrame& Input() const;
+    /** The player, or the horse they are on. */
+    FVector PlayerLocation() const;
+    void PlacePlayer(const FVector& Location, float Yaw);
+    void SeatPlayer(const FVector& Location, float Yaw, float SeatHeight = 46.0f);
+    void StandPlayer(const FVector& Location, float Yaw);
+    void PlaceHorse(const FVector& Location, float Yaw);
+    void SetTime(int32 Hour, int32 Minute);
+    /** Moves two of the crew out to the yard's fire for the evening after Completed. */
+    void SeatFireside(FName Completed);
+    FTNWKConversationHandle Talk(const TArray<FName>& Lines);
+    bool IsTalking(const FTNWKConversationHandle& Handle) const;
+    void HandleLineStarted(const FTNWKLineEvent& Event);
+    void HandleLineEnded(const FTNWKLineEvent& Event);
+    void Caption(const FText& Text, float Seconds);
+    void ShowMarker(int32 Index, const FVector& Location);
+    void HideMarkers();
+    /** Sets the automated goal: straight there, or through the door first. */
+    void SetGoal(const FVector& Target, float StopWithin);
+    /** Waypoint through the reading-room door when the target is on the other side of the wall. */
+    FVector RouteTo(const FVector& From, const FVector& Target) const;
+    ATNWKGreyboxSet* NewSet(const FVector& Origin, float Yaw = 0.0f);
+
+    // ---- services ----
+    TWeakObjectPtr<UTNWKStorySubsystem> Story;
+    TWeakObjectPtr<UTNWKMissionDirector> Missions;
+    TWeakObjectPtr<UTNWKCoverSubsystem> CoverApi;
+    TWeakObjectPtr<UTNWKPlayHudSubsystem> Hud;
+    TWeakObjectPtr<UTNWKSubtitleSubsystem> Subtitles;
+    TWeakObjectPtr<UTNWKConversationDirector> Conversations;
+    TWeakObjectPtr<UTNWKAtmosphereDirector> Atmosphere;
+    TSharedPtr<FTNWKMissionCoverAdapter> CoverAdapter;
+
+    // ---- the grey-box world ----
+    UPROPERTY(Transient)
+    TMap<FName, TObjectPtr<ATNWKGreyboxPerson>> People;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UTNWKFocusTargetComponent>> LiveTargets;
+    UPROPERTY(Transient)
+    TObjectPtr<UTNWKGreyboxFigure> PlayerFigure;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKHorse> Horse;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxWagon> Wagon;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxWagon> Coach;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Table;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> SupperThings;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Door;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> CalendarMark;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Lamp;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKLocationVolume> LampRoom;
+    UPROPERTY(Transient)
+    TObjectPtr<UPointLightComponent> LampGlow;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxFire> Fire;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> NightLamps;
+    /** The evenings whose talk by the fire has been heard: staying in Mercy does not repeat it. */
+    TSet<FName> FiresidesHeard;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Log;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Sack;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Bar;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Tree;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Strongbox;
+    UPROPERTY(Transient)
+    TObjectPtr<UTNWKOpeningSound> Sound;
+    TArray<FVector> Markers;
+    TSet<TWeakObjectPtr<AActor>> Dressed;
+
+    // ---- running state ----
+    TArray<FTNWKOpeningStep> Steps;
+    int32 StepIndex = 0;
+    bool bStepBegun = false;
+    /** Bumped whenever Steps is replaced, so a step that replaced the list ends the loop. */
+    int32 StepsSerial = 0;
+    TFunction<void(float)> Escort;
+    TFunction<void()> AfterSteps;
+    FName RunningMission;
+    FName RunningStage;
+    FName PendingMission;
+    FTNWKCoverToken TitleCover;
+    FTNWKCoverToken StepCover;
+    int32 CutFrames = 0;
+    FDelegateHandle CutHandle;
+    FTNWKOpeningGoal Goal;
+
+    bool bHasControl = true;
+    bool bCameraStale = false;
+    bool bPlayerSeated = false;
+    bool bCarrying = false;
+    bool bAtEnd = false;
+    bool bTreeDown = false;
+    float TableYaw = 90.0f;
+    float DressIn = 0.0f;
+    float CaptureIn = 0.0f;
+    /** Who began a line, and when to look whether the camera can see them. */
+    FName HeardFrom;
+    FName HeardLine;
+    float LookFor = 0.0f;
+    float SinceLook = 0.0f;
+    float BellIn = 0.0f;
+    TFunction<void()> StreamingDone;
+    float StreamingFor = 0.0f;
+    int32 AutoOption = INDEX_NONE;
+    bool bFailCoach = false;
+    int32 Restarts = 0;
+    TArray<FString> Problems;
+    TArray<FString> StagesReached;
+
+    friend struct FTNWKOpeningPlaces;
+};

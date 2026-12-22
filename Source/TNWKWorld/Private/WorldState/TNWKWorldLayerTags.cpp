@@ -31,7 +31,7 @@ namespace TNWKWorldTags
     {
         static const FString Prefix(TEXT("World.Layer.Group."));
         FString Name = Group.GetTagName().ToString();
-        if (Name.StartsWith(Prefix, ESearchCase::CaseSensitive))
+        if (Name.StartsWith(Prefix, ESearchCase::IgnoreCase))
         {
             Name.RightChopInline(Prefix.Len());
         }

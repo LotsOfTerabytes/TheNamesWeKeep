@@ -2,6 +2,17 @@
 
 #include "Misc/StringBuilder.h"
 
+namespace
+{
+    // Authored positions are held to the exact capitals, so a typo is caught in the editor. Packaged builds don't keep
+    // an FName's capitals (P01 can read back as p01), so there they can't be compared.
+#if WITH_CASE_PRESERVING_NAME
+    constexpr ESearchCase::Type NameCase = ESearchCase::CaseSensitive;
+#else
+    constexpr ESearchCase::Type NameCase = ESearchCase::IgnoreCase;
+#endif
+}
+
 bool FTNWKBeatPosition::TryParse(FStringView Text, TConstArrayView<FName> RequiredMissions, FTNWKBeatPosition& OutPosition)
 {
     OutPosition = FTNWKBeatPosition();
@@ -12,7 +23,7 @@ bool FTNWKBeatPosition::TryParse(FStringView Text, TConstArrayView<FName> Requir
         return false;
     }
 
-    if (Trimmed.Equals(TEXT("END"), ESearchCase::CaseSensitive))
+    if (Trimmed.Equals(TEXT("END"), NameCase))
     {
         OutPosition = End(RequiredMissions.Num());
         return true;
@@ -30,7 +41,7 @@ bool FTNWKBeatPosition::TryParse(FStringView Text, TConstArrayView<FName> Requir
     {
         Candidate.Reset();
         RequiredMissions[Index].AppendString(Candidate);
-        if (MissionId.Equals(Candidate.ToView(), ESearchCase::CaseSensitive))
+        if (MissionId.Equals(Candidate.ToView(), NameCase))
         {
             OutPosition = bComplete ? Complete(Index) : Running(Index);
             return true;

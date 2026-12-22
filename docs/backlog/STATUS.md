@@ -104,7 +104,7 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-GPL-15 | Epilogue missions: E01 to E04 | gameplay-missions | M5 | not started | | |
 | US-GPL-16 | Companion stories: eight optional arcs | gameplay-missions | M5 | not started | | |
 | US-GPL-17 | Free-roam activities: fishing, cards, contests, hunting, deliveries and claims | gameplay-missions | M5 | not started | | |
-| US-GPL-18 | First slice missions: P01, P02 and C1_01 | gameplay-missions | M2 | not started | | |
+| US-GPL-18 | First slice missions: P01, P02 and C1_01 | gameplay-missions | M2 | not started | us-eng-01-bootstrap | Grey-box stand-in only, 21 Dec: P01, P02 and C1_01 play from title to ending in the package with TEMP sets and simple interactions. The story itself waits on its dependencies. See the handoff, section 10 |
 | US-AUD-01 | Audio engine, voice streaming and soundscape | audio-dialogue | M1 | not started | | |
 | US-AUD-02 | Line database, screenplay import and localisation | audio-dialogue | M1 | not started | | |
 | US-AUD-03 | Conversation director: priority, interruption and resumption | audio-dialogue | M1 | not started | | |

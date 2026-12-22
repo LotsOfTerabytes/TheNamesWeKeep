@@ -150,6 +150,7 @@ void UTNWKAtmosphereDirector::Deinitialize()
 	StoryDateSource = nullptr;
 	WeatherSource = nullptr;
 	CollectionInstance = nullptr;
+	WorldCollection = nullptr;
 	Rig = nullptr;
 	bIsSoleWriter = false;
 	Super::Deinitialize();
@@ -223,6 +224,7 @@ void UTNWKAtmosphereDirector::LoadSeasonProfiles()
 void UTNWKAtmosphereDirector::BindWorldParameterCollection(UWorld& InWorld)
 {
 	CollectionInstance = nullptr;
+	WorldCollection = nullptr;
 	ParameterWriter.Reset();
 	for (bool& bHas : bCollectionHasParameter)
 	{
@@ -242,6 +244,7 @@ void UTNWKAtmosphereDirector::BindWorldParameterCollection(UWorld& InWorld)
 		UE_LOG(LogTNWKAtmosphere, Warning, TEXT("'%s' is not a material parameter collection."), *Path.ToString());
 		return;
 	}
+	WorldCollection = Collection;
 	CollectionInstance = InWorld.GetParameterCollectionInstance(Collection);
 
 	for (int32 Index = 0; Index < TNWKWorldParameterCount; ++Index)
@@ -338,15 +341,18 @@ void UTNWKAtmosphereDirector::BindRig(UWorld& InWorld)
 	{
 		FPostProcessSettings& S = Post->Settings;
 		S.bOverride_AutoExposureSpeedUp = true;
-		S.AutoExposureSpeedUp = 1.5f;
+		S.AutoExposureSpeedUp = 3.0f;
 		S.bOverride_AutoExposureSpeedDown = true;
-		S.AutoExposureSpeedDown = 1.0f;
+		S.AutoExposureSpeedDown = 3.0f; // Stepping out of a lamplit room must not leave the player blind for seconds.
 		S.bOverride_VignetteIntensity = true;
 		S.VignetteIntensity = 0.f;
 		S.bOverride_FilmGrainIntensity = true;
 		S.FilmGrainIntensity = 0.f;
 		S.bOverride_SceneFringeIntensity = true;
 		S.SceneFringeIntensity = 0.f;
+		// Opens the shadows without lifting black, so a face under a hat brim still reads.
+		S.bOverride_ColorGammaShadows = true;
+		S.ColorGammaShadows = FVector4(1.f, 1.f, 1.f, 1.18f);
 		S.bOverride_MotionBlurAmount = true;
 		S.MotionBlurAmount = 0.f;
 	}
@@ -421,6 +427,16 @@ void UTNWKAtmosphereDirector::SetSurfaceAccumulation(float Wetness, float SnowAm
 {
 	Surface.Wetness = FMath::Clamp(Wetness, 0.f, 1.f);
 	Surface.SnowAmount = FMath::Clamp(SnowAmount, 0.f, 1.f);
+}
+
+void UTNWKAtmosphereDirector::SetPlayerBrightness(float Stops)
+{
+	Stops = FMath::Clamp(Stops, -2.f, 2.f);
+	if (PlayerBrightness != Stops)
+	{
+		PlayerBrightness = Stops;
+		bPushedValid = false;
+	}
 }
 
 void UTNWKAtmosphereDirector::SetFireGlow(float InFireGlow)
@@ -816,6 +832,10 @@ void UTNWKAtmosphereDirector::PushToComponents()
 	if (USkyLightComponent* Sky = Rig->GetSkyLight())
 	{
 		if (Has(ETNWKAtmosphereField::SkyLightIntensity)) { Sky->SetIntensity(State.SkyLightIntensity); }
+		if (Has(ETNWKAtmosphereField::SunIlluminanceLux) || Has(ETNWKAtmosphereField::MoonIlluminanceLux) || Has(ETNWKAtmosphereField::GroundAlbedo))
+		{
+			Sky->SetLowerHemisphereColor(TNWKAtmosphere::ComputeGroundBounce(State));
+		}
 	}
 	if (UPostProcessComponent* Post = Rig->GetPostProcess())
 	{
@@ -827,6 +847,10 @@ void UTNWKAtmosphereDirector::PushToComponents()
 			Post->Settings.bOverride_AutoExposureMaxBrightness = true;
 			Post->Settings.AutoExposureMaxBrightness = State.ExposureMaxEV100;
 		}
+		// Evening and night are graded up: dark enough to be night, light enough to play by. The engine's own bias is 1.
+		Post->Settings.bOverride_AutoExposureBias = true;
+		Post->Settings.AutoExposureBias = 1.f + PlayerBrightness
+			+ (Location == ETNWKAtmosphereLocation::MercyInterior ? -0.3f : TNWKAtmosphere::ComputeNightLift(State.SunElevationDeg)); // A lamplit room is metered for its lamp already.
 	}
 	// Cloud cover drives the cloud material and LUT weights drive the composed LUT; both bind when
 	// US-REN-03's cloud material and US-REN-04's grade blender exist.

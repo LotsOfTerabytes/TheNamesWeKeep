@@ -25,6 +25,13 @@
 
 namespace StoryParityPrivate
 {
+	// Packaged builds don't keep an FName's capitals (WITH_CASE_PRESERVING_NAME), and IDs never differ only by them.
+#if WITH_CASE_PRESERVING_NAME
+	constexpr ESearchCase::Type IdCase = ESearchCase::CaseSensitive;
+#else
+	constexpr ESearchCase::Type IdCase = ESearchCase::IgnoreCase;
+#endif
+
 	using FJsonObjectPtr = TSharedPtr<FJsonObject>;
 	using FJsonValuePtr = TSharedPtr<FJsonValue>;
 
@@ -200,7 +207,7 @@ namespace StoryParityPrivate
 				{
 					const FString Ev = FStoryJson::Canonical(Eo->TryGetField(SubKey));
 					const FString Av = FStoryJson::Canonical(Ao->TryGetField(SubKey));
-					if (!Ev.Equals(Av, ESearchCase::CaseSensitive))
+					if (!Ev.Equals(Av, IdCase))
 					{
 						++Mismatches;
 						if (Reported++ < MaxReportedMismatches)
@@ -213,7 +220,7 @@ namespace StoryParityPrivate
 			}
 			const FString Ev = FStoryJson::Canonical(E);
 			const FString Av = FStoryJson::Canonical(A);
-			if (!Ev.Equals(Av, ESearchCase::CaseSensitive))
+			if (!Ev.Equals(Av, IdCase))
 			{
 				++Mismatches;
 				if (Reported++ < MaxReportedMismatches)
@@ -240,7 +247,7 @@ namespace StoryParityPrivate
 		{
 			const FString Ev = Expected[I].IsValid() ? Expected[I]->AsString() : FString();
 			const FString Av = FStoryJson::Canonical(FStoryJson::EventToJson(Events[I]));
-			if (!Ev.Equals(Av, ESearchCase::CaseSensitive))
+			if (!Ev.Equals(Av, IdCase))
 			{
 				if (Reported++ < MaxReportedMismatches)
 				{

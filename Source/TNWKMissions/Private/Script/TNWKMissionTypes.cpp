@@ -140,7 +140,7 @@ bool FTNWKChoiceValue::operator==(const FTNWKChoiceValue& Other) const
 		return List == Other.List;
 	case ETNWKChoiceValueType::String:
 	default:
-		return String.Equals(Other.String, ESearchCase::CaseSensitive);
+		return String.Equals(Other.String, ESearchCase::IgnoreCase);
 	}
 }
 

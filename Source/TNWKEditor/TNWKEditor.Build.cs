@@ -8,6 +8,7 @@ public class TNWKEditor : ModuleRules
         PrivateDependencyModuleNames.AddRange(new[]
         {
             "AssetRegistry",
+            "AudioEditor",
             "BlueprintGraph",
             "Core",
             "CoreUObject",

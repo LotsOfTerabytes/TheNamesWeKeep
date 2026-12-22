@@ -40,6 +40,7 @@ public:
     void EndConversation(int64 ConversationKey);
 
     /** A story-critical sound (DLG-14): voices behind the door, the bar dropping, the press roller, the spoon on the cup. */
+    bool ClearCaptions();
     bool ShowCaption(FName CaptionId, const FText& Text, double Now, float DurationSeconds = 0.0f);
 
     /** Removes cards whose time is up and advances pages. Returns true if what is shown changed. */

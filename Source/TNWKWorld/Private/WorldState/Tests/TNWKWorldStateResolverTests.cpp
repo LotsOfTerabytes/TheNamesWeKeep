@@ -563,7 +563,11 @@ bool FTNWKWorldResolverBeatPositionTest::RunTest(const FString& Parameters)
         TestEqual(FString::Printf(TEXT("'%s' is position %d"), Case.Text, Case.Ordinal), Position.Ordinal, Case.Ordinal);
     }
 
-    const TCHAR* Invalid[] = { TEXT(""), TEXT("+"), TEXT("c1_04"), TEXT("C1_04++"), TEXT("C9_99"), TEXT("end"), TEXT("END+") };
+    const TCHAR* Invalid[] = { TEXT(""), TEXT("+"), TEXT("C1_04++"), TEXT("C9_99"), TEXT("END+"),
+#if WITH_CASE_PRESERVING_NAME // Packaged builds can't tell capitals apart in names.
+        TEXT("c1_04"), TEXT("end"),
+#endif
+    };
     for (const TCHAR* Text : Invalid)
     {
         FTNWKBeatPosition Position(5);

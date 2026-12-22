@@ -126,6 +126,44 @@ How to read this draft:
 
 **AMOS:** Write it down.
 
+*Later that night, the yard. A campfire in a ring of stones. ROSA and TOM sit by it. One chair by the fire is empty. AMOS comes out of the reading room.*
+
+**ROSA:** Sit. It won't bite you.
+
+**AMOS:** There's a door to hang back.
+
+**ROSA:** It'll still be off in the morning.
+
+**AMOS:** *(sitting, upwind)* I'll hang it in the morning.
+
+**ROSA:** Six years, and you always take the seat upwind.
+
+**AMOS:** Smoke gets in the coat.
+
+**ROSA:** You've patched that coat until there's no coat left to get into.
+
+**TOM:** Bea counted the plates twice tonight. She does that when she's happy. Don't say I told you.
+
+**AMOS:** She show you the deed?
+
+**TOM:** She showed me a receipt. I've fenced enough in my life to be fond of a receipt.
+
+**ROSA:** You're a comfort, Tom.
+
+**TOM:** I'm a cook.
+
+**ROSA:** I'm driving in for the mail tomorrow. Ride along.
+
+**AMOS:** Take the south road.
+
+**ROSA:** The south road's longer.
+
+**AMOS:** It's drier.
+
+**ROSA:** That isn't what it means when you say it. I'll have the team ready.
+
+> **Note:** New scene, for the writers to approve. It uses what the bible already states: six years with Rosa, the patched coat, "Take the south road", Tom's years as a fence, and Bea's purchase from a man who had no right to sell. Amos keeping his distance from the fire is the player's first hint of 1891.
+
 ### P02 Return Address
 
 *The road to Riggs Station. ROSA drives the wagon; AMOS rides beside it.*
@@ -202,6 +240,40 @@ How to read this draft:
 **AMOS:** Ink on these company letters. Gets in your eyes.
 
 > **Note:** The memory has no player choices and no dialogue options. Nell does not see it; the player does. Content and photosensitivity notice before it.
+
+*Late. The fire in the yard has burned low. BEA and NATHAN sit by it. AMOS comes out.*
+
+**BEA:** You're up late for a man with ink in his eyes.
+
+**AMOS:** Couldn't sleep.
+
+**BEA:** You haven't tried. Sit down.
+
+**NATHAN:** I've drawn the house. Two floors, and a porch on three sides.
+
+**AMOS:** You've got a plot for one side.
+
+**NATHAN:** That's what June said. She said it shorter.
+
+**BEA:** When I ran the river, you learned which lights were a town and which were somebody waiting for you.
+
+**AMOS:** Which is this?
+
+**BEA:** A town. I paid for it.
+
+**AMOS:** That letter says different.
+
+**BEA:** That letter says vacate. It doesn't say who's hungry. We're short of flour, and nails, and there's a company coach that isn't short of anything.
+
+**AMOS:** I thought we were buying our way out of that.
+
+**BEA:** We are. I'm telling you the price. Go to bed, Amos.
+
+**AMOS:** I'll see the fire out first.
+
+**BEA:** You always do.
+
+> **Note:** New scene, for the writers to approve. It sets up C1_01 and uses what the bible already states: Bea's years on the river, Nathan's plans for a house too large for his plot, and the supplies the coach is meant to pay for.
 
 ## Chapter One: Buying a Tomorrow
 

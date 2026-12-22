@@ -52,6 +52,7 @@ public:
 
     /** A story-critical sound (DLG-14). Text comes from the line database by caption ID; brackets are added here. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Subtitles")
+    void ClearCaptions();
     void ShowCaption(FName CaptionId, const FText& Text, float DurationSeconds);
 
     /**

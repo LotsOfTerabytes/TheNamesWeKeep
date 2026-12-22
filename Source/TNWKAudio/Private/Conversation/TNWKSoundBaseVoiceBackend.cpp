@@ -1,6 +1,8 @@
 // The Names We Keep: unofficial fan concept.
 #include "Conversation/TNWKSoundBaseVoiceBackend.h"
 
+#include "HAL/IConsoleManager.h"
+
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
 #include "Conversation/TNWKDialogueLog.h"
@@ -14,6 +16,8 @@ namespace TNWKSoundBaseBackend
     /** Prefetch handles kept alive; beyond this the oldest set is released (prototype bound). */
     constexpr int32 MaxPrefetchHandles = 256;
 }
+
+static TAutoConsoleVariable<float> CVarVoiceVolume(TEXT("tnwk.Dialogue.VoiceVolume"), 1.0f, TEXT("Loudness of spoken lines, 0 to 1. Lines keep their length when silent."));
 
 FTNWKSoundBaseVoiceBackend::FTNWKSoundBaseVoiceBackend(UWorld* InWorld)
     : World(InWorld)
@@ -34,16 +38,17 @@ FTNWKVoiceId FTNWKSoundBaseVoiceBackend::Play(const FTNWKVoicePlayRequest& Reque
 
     UAudioComponent* Component = nullptr;
     UWorld* PlayWorld = World.Get();
-    if (Sound != nullptr && PlayWorld != nullptr)
+    const float Loudness = CVarVoiceVolume.GetValueOnGameThread();
+    if (Sound != nullptr && PlayWorld != nullptr && Loudness > 0.0f)
     {
         AActor* Emitter = Request.Emitter.Get();
         if (Emitter != nullptr && Emitter->GetRootComponent() != nullptr)
         {
-            Component = UGameplayStatics::SpawnSoundAttached(Sound, Emitter->GetRootComponent());
+            Component = UGameplayStatics::SpawnSoundAttached(Sound, Emitter->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, Loudness);
         }
         else
         {
-            Component = UGameplayStatics::SpawnSound2D(PlayWorld, Sound);
+            Component = UGameplayStatics::SpawnSound2D(PlayWorld, Sound, Loudness);
         }
     }
 

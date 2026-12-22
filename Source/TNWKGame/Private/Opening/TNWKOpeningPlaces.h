@@ -1,0 +1,37 @@
+// The Names We Keep: unofficial fan concept. Where the early playable's grey-box sets stand, in centimetres.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** Mercy is the proof map's yard at the origin. The other sets stand 600 m apart, so none shows from another. */
+struct FTNWKOpeningPlaces
+{
+    // Mercy (TNWKProofMapLayout): the reading room is 8 m x 6 m at (0, 1200), its 86 cm doorway at (0, 900).
+    static inline const FVector Doorway = FVector(0, 900, 0);
+    static inline const FVector TableStart = FVector(-300, -500, 0);
+    static inline const FVector TableAtDoor = FVector(0, 690, 0);
+    static inline const FVector TableHome = FVector(-210, 1190, 0);
+    static inline const FVector Calendar = FVector(180, 1480, 150);
+    static inline const FVector MercyWagon = FVector(-1250, -700, 0);
+    static inline const FVector Bedroll = FVector(290, 1330, 0);
+    static inline const FVector AmosSeat = FVector(-125, 1190, 0);
+    static inline const FVector Fire = FVector(380, 250, 0);
+    static inline const FVector FireSeat = FVector(310, 85, 0);
+    static inline const FVector StoveAt = FVector(300, 1010, 0);
+
+    // The road to Riggs Station runs along +Y from here.
+    static inline const FVector Road = FVector(60000, 0, 0);
+    static constexpr double LogY = 17000.0;
+    static constexpr double StationY = 31000.0;
+
+    // Black Creek, 1891: a bunkhouse end wall and its east door.
+    static inline const FVector Bunkhouse = FVector(-60000, 0, 0);
+
+    // The dry pass: camp at the near end, the coach comes down from the far end.
+    static inline const FVector Pass = FVector(60000, 60000, 0);
+    static constexpr double AmbushY = 15000.0;
+    static constexpr double TreeY = 15600.0;
+    static constexpr double CoachStartY = 27000.0;
+    static constexpr double CoachGoneY = 11800.0;
+};

@@ -1,0 +1,316 @@
+// TEMP grey-box sets for the early playable: Mercy's dressing, the Riggs road, Black Creek 1891 and the dry pass.
+
+#include "Opening/TNWKOpeningDirector.h"
+
+#include "Atmosphere/TNWKLocationVolume.h"
+#include "Components/BrushComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Horse/TNWKHorse.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Math/RandomStream.h"
+#include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKOpeningPlaces.h"
+#include "PhysicsEngine/BodySetup.h"
+
+using FPlaces = FTNWKOpeningPlaces;
+using TNWKGreybox::EShape;
+
+namespace
+{
+    /** Scrub and stones either side of a road that runs along +Y for Length cm. */
+    void DressRoadside(ATNWKGreyboxSet& Set, double Length, int32 Seed)
+    {
+        FRandomStream Random(Seed);
+        TArray<FTransform> Bushes;
+        TArray<FTransform> Stones;
+        TArray<FTransform> Posts;
+        for (double Y = -4000.0; Y < Length + 5000.0; Y += 210.0)
+        {
+            for (const double Side : { -1.0, 1.0 })
+            {
+                const double Off = Random.FRandRange(750.0f, 5200.0f);
+                const float Scale = Random.FRandRange(0.5f, 1.6f);
+                Bushes.Add(FTransform(FRotator(0, Random.FRandRange(0.0f, 360.0f), 0), FVector(Side * Off, Y, 22 * Scale), FVector(1.1, 0.9, 0.6) * Scale));
+                if (Random.FRand() < 0.4f)
+                {
+                    Stones.Add(FTransform(FRotator(Random.FRandRange(-20.0f, 20.0f), Random.FRandRange(0.0f, 360.0f), 0), FVector(Side * (Off + 170), Y + 90, 14), FVector(0.8, 0.6, 0.45) * Scale));
+                }
+            }
+        }
+        for (double Y = -1000.0; Y < Length; Y += 420.0)
+        {
+            Posts.Add(FTransform(FRotator::ZeroRotator, FVector(-620, Y, 55), FVector(0.1, 0.1, 1.1)));
+        }
+        Set.Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes);
+        Set.Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones);
+        Set.Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Posts);
+    }
+
+    void AddHills(ATNWKGreyboxSet& Set, const FVector2D& Centre, double Radius, int32 Seed)
+    {
+        FRandomStream Random(Seed);
+        TArray<FTransform> Hills;
+        for (int32 Index = 0; Index < 26; ++Index)
+        {
+            const double Angle = 2.0 * PI * (Index + Random.FRandRange(-0.3f, 0.3f)) / 26.0;
+            const double Wide = Random.FRandRange(90.0f, 190.0f);
+            Hills.Add(FTransform(FRotator(0, Random.FRandRange(0.0f, 360.0f), 0),
+                FVector(Centre.X + FMath::Cos(Angle) * Radius, Centre.Y + FMath::Sin(Angle) * Radius, -200.0),
+                FVector(Wide, Wide * 0.7, Random.FRandRange(22.0f, 62.0f))));
+        }
+        Set.Scatter(EShape::Sphere, TNWKGreybox::Rock * 0.8f, Hills);
+    }
+}
+
+void ATNWKOpeningDirector::BuildSets()
+{
+    using namespace TNWKGreybox;
+    UWorld* World = GetWorld();
+
+    // The horizon: one wide plane just below every set, and hills around each place.
+    ATNWKGreyboxSet* Land = NewSet(FVector::ZeroVector);
+    Land->SetFixed();
+    Land->Add(EShape::Cube, FVector(0, 30000, -62), FVector(400000, 400000, 100), Earth);
+    AddHills(*Land, FVector2D(0, 0), 24000.0, 11);
+    AddHills(*Land, FVector2D(FPlaces::Bunkhouse), 20000.0, 14);
+
+    // ---- Mercy ----
+    ATNWKGreyboxSet* Mercy = NewSet(FVector::ZeroVector);
+    Mercy->SetFixed();
+    // Stove, coffee shelf, bedroll, Archie's crate and the calendar page.
+    Mercy->Add(EShape::Cube, FPlaces::StoveAt + FVector(0, 0, 45), FVector(70, 60, 90), Iron, FRotator::ZeroRotator, true);
+    Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(15, 0, 190), FVector(14, 14, 220), Iron);
+    Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(-10, 8, 101), FVector(18, 18, 22), Cloth * 0.6f);
+    Mercy->Add(EShape::Cube, FPlaces::Bedroll + FVector(0, 0, 8), FVector(80, 190, 14), Cloth);
+    Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(0, 7, 0), FVector(46, 2, 62), Paper);
+    for (int32 Row = 0; Row < 4; ++Row)
+    {
+        Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(0, 5.4, 12 - 12 * Row), FVector(40, 1, 1), DarkWood);
+        Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(-18 + 12 * Row, 5.4, -8), FVector(1, 1, 44), DarkWood);
+    }
+    CalendarMark = NewSet(FPlaces::Calendar + FVector(12, 4.6, -4));
+    CalendarMark->Add(EShape::Cylinder, FVector::ZeroVector, FVector(9, 9, 1), Iron, FRotator(0, 0, 90));
+    CalendarMark->SetActorHiddenInGame(true);
+
+    Door = NewSet(FPlaces::Doorway);
+    Door->Add(EShape::Cube, FVector(42, 0, 104), FVector(84, 5, 206), DarkWood);
+    Door->Add(EShape::Cube, FVector(42, -3, 50), FVector(78, 3, 12), Wood);
+    Door->Add(EShape::Cube, FVector(42, -3, 160), FVector(78, 3, 12), Wood);
+    Door->Add(EShape::Sphere, FVector(76, -6, 100), FVector(7, 7, 7), Iron);
+
+    // The table: 180 x 80, two dollars and forty cents, one short leg.
+    Table = NewSet(FPlaces::TableStart, 90.0f);
+    Table->Add(EShape::Cube, FVector(0, 0, 73), FVector(180, 80, 5), PaleWood);
+    Table->Add(EShape::Cube, FVector(0, 0, 66), FVector(160, 62, 9), Wood);
+    for (const double X : { -80.0, 80.0 })
+    {
+        for (const double Y : { -31.0, 31.0 })
+        {
+            Table->Add(EShape::Cube, FVector(X, Y, 35), FVector(8, 8, 70), Wood);
+        }
+    }
+    SupperThings = NewSet(FPlaces::TableHome, 90.0f);
+    SupperThings->Add(EShape::Cylinder, FVector(0, 0, 86), FVector(32, 32, 20), Iron);
+    for (int32 Place = 0; Place < 8; ++Place)
+    {
+        const double Along = Place < 6 ? -62.0 + 62.0 * (Place % 3) : (Place == 6 ? -80.0 : 80.0);
+        const double Across = Place < 6 ? (Place < 3 ? -28.0 : 28.0) : 0.0;
+        SupperThings->Add(EShape::Cylinder, FVector(Along, Across, 78), FVector(18, 18, 5), Cloth);
+        SupperThings->Add(EShape::Cylinder, FVector(Along + 14, Across * 0.75, 80), FVector(7, 7, 9), Iron);
+    }
+    // Stools travel with supper.
+    for (int32 Seat = 0; Seat < 6; ++Seat)
+    {
+        SupperThings->Add(EShape::Cylinder, FVector(-65.0 + 65.0 * (Seat % 3), Seat < 3 ? -85.0 : 85.0, 21), FVector(34, 34, 42), DarkWood);
+    }
+    SupperThings->Add(EShape::Cylinder, FVector(-125, 0, 21), FVector(34, 34, 42), DarkWood);
+    SupperThings->Add(EShape::Cylinder, FVector(125, 0, 21), FVector(34, 34, 42), DarkWood);
+    SupperThings->SetActorHiddenInGame(true);
+
+    // A shaded lantern. Paler than the campfire on purpose: fire has its own colour.
+    Lamp = NewSet(FVector(-210, 1190, 0));
+    Lamp->Add(EShape::Cylinder, FVector(0, 0, 232), FVector(16, 16, 22), Paper);
+    Lamp->Add(EShape::Cylinder, FVector(0, 0, 280), FVector(2, 2, 76), Iron);
+    UPointLightComponent* Glow = NewObject<UPointLightComponent>(Lamp);
+    Glow->SetMobility(EComponentMobility::Movable);
+    Glow->SetupAttachment(Lamp->GetRootComponent());
+    Glow->SetRelativeLocation(FVector(0, 0, 212));
+    Glow->SetIntensityUnits(ELightUnits::Lumens);
+    Glow->SetIntensity(150.0f);
+    LampGlow = Glow;
+    Glow->SetLightColor(FLinearColor(1.0f, 0.93f, 0.82f));
+    Glow->SetAttenuationRadius(1400.0f);
+    Glow->SetSourceRadius(12.0f);
+    Glow->SetCastShadows(false);
+    Glow->RegisterComponent();
+    Lamp->SetActorHiddenInGame(true);
+
+    // The yard's fire, with places to sit, and lamps where people live.
+    Fire = GetWorld()->SpawnActor<ATNWKGreyboxFire>(FPlaces::Fire, FRotator::ZeroRotator);
+    Fire->Build();
+    Mercy->Add(EShape::Cylinder, FPlaces::FireSeat + FVector(0, 0, 20), FVector(36, 36, 40), DarkWood);
+    Mercy->Add(EShape::Cylinder, FPlaces::Fire + FVector(-150, 85, 20), FVector(36, 36, 40), DarkWood);
+    Mercy->Add(EShape::Cylinder, FPlaces::Fire + FVector(120, 125, 20), FVector(36, 36, 40), DarkWood);
+    NightLamps = NewSet(FVector::ZeroVector);
+    const auto Lantern = [this](const FVector& At, float Lumens, float Radius)
+    {
+        UStaticMeshComponent* Glass = NightLamps->Add(EShape::Cylinder, At, FVector(13, 13, 19), Paper);
+        Glass->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.86f, 0.62f), 1.0f));
+        Glass->SetCastShadow(false);
+        NightLamps->Add(EShape::Cone, At + FVector(0, 0, 14), FVector(22, 22, 10), Iron);
+        NightLamps->Add(EShape::Cube, At + FVector(0, 0, 22), FVector(6, 6, 8), Iron);
+        UPointLightComponent* Shine = NewObject<UPointLightComponent>(NightLamps);
+        Shine->SetMobility(EComponentMobility::Movable);
+        Shine->SetupAttachment(NightLamps->GetRootComponent());
+        Shine->SetRelativeLocation(At + FVector(0, 0, -16));
+        Shine->SetIntensityUnits(ELightUnits::Lumens);
+        Shine->SetIntensity(Lumens);
+        Shine->SetLightColor(FLinearColor(1.0f, 0.88f, 0.70f));
+        Shine->SetAttenuationRadius(Radius);
+        Shine->SetSourceRadius(10.0f);
+        Shine->SetCastShadows(false);
+        Shine->RegisterComponent();
+    };
+    Lantern(FVector(110, 835, 236), 9.0f, 1300.0f); // By the reading-room door.
+    Lantern(FPlaces::MercyWagon + FVector(-60, 95, 205), 22.0f, 1400.0f); // On Rosa's wagon.
+    for (const FVector& Post : { FVector(-470, -130, 0), FVector(-960, -390, 0) }) // Along the way to the wagon.
+    {
+        NightLamps->Add(EShape::Cylinder, Post + FVector(0, 0, 118), FVector(11, 11, 236), DarkWood);
+        NightLamps->Add(EShape::Cube, Post + FVector(16, 0, 232), FVector(44, 7, 7), DarkWood);
+        Lantern(Post + FVector(32, 0, 204), 13.0f, 1300.0f);
+    }
+    for (const double HouseY : { 0.0, 800.0, 1600.0 })
+    {
+        Lantern(FVector(1095, HouseY - 40, 228), 10.0f, 1400.0f);
+        for (const double Side : { -140.0, 90.0 })
+        {
+            UStaticMeshComponent* Pane = NightLamps->Add(EShape::Cube, FVector(1148, HouseY + Side, 155), FVector(3, 74, 84), Paper);
+            Pane->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.80f, 0.50f), Side < 0.0 ? 0.32f : 0.22f));
+            Pane->SetCastShadow(false);
+            NightLamps->Add(EShape::Cube, FVector(1146, HouseY + Side, 155), FVector(4, 4, 84), DarkWood);
+            NightLamps->Add(EShape::Cube, FVector(1146, HouseY + Side, 155), FVector(4, 74, 4), DarkWood);
+        }
+    }
+    NightLamps->SetActorHiddenInGame(true);
+
+    // Tells the Atmosphere Director when the camera is indoors by lamplight, so its interior exposure applies.
+    // Built in code, so it has no brush: its shape is a plain box.
+    LampRoom = GetWorld()->SpawnActor<ATNWKLocationVolume>(FVector(0, 1200, 0), FRotator::ZeroRotator);
+    if (UBrushComponent* Shape = LampRoom ? LampRoom->GetBrushComponent() : nullptr)
+    {
+        FKBoxElem Box(840.0f, 620.0f, 700.0f);
+        Shape->BrushBodySetup = NewObject<UBodySetup>(Shape);
+        Shape->BrushBodySetup->CollisionTraceFlag = CTF_UseSimpleAsComplex;
+        Shape->BrushBodySetup->AggGeom.BoxElems.Add(Box);
+        Shape->BrushBodySetup->CreatePhysicsMeshes();
+        Shape->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Shape->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Shape->RecreatePhysicsState();
+        LampRoom->LocationType = ETNWKAtmosphereLocation::Valley;
+    }
+
+    // ---- The road to Riggs Station ----
+    ATNWKGreyboxSet* RoadSet = NewSet(FPlaces::Road);
+    RoadSet->SetFixed();
+    RoadSet->Add(EShape::Cube, FVector(0, 16000, -50), FVector(16000, 48000, 100), Earth, FRotator::ZeroRotator, true);
+    RoadSet->Add(EShape::Cube, FVector(0, 15000, 0.5), FVector(640, 37000, 2), Road);
+    DressRoadside(*RoadSet, FPlaces::StationY, 21);
+    AddHills(*RoadSet, FVector2D(0, 15000), 33000.0, 12);
+    // Riggs: a platform along the rails, the depot and its post counter.
+    const double Y = FPlaces::StationY;
+    RoadSet->Add(EShape::Cube, FVector(0, Y + 1500, 6), FVector(12000, 14, 14), Iron);
+    RoadSet->Add(EShape::Cube, FVector(0, Y + 1650, 6), FVector(12000, 14, 14), Iron);
+    RoadSet->Add(EShape::Cube, FVector(900, Y + 900, 10), FVector(1500, 800, 20), PaleWood, FRotator::ZeroRotator, true);
+    RoadSet->Add(EShape::Cube, FVector(1100, Y + 1050, 180), FVector(700, 260, 320), Wood, FRotator::ZeroRotator, true);
+    RoadSet->Add(EShape::Cube, FVector(1100, Y + 1000, 350), FVector(820, 520, 12), DarkWood);
+    RoadSet->Add(EShape::Cube, FVector(950, Y + 830, 70), FVector(260, 46, 100), PaleWood, FRotator::ZeroRotator, true); // The post counter.
+    RoadSet->Add(EShape::Cube, FVector(950, Y + 830, 124), FVector(20, 14, 6), Paper);
+    RoadSet->Add(EShape::Cylinder, FVector(-500, Y + 1100, 400), FVector(340, 340, 260), DarkWood); // Water tank.
+    RoadSet->Add(EShape::Cylinder, FVector(-500, Y + 1100, 135), FVector(220, 220, 270), Wood, FRotator::ZeroRotator, true);
+
+    Log = NewSet(FPlaces::Road + FVector(0, FPlaces::LogY, 0));
+    Log->Add(EShape::Cylinder, FVector(0, 0, 27), FVector(54, 54, 640), DarkWood, FRotator(90, 0, 0), true);
+    Sack = NewSet(FPlaces::Road + FVector(650, Y + 720, 20));
+    Sack->Add(EShape::Sphere, FVector(0, 0, 22), FVector(48, 70, 46), Cloth);
+
+    // ---- Black Creek, 1891 ----
+    ATNWKGreyboxSet* Creek = NewSet(FPlaces::Bunkhouse);
+    Creek->SetFixed();
+    const FLinearColor Frost(0.16f, 0.18f, 0.21f);
+    Creek->Add(EShape::Cube, FVector(0, 0, -50), FVector(9000, 9000, 100), Frost, FRotator::ZeroRotator, true);
+    Creek->Add(EShape::Cube, FVector(-330, 900, 150), FVector(500, 1400, 300), DarkWood, FRotator::ZeroRotator, true);
+    Creek->Add(EShape::Cube, FVector(330, 900, 150), FVector(500, 1400, 300), DarkWood, FRotator::ZeroRotator, true);
+    Creek->Add(EShape::Cube, FVector(0, 915, 255), FVector(170, 1400, 90), DarkWood);
+    Creek->Add(EShape::Cube, FVector(0, 230, 105), FVector(160, 10, 210), Wood, FRotator::ZeroRotator, true); // The east door.
+    Creek->Add(EShape::Cube, FVector(0, 900, 330), FVector(1260, 1500, 30), Frost * 0.7f);
+    for (const double X : { -98.0, 98.0 })
+    {
+        Creek->Add(EShape::Cube, FVector(X, 190, 112), FVector(12, 22, 8), Iron); // Stirrups for the bar.
+        Creek->Add(EShape::Cube, FVector(X, 180, 124), FVector(12, 4, 22), Iron);
+    }
+    Bar = NewSet(FPlaces::Bunkhouse + FVector(-190, 170, 0));
+    Bar->Add(EShape::Cube, FVector::ZeroVector, FVector(236, 12, 14), PaleWood);
+    // Moonlight on frost: a high, cold, unshadowed fill so the memory reads without any fire on screen.
+    UPointLightComponent* Moon = NewObject<UPointLightComponent>(Creek);
+    Moon->SetMobility(EComponentMobility::Movable);
+    Moon->SetupAttachment(Creek->GetRootComponent());
+    Moon->SetRelativeLocation(FVector(-300, -700, 700));
+    Moon->SetIntensityUnits(ELightUnits::Lumens);
+    Moon->SetIntensity(260.0f);
+    Moon->SetLightColor(FLinearColor(0.62f, 0.75f, 1.0f));
+    Moon->SetAttenuationRadius(3500.0f);
+    Moon->SetCastShadows(false);
+    Moon->RegisterComponent();
+
+    // ---- The dry pass ----
+    ATNWKGreyboxSet* PassSet = NewSet(FPlaces::Pass);
+    PassSet->SetFixed();
+    PassSet->Add(EShape::Cube, FVector(0, 13000, -50), FVector(16000, 42000, 100), Road * 0.9f, FRotator::ZeroRotator, true);
+    PassSet->Add(EShape::Cube, FVector(0, 13500, 0.5), FVector(560, 34000, 2), Road);
+    DressRoadside(*PassSet, 26000.0, 31);
+    AddHills(*PassSet, FVector2D(0, 13000), 32000.0, 13);
+    FRandomStream Random(32);
+    for (double Along = 6000.0; Along < 25000.0; Along += 900.0) // The walls of the pass.
+    {
+        for (const double Side : { -1.0, 1.0 })
+        {
+            const double High = Random.FRandRange(500.0f, 1300.0f);
+            PassSet->Add(EShape::Cube, FVector(Side * Random.FRandRange(1700.0f, 2300.0f), Along, High * 0.4), FVector(1000, 1100, High), Rock * Random.FRandRange(0.8f, 1.15f), FRotator(Random.FRandRange(-6.0f, 6.0f), Random.FRandRange(-25.0f, 25.0f), 0), true);
+        }
+    }
+    PassSet->Add(EShape::Cube, FVector(0, 300, 30), FVector(170, 130, 60), Rock, FRotator(0, 12, 0), true); // The flat rock.
+    for (int32 Pebble = 0; Pebble < 6; ++Pebble)
+    {
+        PassSet->Add(EShape::Sphere, FVector(-45 + 18 * Pebble, 290 + (Pebble % 2) * 24, 63), FVector(8, 8, 6), Pebble == 5 ? Iron : Paper);
+    }
+    Tree = NewSet(FPlaces::Pass + FVector(-520, FPlaces::TreeY, 0));
+    Tree->Add(EShape::Cylinder, FVector(0, 0, 420), FVector(46, 46, 840), DarkWood);
+    for (int32 Branch = 0; Branch < 7; ++Branch)
+    {
+        Tree->Add(EShape::Cylinder, FVector(FMath::Cos(Branch * 2.1) * 55, FMath::Sin(Branch * 2.1) * 55, 480 + 52 * Branch), FVector(12, 12, 190), DarkWood, FRotator(48, Branch * 120.0f, 0));
+    }
+
+    Strongbox = NewSet(FPlaces::Pass);
+    Strongbox->Add(EShape::Cube, FVector(0, 0, 18), FVector(62, 40, 36), Iron);
+    Strongbox->Add(EShape::Cube, FVector(0, 0, 38), FVector(40, 24, 5), Paper);
+    Strongbox->SetActorHiddenInGame(true);
+
+    // ---- Horses, wagon, coach ----
+    FActorSpawnParameters Always;
+    Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    Horse = World->SpawnActor<ATNWKHorse>(FPlaces::MercyWagon + FVector(400, -300, 99), FRotator(0, 90, 0), Always);
+    UTNWKGreyboxFigure* Body = NewObject<UTNWKGreyboxFigure>(Horse);
+    Body->SetupAttachment(Horse->GetRootComponent());
+    Body->SetRelativeLocation(FVector(0, 0, -95));
+    Body->RegisterComponent();
+    Body->BuildHorse(FLinearColor(0.26f, 0.13f, 0.07f));
+    // Riders attach to the horse's (empty) mesh; lift it so they sit on this back.
+    Horse->GetMesh()->SetRelativeLocation(FVector(-8, 0, 62));
+
+    Wagon = World->SpawnActor<ATNWKGreyboxWagon>(FPlaces::MercyWagon, FRotator(0, 90, 0));
+    Wagon->Build(false);
+    Coach = World->SpawnActor<ATNWKGreyboxWagon>(FPlaces::Pass + FVector(0, FPlaces::CoachStartY, 0), FRotator(0, -90, 0));
+    Coach->Build(true);
+}

@@ -234,6 +234,12 @@ void UTNWKGameplayCameraComponent::EndCloseView(float BlendTime)
     CloseFraming = FTNWKCameraCloseFraming();
 }
 
+void UTNWKGameplayCameraComponent::SetRiddenActor(AActor* Ridden)
+{
+    RiddenActor = Ridden;
+    RebuildQueryParams();
+}
+
 void UTNWKGameplayCameraComponent::SetCarryPartner(AActor* Partner)
 {
     CarryPartner = Partner;
@@ -362,6 +368,10 @@ void UTNWKGameplayCameraComponent::RebuildQueryParams()
     if (AActor* Target = CameraTarget.Get())
     {
         QueryParams.AddIgnoredActor(Target);
+    }
+    if (AActor* Ridden = RiddenActor.Get())
+    {
+        QueryParams.AddIgnoredActor(Ridden);
     }
     if (AActor* Partner = CarryPartner.Get())
     {

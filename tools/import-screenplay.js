@@ -48,7 +48,8 @@ const variantConditions = new Map(Object.entries(
 const usedPhrases = new Set();
 
 const SUBTITLE_MAX = 84;          // two lines of 42 characters (US-AUD-02)
-const SPEECH = /\*\*([A-Z][A-Z .'-]*?):\*\*\s*/g;
+// A year in brackets marks the same person in the 1891 memory: HARKER (1891).
+const SPEECH = /\*\*([A-Z][A-Z .'-]*?(?: \(\d{4}\))?):\*\*\s*/g;
 const speakerId = name => {
   const words = name.trim().toLowerCase().split(/\s+/);
   const hit = words.find(w => known.has(w));
@@ -90,13 +91,15 @@ const emitSegments = (text, base, lineNo) => {
   // parts: [before, SPEAKER, text, SPEAKER, text, ...]
   for (let i = 1; i < parts.length; i += 2) {
     const raw = parts[i + 1].trim();
-    const speaker = speakerId(parts[i]);
+    const year = (parts[i].match(/\((\d{4})\)/) || [])[1];
+    const speaker = speakerId(parts[i].replace(/\s*\(\d{4}\)/, ''));
     const sub = subtitleOf(raw);
     if (!sub) { problems.push(`line ${lineNo}: ${parts[i]} has no words`); continue; }
     const pm = phraseMarks(raw);
     if (pm.text !== sub) problems.push(`line ${lineNo}: phrase-mark text does not match the subtitle`);
     const rec = {
-      id: nextId(scene.id, speaker), scene: scene.id, mission: scene.mission, speaker, speakerName: parts[i].trim(),
+      // The year goes into the ID, so the memory's lines never renumber the same speaker's present-day ones.
+      id: nextId(scene.id, year ? `${year}_${speaker}` : speaker), scene: scene.id, mission: scene.mission, speaker, speakerName: parts[i].trim(),
       subtitle: sub, directions: directions(raw), fixed: /\*\(fixed line\)\*/.test(raw), phraseMarks: pm.marks,
       source: lineNo, ...base
     };
@@ -133,7 +136,7 @@ draft.split('\n').forEach((l, i) => {
     choice = null; return;
   }
   if (/^> /.test(l)) return; // notes
-  if (/^\*\*[A-Z][A-Z .'-]*?:\*\*/.test(l)) { choice = null; emitSegments(l, { kind: 'line' }, lineNo); }
+  if (/^\*\*[A-Z][A-Z .'-]*?(?: \(\d{4}\))?:\*\*/.test(l)) { choice = null; emitSegments(l, { kind: 'line' }, lineNo); }
 });
 
 for (const c of choices) if (c.options.length < 2 || c.options.length > 3) problems.push(`${c.scene}: choice "${c.prompt}" has ${c.options.length} options (2 or 3 allowed)`);

@@ -36,7 +36,7 @@ public:
     float GamepadPitchRate = 120.0f;
 
     /** Mouse degrees per count. Raw: no acceleration. */
-    float MouseDegreesPerCount = 0.07f;
+    float MouseDegreesPerCount = 0.16f;
 
     /** Hold-or-toggle stand-ins for ENG-05's trigger (D-CH-08: never more than one press). */
     bool bAimToggle = false;

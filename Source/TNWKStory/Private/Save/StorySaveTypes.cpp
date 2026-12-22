@@ -78,7 +78,7 @@ bool FStorySaveEntities::IsValidKey(const FString& EntityId)
 	// Derived state is recomputed from the journal on load and never trusted from a file (D-WS-02, D-WS-06).
 	for (const TCHAR* Derived : { TEXT("layer."), TEXT("variant."), TEXT("fact."), TEXT("band.") })
 	{
-		if (EntityId.StartsWith(Derived, ESearchCase::CaseSensitive))
+		if (EntityId.StartsWith(Derived, ESearchCase::IgnoreCase))
 		{
 			return false;
 		}

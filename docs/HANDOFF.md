@@ -2,7 +2,7 @@
 
 **Project:** *The Names We Keep* (working title; an unofficial fan concept, not affiliated with or endorsed by Rockstar Games)
 **Date:** 10 December 2026
-**Latest implementation checkpoint:** 13 December 2026
+**Latest implementation checkpoint:** 21 December 2026 (section 10)
 **From:** the design and planning sessions that produced every document in this folder
 **To:** the team, human or AI, that builds the game's core code, starting at milestone M0
 **Read this first, then:** `AGENTS.md`, `CLAUDE.md`, `docs/backlog/README.md`
@@ -194,7 +194,7 @@ The catalogue indexes each authored row in one scan and preserves both LF and CR
 - Backlog: 76 stories in milestones M0 to M5 (`docs/backlog/`), validated by `node tools/render-backlog.js` (about 476 engineer-weeks likely). M5 covers every remaining mission and a release build. US-GPL-18 builds the M2 slice (P01, P02, C1_01), US-GPL-17 free-roam activities and US-AI-04 wildlife. Contracts now cover the free-roam reads, `abandonMission`, `Value`, `PendingAcks` and `Knows`, the player pawn and camera, and the AI behaviour API. The audio frame budget is rebalanced to 1.0 ms.
 - Architecture: span bounds use beat positions `M` (running) and `M+` (complete), and the catalogue matches `objects.json` (`docs/WORLD_STREAMING_ARCHITECTURE.md` §2).
 - World-state content 0.1.2: companion missions can be abandoned; the C4_05 and C5_04 freezes; the rationing slate, the track plan and the left-behind piles; and the table and cup at Lark Siding when Mercy is lost. 63 tests pass. C5_03 moved to the Riggs Station freight shed.
-- Reference tools: `tools/layer-golden.js` (golden layer table; exclusivity and parity pass), `world-state/tools/make-synthetic.js` (10x content, validated), `tools/import-screenplay.js` (433 lines, 36 scenes, 11 choices, 22 variants), `tools/build-mission-sheets.js` (`docs/MISSION_BUILD_SHEETS.md`, no gaps).
+- Reference tools: `tools/layer-golden.js` (golden layer table; exclusivity and parity pass), `world-state/tools/make-synthetic.js` (10x content, validated), `tools/import-screenplay.js` (469 lines, 11 choices, 22 variants), `tools/build-mission-sheets.js` (`docs/MISSION_BUILD_SHEETS.md`, no gaps).
 - Reviews and procedures: `docs/backlog/REVIEW_READY_M1_M2.md` (9 ready, 35 ready with fixes, 4 not ready, 15 proposed decisions; its fixes were mostly applied before a usage limit stopped the agent) and `docs/qa/P01_TEST_PROCEDURES.md` (capture protocol, T1 to T10, M1 sign-off).
 - Toolchain pinned (section 6 item 3). GitHub remote: https://github.com/LotsOfTerabytes/TheNamesWeKeep, with one snapshot commit (`1cbfc26`) on `main`.
 
@@ -212,7 +212,7 @@ The catalogue indexes each authored row in one scan and preserves both LF and CR
 | US-GPL-07 player character and camera | `TNWKGame/*/Player/` | 43 files, about 5,600 lines | Code-complete (11 Dec, afternoon). `ATNWKPlayerGameMode` spawns a stand-in Amos (capsule and cylinder) with walk, jog and run, and a follow camera with collision; 7 tests. Temporary code-built input until US-ENG-05; Character Movement until US-ANI-03; `ATNWKMountStub` for the horse. `InputCore` and `EnhancedInput` added to `TNWKGame.Build.cs` |
 | Proof-of-concept wiring | `TNWKGame/*/Wiring/` | 18 files, about 1,400 lines | Written 11 Dec, afternoon. Story date to the Atmosphere Director, story position to the World State Director, layer changes behind the Cover API (fade, pending work, apply on the first covered frame), camera's cover check, and `ATNWKProofGameMode` to set it all up. `Source/TNWKGame/PROOF_OF_CONCEPT.md` lists what the grey-box map needs. `TNWKGame.Build.cs` gains TNWKRender, TNWKStory, TNWKUI and TNWKWorld. Choices to confirm: before P01 the world resolves as P01 running; at map start the layers apply without a load screen held. Completing cover work inside the cover's own event callback is safe (events are moved out before broadcast) Second pass (11 Dec, evening): the player character implements `ITNWKInteractor` (focus, `GetAvailableVerbs`, `PressVerb`/`ReleaseVerb`, fixed close view from `GetCloseView`; camera struct renamed `FTNWKCameraCloseFraming` to avoid a clash with ANI-02); a read-only story view for the conversation director and the line database attached; scene conversations (`NotifyLine*`) and scene camera take-over and hand-back; `tnwk.Proof.PlayScene` and `tnwk.Proof.ReleaseScene`. `TNWKGame.Build.cs` also gains TNWKAnimation, TNWKAudio and TNWKCinematics. Needs a mission-status query on `IStoryState`, a conversation seek for skipped scenes, and agreement that cast roles double as conversation participant IDs Third pass (11 Dec, evening): line-condition adapter, `SeekToLine` on skip, cast members and the `Player` alias from `Protagonist()`, and riding: the player implements `ITNWKHorseRider`, mounts the nearest horse within 3 m (0.6 s timeout in place of a mount animation), mounted camera from the rider; the mount stub is the fallback. TNWKHorses added to `TNWKGame.Build.cs`. Rider posture is stored but not applied. |
 | US-HOR-01 horse identity and gaits | `TNWKHorses/*/Horse/` | 26 files, about 3,400 lines | Code-complete (11 Dec, evening). Persistent identity with a record codec and entity store, gait state machine, rider component (`BeginMount`/`CompleteMount`, pace, steer, back, dismount); six `TNWK.Horses.*` tests including no condition meter. Motion matching and hoof IK are hooks only; no identity assets. Needs save hooks on `physical.entities` (narrative-systems), skeleton, `SaddleSocket` and Pose Search database (character-animation), riding input (US-ENG-05) |
-| US-AUD-02 line database | `TNWKAudio/*/Lines/` | 16 files, about 2,400 lines | Code-complete (11 Dec, afternoon). Loads `Saved/Dialogue/lines.json` one chunk per mission off the game thread; five tests (433 lines, 36 scenes). Database record is `FTNWKLineDbRecord`. Not built: the condition compiler (needs an outcome read on the story view). Three long subtitles have no split point: `p02_bea_0010`, `c1_02_june_0020`, `c3_01_rosa_0030`. `tools/import-screenplay.js` now keeps forced `{pm}` marks (it dropped them before) Evening: conditions compile once at load through `ITNWKLineConditionSource` (implemented by the wiring over `IStoryState`). All 40 variant lines carry a `conditionJson` from `tools/dialogue-conditions.json`; the readiness and Nell trust thresholds there are for the writers to confirm. |
+| US-AUD-02 line database | `TNWKAudio/*/Lines/` | 16 files, about 2,400 lines | Code-complete (11 Dec, afternoon). Loads `Saved/Dialogue/lines.json` one chunk per mission off the game thread; five tests (469 lines). Database record is `FTNWKLineDbRecord`. Not built: the condition compiler (needs an outcome read on the story view). Three long subtitles have no split point: `p02_bea_0010`, `c1_02_june_0020`, `c3_01_rosa_0030`. `tools/import-screenplay.js` now keeps forced `{pm}` marks (it dropped them before) Evening: conditions compile once at load through `ITNWKLineConditionSource` (implemented by the wiring over `IStoryState`). All 40 variant lines carry a `conditionJson` from `tools/dialogue-conditions.json`; the readiness and Nell trust thresholds there are for the writers to confirm. |
 | US-CIN-01 scene runtime | `TNWKCinematics/*/Scene/` | 23 files, about 3,700 lines | Code-complete (11 Dec, afternoon). Scenes arm and prestream, play on live characters bound by role, read story state once at start through `IStoryState`, pick variants, start behind a Cover API token, hold at line gates, pause, skip and release; tests for cast binding, variants, skip and pause. Stubbed: seen-scenes record lasts the session only, variant takes not applied inside the sequence, no camera blend. Needs a camera streaming-source adapter and a change deferral during scenes (world-streaming), a conversations adapter calling `NotifyLine*` (audio-dialogue), a profile-level seen record (ui-ux). Does not depend on TNWKGame, to avoid a cycle |
 | US-AI-01 Mercy daily life | `TNWKAI/*/DailyLife/` | 24 files, about 4,100 lines | Code-complete (11 Dec, evening). Resident schedules by hour, season and story gate, resolver, reaction table, director and components; story changes show only out of view or under cover; clock from the Atmosphere Director, date from `IStoryState`; 10 tests. Not used: StateTree, SmartObjects, MassEntity (not enabled in the .uproject). Stubbed: acknowledgement reactions, the real interactable adapter, meals, meetings, wardrobe. Needs a played-acknowledgements record and a beat-ordinal lookup (narrative-systems), resident slots by interactable ID (character-animation) |
 | US-UI-02 subtitles, captions and choices | `TNWKUI/*/Subtitles/` | 10 files, about 2,400 lines | Code-complete (17 Dec). Binds itself to each world's conversation director (no wiring needed); speaker names, pages split at phrase marks to two lines of 42 characters, timing from text length when there is no audio, up to three choices with no timer ever, Z-order 1000 above the cover screens; 4 tests. `TNWKAudio` added to `TNWKUI.Build.cs`. Stubbed: phrase marks from punctuation until the subtitle event carries them, engine default font, read-aloud |
@@ -309,7 +309,42 @@ At the end of each working session, the team reports in `docs/backlog/STATUS.md`
 
 ## 10. Current implementation checkpoint — 21 December 2026
 
-The seven M0 swarm branches are merged into `us-eng-01-bootstrap`, and the whole game compiles, packages and runs. What runs is a grey-box proof map: no finished art, sound or mission. No acceptance criterion has QA sign-off, and M0 is not closed.
+The seven M0 swarm branches are merged into `us-eng-01-bootstrap`, and the whole game compiles, packages and runs. Double-clicking the packaged game now plays the opening from a title screen to an ending: P01, P02 and C1_01, in grey-box. There is no finished art; the sound and voices are temporary. No acceptance criterion has QA sign-off, and M0 is not closed.
+
+### The early playable
+
+Run `Saved\Packaged\Windows\TheNamesWeKeep.exe`. The title screen lists the controls. The three missions take about 11 minutes of game time for the automated player, before the two fireside talks were added (about two minutes more). No person has timed a full playthrough yet.
+
+What it does:
+
+- Every stage of the three mission records, in order, through the real mission runtime: saves after each mission, Continue, pause, a content notice before P02, two ways past the road men, two ways to stop the coach (with a restart if it gets away), and the wage packets returned or kept, which changes the supper and the ending.
+- People, horses and places are shapes built in code (`Source/TNWKGame/Private/Opening/`). They are `TEMP` and must not ship. All lines are subtitled from the draft.
+- **Two fireside talks in Mercy**, after P01 (Rosa and Tom) and after P02 (Bea and Nathan). The next mission waits until the player has sat down for each. The campfire is `ATNWKGreyboxFire`, a stand-in for the Fire System (US-GPL), which alone may make ember-range light in the finished game. Lanterns hang at the reading room, the houses and Rosa's wagon.
+- **Sound made in code** (`TNWKOpeningSynth`, `TNWKOpeningSound`): wind, wheels, hooves, harness bells, fire, crickets, steps and doors. No recordings and no Wwise.
+- **Temporary voices** for the three missions and the firesides: `Content/Audio/Voice/TEMP_<line id>`, made on this computer by open voice models. A line without one keeps its silent timing. See "Temporary voices" below.
+- Settings: mouse speed, brightness, sound and voices.
+
+What it is not:
+
+- **Not US-GPL-18.** Its dependencies (paired carry, wagons, combat, the allocation close camera, the press) aren't built, so the opening uses simple stand-ins for them.
+- **Not played by a person yet**, with a controller or without. Menus, pause, Continue and the notice are tested with real key events; the choice panel only by the automated player.
+
+**For the writers to approve** (text the bible or draft doesn't state): the caption "[Harness bells, a long way up the pass]", the wording of the content notice, the menus, objectives and end screen, and the two fireside scenes (32 lines, marked in the draft). The draft gives three ways past the road men and the record two; the build follows the record.
+
+How it is tested: `TNWK.Game.Opening.WagesReturned` and `.WagesKeptAfterRestart` play it from title to ending and check stages, story flags and saves. Add `-OpeningSpeed=5` to hurry, or `-OpeningFrom=P01` to start after a mission. `TNWK.Game.OpeningKeys` and `TNWK.Game.OpeningContinue` drive the keyboard and need a window. Automated runs use save slots `auto_2` and `auto_3`, never the player's `auto_1`. `TNWK.Game.OpeningNight` measures how bright Mercy is at night (needs a window or `-RenderOffscreen`), and `TNWK.Game.OpeningSound` records the game's own mix and checks that voices stand clear of the background (needs an audio device; don't pass `-nosound`).
+
+Last run, on the evening of 21 December, in the final package: `WagesReturned`, `OpeningNight` and `OpeningSound` passed. `WagesKeptAfterRestart`, `OpeningKeys` and `OpeningContinue` passed in the package before it, which differs only in the voices. At the campfire, 1080p, on the reference laptop: frame time 33.4 ms median and 35.6 ms p95, GPU 29.7 ms median. That holds 30 fps but is over the 85% headroom rule. It is a short run, not the 15-minute measurement.
+
+**Temporary voices.** `tools/voice-direction.json` describes each character's voice; no real person's voice is copied. The steps, all on this computer: `tools/perform-voices.py voices`, then `lines`, then `node tools/finish-voices.js`, then `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKImportVoices`. A person's recording saved as `Saved/Voices/recorded/<line id>.wav` (16-bit mono) replaces the made one. `tools/generate-voices.js` is the first, plainer version (Kokoro). None of these voices may ship.
+
+### Found while building it
+
+- **A packaged build doesn't keep the capitals of an `FName`.** "player" can read back as "Player" and `END` as `End`. Exact-case comparisons of story IDs failed only in the package. They now ignore case there. Compare IDs as `FName`, or as text without case, and run story tests in the package too. Packaged saves are valid, but their text and checksum can differ from Node's by capitals, so `TNWK.Save.Codec` fails in the package on Node's four checksums.
+- Every session longer than about a minute crashed at garbage collection: the Atmosphere Director didn't hold its parameter collection. Fixed.
+- Horses never moved for any rider, because a horse has no controller. Fixed in `TNWKHorse.cpp`.
+- After a cover, exposure and sky light still belonged to the last place. The opening director now marks the first hidden frames as a camera cut and captures the sky at once. This belongs in the Atmosphere Director (US-REN-01).
+- The screenplay importer dropped P02's four 1891 lines. Fixed; there are 469 lines now, with the two fireside scenes.
+- Night outside was almost black: exposure stopped opening before dusk ended, and the eye took too long to adjust. Fixed in the Atmosphere Director's layers, and now measured by a test.
 
 ### The merge
 
@@ -323,10 +358,10 @@ US-ENG-02, US-ENG-03, US-REN-03, US-WLD-01, US-NAR-01, US-TLS-02 and US-QA-01 ar
 | Check | Result |
 |---|---|
 | Editor build, UE 5.8.4 | Succeeds; 18 game modules and the M0 harness module |
-| Unreal automation in the editor | 104 of 104 pass |
+| Unreal automation in the editor | 104 of 104 pass, plus the four opening tests |
 | Node tests (`world-state/test`, `tools/test`) | 138 of 138 pass; content 0.1.2 validates |
-| Win64 Development package | Builds in about 4 minutes, 950 MB in `Saved/Packaged/Windows` |
-| Automation in the package | 14 of 14 pass, including the proof map, Mercy preview and snapshot parity |
+| Win64 Development package | Builds in about 4 minutes, 1.1 GB in `Saved/Packaged/Windows` |
+| Automation in the package | All four opening tests pass. Story, save, world, mission, dialogue, platform and proof-map tests: 44 of 45 pass with the test fixtures copied in; the exception is `TNWK.Save.Codec`, explained above |
 | Shipping build and its story audit on the merged code | **Not run** |
 
 `TNWK.Game.ProofMap` opens `/Game/Maps/Proof/L_ProofMercy`, walks the player, and checks that Mercy's layers change behind a cover at P01, C1_04 complete and C5_04, then return to P01.
@@ -338,6 +373,7 @@ Three 1,100-frame runs of the packaged Development build on mains power with the
 - **Upscaling with TSR is far over budget.** It took 16.8 ms of GPU time, and 10.8 ms at its lowest quality, against 4.0 ms for all of post-processing. TAA upsampling took 2.3 ms in one short run. XeSS is not installed, so it has not been measured. The choice of fallback upscaler is the owner's (decision 3).
 - **Local lights read 1.63 ms against 1.5 ms** in a map with no lamps. The stat may include the sun; check what it covers before acting on it.
 - **An unexplained stall of about one second** hit two of the three runs around 25 seconds in, with the render thread blocked and the game thread idle.
+- **The opening at 1080p, real speed, on mains power:** 29 to 30 fps while riding and walking in one run. In an earlier run, two stretches of about 20 seconds dropped to 7 to 9 fps with the render thread waiting. The same stretch of road was clean the second time and other programs were busy, so the cause is not known. Re-measure on a quiet machine.
 - p99 frame time was 35.5 ms against 33.3 ms. Process memory peaked at 1.3 GB.
 
 ### What M0 still needs
@@ -358,6 +394,7 @@ Three 1,100-frame runs of the packaged Development build on mains power with the
 Close the editor first. `UnrealEditor-Cmd` is in `UE_5.8\Engine\Binaries\Win64`.
 
 - Regenerate the proof map: `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKProofMap`
-- Play the package: `Saved\Packaged\Windows\TheNamesWeKeep.exe /Game/Maps/Proof/L_ProofMercy`. Controls are in `Source/TNWKGame/PROOF_OF_CONCEPT.md`. In the console, `tnwk.Story.Beat C5_04 Running` moves the story and `tnwk.Story.Picker` opens the beat picker.
+- Play the opening: `Saved\Packaged\Windows\TheNamesWeKeep.exe`
+- Explore the bare proof map instead: add `/Game/Maps/Proof/L_ProofMercy` to that. Controls are in `Source/TNWKGame/PROOF_OF_CONCEPT.md`. In the console, `tnwk.Story.Beat C5_04 Running` moves the story and `tnwk.Story.Picker` opens the beat picker.
 - Gate report: put each configuration's CSVs in its own folder under `Saved/Gate`, then run `-run=TNWKGateReport -SkipFrames=60`. Capture with `-dpcvars=r.GPUCsvStatsEnabled=1 -csvCaptureFrames=1100 -ExitAfterCsvProfiling`. That last flag makes the game exit with code 43 even when the run is clean.
 - In Git Bash, set `MSYS_NO_PATHCONV=1`, or `/Game/...` arguments are rewritten into Windows paths.

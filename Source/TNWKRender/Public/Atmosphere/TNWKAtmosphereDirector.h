@@ -67,6 +67,9 @@ public:
 
 	/** The Fire System's glow (US-GPL-04), 0 and up. */
 	UFUNCTION(BlueprintCallable, Category = "TNWK|Atmosphere")
+	/** The player's own brightness, in stops around the graded look. A display setting: it is not part of the state. */
+	void SetPlayerBrightness(float Stops);
+
 	void SetFireGlow(float FireGlow);
 
 	/** Called by gameplay at mission start behind the start fade. Replaces any active lock. */
@@ -172,6 +175,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ATNWKAtmosphereRig> Rig;
 
+	/** Held here because the instance refers to it weakly: without this the first garbage collection takes it and the next write crashes. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollection> WorldCollection;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialParameterCollectionInstance> CollectionInstance;
 
@@ -195,6 +202,7 @@ private:
 	FTNWKAtmosphereClock Clock;
 	FTNWKAtmosphereState State;
 	FTNWKAtmosphereState Pushed;
+	float PlayerBrightness = 0.f;
 	FTNWKAtmosphereProvenance Provenance;
 	bool bPushedValid = false;
 

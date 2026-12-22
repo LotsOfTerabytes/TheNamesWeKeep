@@ -111,10 +111,27 @@ void TNWKAtmosphere::ApplySeason(const FTNWKSeasonValues& Values, ETNWKSeasonPro
 	Out.AspenGold = Clamp01(Values.AspenGold);
 }
 
+FLinearColor TNWKAtmosphere::ComputeGroundBounce(const FTNWKAtmosphereState& State)
+{
+	// Lambert: radiance = albedo * irradiance / pi. The sky's own share is about a seventh of a clear sun's.
+	const float SunUp = FMath::Max(0.f, FMath::Sin(FMath::DegreesToRadians(State.SunElevationDeg)));
+	const float MoonUp = FMath::Max(0.f, FMath::Sin(FMath::DegreesToRadians(State.MoonElevationDeg)));
+	const float Lux = State.SunIlluminanceLux * (SunUp + 0.14f) + State.MoonIlluminanceLux * (MoonUp + 0.14f);
+	FLinearColor Bounce = State.GroundAlbedo * State.SunColor * (Lux / UE_PI);
+	Bounce.A = 1.f;
+	return Bounce;
+}
+
+float TNWKAtmosphere::ComputeNightLift(float SunElevationDeg)
+{
+	return FMath::Lerp(0.9f, 0.f, Clamp01((SunElevationDeg + 4.f) / 24.f));
+}
+
 void TNWKAtmosphere::ComputeExteriorExposure(float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100)
 {
-	const float Day = Clamp01((SunElevationDeg + 6.f) / 12.f);
-	OutMinEV100 = FMath::Lerp(-3.f, 9.f, Day);
+	// The eye may open fully once the sun is under the horizon: twilight fades far faster than the old, wider ramp allowed.
+	const float Day = Clamp01((SunElevationDeg + 1.f) / 7.f);
+	OutMinEV100 = FMath::Lerp(-2.f, 9.f, Day);
 	OutMaxEV100 = FMath::Lerp(5.f, 15.f, Day);
 }
 

@@ -94,6 +94,19 @@ int32 STNWKInputGlyph::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
             Effects, Tint, true, Stroke);
         break;
     }
+    case ETNWKGlyph::Square:
+    case ETNWKGlyph::Triangle:
+    {
+        const float Half = SymbolBoxPx * 0.5f - Stroke * 0.5f;
+        TArray<FVector2f> Outline = Glyph.Get() == ETNWKGlyph::Square
+            ? TArray<FVector2f>{ Centre + FVector2f(-Half, -Half), Centre + FVector2f(Half, -Half), Centre + FVector2f(Half, Half), Centre + FVector2f(-Half, Half) }
+            : TArray<FVector2f>{ Centre + FVector2f(0.0f, -Half), Centre + FVector2f(Half, Half), Centre + FVector2f(-Half, Half) };
+        const FVector2f First = Outline[0];
+        Outline.Add(First);
+        FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), MoveTemp(Outline),
+            Effects, Tint, true, Stroke);
+        break;
+    }
     case ETNWKGlyph::KeyCap:
     default:
     {
@@ -106,7 +119,7 @@ int32 STNWKInputGlyph::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
         TNWKPaperButtonPrivate::AddArc(Outline, FVector2f(Max.X - Radius, Min.Y + Radius), Radius, 270.0f, 360.0f, 6);
         TNWKPaperButtonPrivate::AddArc(Outline, FVector2f(Max.X - Radius, Max.Y - Radius), Radius, 0.0f, 90.0f, 6);
         TNWKPaperButtonPrivate::AddArc(Outline, FVector2f(Min.X + Radius, Max.Y - Radius), Radius, 90.0f, 180.0f, 6);
-        Outline.Add(Outline[0]);
+        Outline.Add(FVector2f(Outline[0]));
         FSlateDrawElement::MakeLines(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), MoveTemp(Outline),
             Effects, Tint, true, Stroke);
         break;
@@ -146,6 +159,7 @@ void STNWKPaperButton::Construct(const FArguments& InArgs)
                 .KeyLabel(InArgs._KeyLabel)
                 .InkColour(Ink950())
                 .Visuals(Visuals)
+                .Visibility_Lambda([Show = InArgs._ShowGlyph]() { return Show.Get(true) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
             ]
             + SHorizontalBox::Slot()
             .AutoWidth()
