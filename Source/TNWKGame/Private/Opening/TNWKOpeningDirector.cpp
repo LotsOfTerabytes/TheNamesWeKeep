@@ -1634,8 +1634,8 @@ void ATNWKOpeningDirector::DressForHour(int32 Hour)
     const bool bNight = Hour >= 18 || Hour < 5;
     if (Fire && Fire->IsLit() != bNight) { Fire->SetLit(bNight); }
     if (NightLamps) { NightLamps->SetActorHiddenInGame(!bNight); }
-    // By day the slatted room is lit from outside, so the valley's exposure is right there too.
-    if (LampRoom) { LampRoom->LocationType = Hour >= 18 || Hour < 5 ? ETNWKAtmosphereLocation::MercyInterior : ETNWKAtmosphereLocation::Valley; }
+    // Until the sky is dark the slatted room is lit from outside, so the valley's exposure is right there too.
+    if (LampRoom) { LampRoom->LocationType = Hour >= 19 || Hour < 5 ? ETNWKAtmosphereLocation::MercyInterior : ETNWKAtmosphereLocation::Valley; }
 }
 
 void ATNWKOpeningDirector::ShowMarker(int32 Index, const FVector& Location)

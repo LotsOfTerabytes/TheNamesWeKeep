@@ -468,7 +468,7 @@ void ATNWKOpeningDirector::BuildP01(FName Stage)
         Add(Cover(Card, [this]()
         {
             StageMercy(true, true);
-            SetTime(18, 30);
+            SetTime(19, 45); // Under lamps, with the sky gone dark over the slatted roof.
             SeatSupper(false);
             PlacePlayer(FPlaces::StoveAt + FVector(-190, 40, 0), -10.0f);
         }));
