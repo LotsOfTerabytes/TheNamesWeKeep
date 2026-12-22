@@ -1312,6 +1312,166 @@ bool FTNWKOpeningScreensTest::RunTest(const FString& Parameters)
     return true;
 }
 
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningMemoryTest, "TNWK.Game.OpeningMemory",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** The 1891 memory by itself, from the card to the girl's name, with a picture every two and a half seconds when there is a renderer. */
+bool FTNWKOpeningMemoryTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    struct FRun { double StartedAt = 0.0; double NextShotAt = 0.0; int32 Shot = 0; };
+    const TSharedRef<FRun> Run = MakeShared<FRun>();
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Run]()
+    {
+        ATNWKOpeningDirector* Director = FindDirector();
+        if (!TestNotNull(TEXT("The opening director"), Director)) { return; }
+        ATNWKPlayerController* Controller = Cast<ATNWKPlayerController>(UGameplayStatics::GetPlayerController(Director, 0));
+        Director->SetAutoPlay(0, false);
+        UTNWKOpeningAutoInput* Input = NewObject<UTNWKOpeningAutoInput>(Controller);
+        Input->Setup(Director, Controller);
+        Controller->SetInputSource(Input);
+        Director->DebugMemory();
+        Run->StartedAt = FPlatformTime::Seconds();
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Run]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        const double Now = FPlatformTime::Seconds();
+        if (!Director || Director->IsMemoryOver()) { return true; }
+        if (FApp::CanEverRender() && Now >= Run->NextShotAt)
+        {
+            Run->NextShotAt = Now + 2.5;
+            FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/m_%02d.png"), ++Run->Shot), true, false);
+        }
+        if (Now - Run->StartedAt > 110.0)
+        {
+            AddError(FString::Printf(TEXT("Stuck: %s"), *Director->Describe()));
+            return true;
+        }
+        return false;
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Run]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        if (!Director) { return; }
+        TestTrue(TEXT("The memory came to its end"), Director->IsMemoryOver());
+        for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
+        AddInfo(FString::Printf(TEXT("The memory took %.0f s"), FPlatformTime::Seconds() - Run->StartedAt));
+    }));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningTalkTest, "TNWK.Game.OpeningTalk",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** A free day with everything open: walk up to each person in Mercy, press the key, and they have something to say. By the real key. */
+bool FTNWKOpeningTalkTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]()
+    {
+        if (ATNWKOpeningDirector* Director = FindDirector()) { Director->DebugFreeDay(TEXT("C1_01")); }
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    for (const TCHAR* Who : { TEXT("rosa"), TEXT("tom"), TEXT("nell"), TEXT("bea"), TEXT("silas"), TEXT("june"), TEXT("nathan"), TEXT("archie") })
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Who]()
+        {
+            ATNWKOpeningDirector* Director = FindDirector();
+            const ATNWKGreyboxPerson* Someone = Director ? Director->DebugPerson(Who) : nullptr;
+            if (!TestNotNull(Who, Someone)) { return; }
+            // In front of them, on whichever side there is room, facing them.
+            const FVector At = Someone->GetActorLocation();
+            FVector Spot = At + FVector(130, 0, 0);
+            for (int32 Turn = 0; Turn < 12; ++Turn)
+            {
+                const FVector Try = At + FRotator(0, Someone->GetActorRotation().Yaw + (Turn % 2 ? 30.0 : -30.0) * ((Turn + 1) / 2), 0).RotateVector(FVector(130, 0, 0));
+                if (TNWKSolid::IsClear(*Director->GetWorld(), Try, 36.0)) { Spot = Try; break; }
+            }
+            Director->DebugPlace(FVector2D(Spot), static_cast<float>((At - Spot).Rotation().Yaw));
+        }));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Who]()
+        {
+            const ATNWKOpeningDirector* Director = FindDirector();
+            const TOptional<FTNWKPlayPrompt>& Up = Director->GetGameInstance()->GetSubsystem<UTNWKPlayHudSubsystem>()->GetPrompt();
+            TestTrue(FString::Printf(TEXT("%s: the prompt offers a talk (%s)"), Who, Up.IsSet() ? *Up->Verb.ToString() : TEXT("none")), Up.IsSet() && Up->Verb.ToString().StartsWith(TEXT("Talk to")));
+            Key(EKeys::E, true);
+            Key(EKeys::E, false);
+        }, 0.9f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Who]()
+        {
+            ATNWKOpeningDirector* Director = FindDirector();
+            TestEqual(FString::Printf(TEXT("%s is talking to Amos"), Who), Director->GetChatWith(), FName(Who));
+            FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/t_%s.png"), Who), true, false);
+        }, 1.6f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { FindDirector()->DebugPlace(FVector2D(0, -3600), 0.0f); }, 0.4f)); // Walking off ends it.
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Who]() { TestEqual(FString::Printf(TEXT("%s is left to it"), Who), FindDirector()->GetChatWith(), FName()); }, 1.0f));
+    }
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        TestEqual(TEXT("One conversation heard with each"), Director->GetTalksHeard(), 8);
+        for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
+    }));
+    return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningTalkBeaTest, "TNWK.Game.OpeningTalkBea",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** The morning Bea waits for an answer: talking to her offers the ride or a chat, and a chat leaves the day as it was. */
+bool FTNWKOpeningTalkBeaTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    const auto GoToBea = []()
+    {
+        ATNWKOpeningDirector* Director = FindDirector();
+        const ATNWKGreyboxPerson* Bea = Director->DebugPerson(TEXT("bea"));
+        const FVector At = Bea->GetActorLocation();
+        const FVector Spot = At + Bea->GetActorRotation().Vector().GetSafeNormal2D() * 130.0;
+        Director->DebugPlace(FVector2D(Spot), static_cast<float>((At - Spot).Rotation().Yaw));
+    };
+    const auto Choices = []() { return FindDirector()->GetGameInstance()->GetSubsystem<UTNWKSubtitleSubsystem>(); };
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { if (ATNWKOpeningDirector* Director = FindDirector()) { Director->DebugFreeDay(TEXT("P02")); } }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    for (int32 Pass = 0; Pass < 2; ++Pass)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand(GoToBea));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { Key(EKeys::E, true); Key(EKeys::E, false); }, 0.9f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Choices, Pass]()
+        {
+            TestTrue(TEXT("She is asked the one thing or the other"), Choices()->IsChoiceOpen());
+            if (Pass == 0) { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("Opening/t2_bea_choice.png"), true, false); }
+        }, 0.6f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Choices, Pass]() { Choices()->ConfirmChoiceRow(Pass == 0 ? 1 : 0); }, 0.5f));
+        if (Pass == 0)
+        {
+            ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("A chat, then"), FindDirector()->GetChatWith(), FName(TEXT("bea"))); }, 0.6f));
+            ADD_LATENT_AUTOMATION_COMMAND(FUntilCommand([]() { return FindDirector()->GetChatWith().IsNone(); }, [this]() { AddError(TEXT("The chat never ended.")); return true; }, 40.0f));
+            ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestTrue(TEXT("The day goes on"), FindDirector()->IsRoaming()); }, 0.6f));
+        }
+        else
+        {
+            ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+            {
+                TestFalse(TEXT("And the ride begins"), FindDirector()->IsRoaming());
+                for (const FString& Problem : FindDirector()->GetProblems()) { AddError(Problem); }
+            }, 4.0f));
+        }
+    }
+    return true;
+}
+
 #endif
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningValleyTest, "TNWK.Game.OpeningValley",

@@ -15,6 +15,7 @@
 
 class ATNWKGreyboxPerson;
 class ATNWKGreyboxFire;
+class ATNWKOpeningBlaze;
 class ATNWKGreyboxSet;
 class ATNWKGreyboxWagon;
 class ATNWKHorse;
@@ -116,6 +117,13 @@ public:
     /** Tests: into the saddle at once. */
     void DebugMount() { SitInSaddle(); }
     void DebugTalk(const TArray<FName>& Lines) { Talk(Lines); }
+    /** Tests: the 1891 memory by itself. It ends where it would hand back to Mercy. */
+    void DebugMemory();
+    bool IsMemoryOver() const { return bMemoryOver; }
+    /** Tests: who Amos is passing the time with, and how many conversations he has had. */
+    FName GetChatWith() const { return ChatWith; }
+    int32 GetTalksHeard() const { return TalksHeard.Num(); }
+    const ATNWKGreyboxPerson* DebugPerson(FName Id) const { return Person(Id); }
 #endif
 
     /** Automated playthrough: Option picks the first or second answer to every choice; bFailCoach lets the first coach go. */
@@ -221,6 +229,34 @@ private:
     void TickRoam(float DeltaSeconds);
     void OpenNotebook();
 
+    // ---- small talk (TNWKOpeningTalk.cpp) ----
+    struct FSmallTalk
+    {
+        FName With;
+        /** The mission it opens after; none for what they say when nothing is new. */
+        FName After;
+        TArray<FName> Lines;
+    };
+    void SetupSmallTalk();
+    const FSmallTalk* NextTalk(FName With) const;
+    bool StartChat(FName With);
+    void EndChat();
+    /** True while a talk prompt is up. */
+    bool TickChat(float DeltaSeconds);
+    FText ChatVerb(FName With) const;
+    void ClearChatPrompt();
+    TArray<FSmallTalk> SmallTalks;
+    /** By their first line. Saved. */
+    TSet<FName> TalksHeard;
+    UPROPERTY(Transient)
+    TMap<FName, TObjectPtr<UTNWKFocusTargetComponent>> Ears;
+    FTNWKConversationHandle ChatHandle;
+    FName ChatWith;
+    /** Someone the day's own step is about: that step does the talking. */
+    FName ChatHeldBy;
+    float ChatRest = 0.0f;
+    float ChatFor = 0.0f;
+
     // ---- what lives and sounds in the valley (TNWKOpeningWorld.cpp) ----
     void SetupLiving();
     void EndLiving();
@@ -244,6 +280,8 @@ private:
     /** The same, on a thing that can move: Where is a place on it. */
     FTNWKOpeningStep UseOn(const FText& Objective, const AActor* On, const FVector& Where, const FText& Verb, float Range, double ArrowAbove);
     FTNWKOpeningStep UseOneOf(const FText& Objective, TArray<FTNWKOpeningTarget> Targets, TFunction<void(int32)> OnUsed);
+    /** Amos and the camera turn to face a place, once, at a person's pace. */
+    FTNWKOpeningStep TurnTo(const FVector& Where);
     FTNWKOpeningStep Slide(AActor* What, const FTransform& To, float Seconds);
     FTNWKOpeningStep Cover(const FTNWKCoverCard& Card, TFunction<void()> Work);
     FTNWKOpeningStep MountUp(const FText& Objective);
@@ -262,6 +300,8 @@ private:
     FTNWKOpeningStep StopCoachOnTheBend();
     void StageMercy(bool bDoorOff, bool bTableInside);
     void SeatSupper(bool bPlayerToo);
+    /** Black Creek with nothing burning and nobody carried, however it was left. */
+    void QuietBlackCreek();
     void UpdateWagonEscort(double StopY);
 
     // ---- helpers ----
@@ -340,6 +380,11 @@ private:
     TObjectPtr<ATNWKGreyboxFire> Fire;
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxSet> NightLamps;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKOpeningBlaze> Blaze;
+    /** The girl of ten, in Amos's arms at the end of the memory. Never seen otherwise. */
+    UPROPERTY(Transient)
+    TObjectPtr<UTNWKGreyboxFigure> Girl;
     /** The evenings whose talk by the fire has been heard: staying in Mercy does not repeat it. Saved. */
     TSet<FName> FiresidesHeard;
     /** Missions whose content notice this player has answered. Saved. */
@@ -366,6 +411,7 @@ private:
     bool bHorseHeld = false;
     bool bWasRiding = false;
     float LivingIn = 0.0f;
+    bool bMemoryOver = false;
     int32 DressedHour = -1;
     TArray<int32> DayStops;
     TArray<float> DayWaits;

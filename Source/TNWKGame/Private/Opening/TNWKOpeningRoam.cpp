@@ -17,6 +17,7 @@
 #include "Opening/TNWKOpeningSound.h"
 #include "Opening/TNWKOpeningValley.h"
 #include "Play/TNWKPlayHudSubsystem.h"
+#include "Player/TNWKFocusTargetComponent.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
 #include "Weather/TNWKWeatherController.h"
@@ -184,6 +185,9 @@ void ATNWKOpeningDirector::StopRoaming()
 {
     if (!bRoaming) { return; }
     bRoaming = false;
+    ClearChatPrompt();
+    EndChat();
+    for (const TPair<FName, TObjectPtr<UTNWKFocusTargetComponent>>& Ear : Ears) { if (Ear.Value) { Ear.Value->SetFocusEnabled(false); } }
     if (Roam.IsValid()) { Roam->StopActivity(); }
     if (ATNWKPlayerCharacter* Amos = Player()) { Amos->MountSearchRadius = 0.0f; }
 }
@@ -197,7 +201,9 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
     // The mount prompt is the quietest of all: anything else that can be done here is shown instead.
     const FText MountVerb = LOCTEXT("MountUp", "Mount up");
     if (const TOptional<FTNWKPlayPrompt>& Up = Hud->GetPrompt(); Up.IsSet() && Up->Verb.EqualTo(MountVerb)) { Hud->ClearPrompt(); }
-    Roam->TickForPlayer(*PC, DeltaSeconds, !RunningMission.IsNone());
+    ClearChatPrompt();
+    TickChat(DeltaSeconds); // Before the things to do: with somebody in front of you, the button is for them.
+    if (ChatWith.IsNone()) { Roam->TickForPlayer(*PC, DeltaSeconds, !RunningMission.IsNone()); } // One thing at a time: nothing else is offered while they talk.
     if (!bRoaming) { return; } // Taking up an offer ends the day.
 
     const bool bBusy = !Roam->GetActiveActivity().IsNone();
@@ -213,8 +219,9 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
     // People go about their day: only along clear ground, and never while someone is speaking to them.
     for (int32 Index = 0; Index < Rounds().Num() && DayWaits.IsValidIndex(Index); ++Index)
     {
-        if ((DayWaits[Index] -= DeltaSeconds) > 0.0f) { continue; }
         const FRound& Round = Rounds()[Index];
+        if (ChatWith == Round.Who) { DayWaits[Index] = FMath::Max(DayWaits[Index], 3.0f); }
+        if ((DayWaits[Index] -= DeltaSeconds) > 0.0f) { continue; }
         DayWaits[Index] = Round.Stay * FMath::FRandRange(0.8f, 1.35f);
         DayStops[Index] = (DayStops[Index] + 1) % Round.Stops.Num();
         if (ATNWKGreyboxPerson* Someone = Person(Round.Who)) { Someone->WalkTo(Round.Stops[DayStops[Index]], Round.Speed); }
@@ -256,14 +263,37 @@ void ATNWKOpeningDirector::AddFreeDay(FName Completed)
 
 void ATNWKOpeningDirector::AddAfterMorning(FName Completed)
 {
+    ChatHeldBy = Completed == FName(TEXT("P02")) ? FName(TEXT("bea")) : NAME_None;
     if (Completed == FName(TEXT("C1_01")))
     {
         Add(Until(LOCTEXT("DayLast", "Nothing has to be done today. The valley is open."), [](float) { return false; }));
         return;
     }
     AddSetOut(Completed);
-    if (Completed == FName(TEXT("P01"))) { AddNotice(); }
-    else { Add(Do([this]() { RequestMission(TEXT("C1_01")); })); }
+    if (Completed == FName(TEXT("P01")))
+    {
+        AddNotice();
+        return;
+    }
+    const auto SetOut = [this]() { RequestMission(TEXT("C1_01")); };
+    if (AutoOption != INDEX_NONE)
+    {
+        Add(Do(SetOut)); // An automated run has nothing to say to Bea.
+        return;
+    }
+    Add(Choose({ LOCTEXT("BeaReady", "I'm ready to ride to the pass."), LOCTEXT("BeaChat", "Not yet. Just passing the time.") }, [this, Completed, SetOut](int32 Option)
+    {
+        if (Option == 0)
+        {
+            Add(Do(SetOut));
+            return;
+        }
+        FTNWKOpeningStep Chat;
+        Chat.Begin = [this]() { StartChat(TEXT("bea")); };
+        Chat.Tick = [this](float) { return ChatWith != FName(TEXT("bea")); };
+        Add(MoveTemp(Chat));
+        AddAfterMorning(Completed);
+    }));
 }
 
 void ATNWKOpeningDirector::AddSetOut(FName Completed)
@@ -276,7 +306,7 @@ void ATNWKOpeningDirector::AddSetOut(FName Completed)
     else
     {
         // Over Bea herself, wherever her morning has taken her.
-        Add(UseOn(LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"), Person(TEXT("bea")), FVector(0, 0, 100), LOCTEXT("RideBea", "Tell Bea you are ready"), 320.0f, 125.0));
+        Add(UseOn(LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"), Person(TEXT("bea")), FVector(0, 0, 100), LOCTEXT("TalkBea", "Talk to Bea"), 320.0f, 125.0));
     }
 }
 

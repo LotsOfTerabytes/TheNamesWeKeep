@@ -9,6 +9,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKOpeningBlaze.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSound.h"
 #include "Play/TNWKPlayHudSubsystem.h"
@@ -42,8 +43,19 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------
 // Staging
 
+void ATNWKOpeningDirector::QuietBlackCreek()
+{
+    if (Blaze)
+    {
+        Blaze->SetDoorOpen(false);
+        Blaze->SetLevel(0.0f, true);
+    }
+    if (Girl) { Girl->SetVisibility(false, true); }
+}
+
 void ATNWKOpeningDirector::StageMercy(bool bDoorOff, bool bTableInside)
 {
+    QuietBlackCreek();
     // Everyone who is not in this scene waits out of sight; each builder shows who it needs.
     for (const TPair<FName, TObjectPtr<ATNWKGreyboxPerson>>& Each : People)
     {
@@ -662,33 +674,89 @@ void ATNWKOpeningDirector::BuildP02(FName Stage)
     {
         FTNWKCoverCard Card;
         Card.Kind = ETNWKCoverCardKind::Dated;
-        Card.Title = LOCTEXT("BlackCreek", "Black Creek");
-        Card.Line = LOCTEXT("BlackCreekLine", "1891");
-        Add(Cover(Card, [this]()
+        Card.Title = LOCTEXT("BlackCreek", "Black Creek, 1891");
+        Card.Line = LOCTEXT("BlackCreekLine", "Twelve years ago. Harker was the company's foreman, and Amos was one of his men.");
+        const FVector Here = FPlaces::Bunkhouse;
+        const FVector DoorAt = Here + FVector(0, 200, 115);
+        Add(Cover(Card, [this, Here]()
         {
             StageMercy(true, true);
             SetTime(23, 0);
-            PlacePlayer(FPlaces::Bunkhouse + FVector(0, 20, 0), 90.0f);
+            PlacePlayer(Here + FVector(-60, -700, 0), 86.0f); // Far enough back to see what the building is.
             Person(TEXT("harker"))->SetActorHiddenInGame(false);
-            Person(TEXT("harker"))->Place(FPlaces::Bunkhouse + FVector(230, 0, 0), 150.0f);
-            Bar->SetActorLocationAndRotation(FPlaces::Bunkhouse + FVector(-250, 160, 60), FRotator(62, 0, 0)); // Leaning by the door.
+            Person(TEXT("harker"))->Place(Here + FVector(215, -40, 0), -150.0f);
+            Bar->SetActorLocationAndRotation(Here + FVector(-250, 160, 60), FRotator(62, 0, 0)); // Leaning by the door.
         }));
+        Add(Do([this]() { Caption(LOCTEXT("Inside", "[Voices inside. Strikers and their families, shut in for the night.]"), 5.0f); }));
+        Add(Wait(4.0f));
         Add(Say({ TEXT("p02_1891_harker_0010"), TEXT("p02_1891_amos_0010"), TEXT("p02_1891_harker_0020") }));
-        const FVector DoorAt = FPlaces::Bunkhouse + FVector(0, 200, 115);
-        Add(Use(LOCTEXT("BarIt", "Black Creek, 1891"), DoorAt, LOCTEXT("DropBar", "Drop the bar"), 1.2f, 240.0f));
-        Add(Slide(Bar, FTransform(FRotator::ZeroRotator, FPlaces::Bunkhouse + FVector(0, 188, 150)), 0.7f));
-        Add(Slide(Bar, FTransform(FRotator::ZeroRotator, FPlaces::Bunkhouse + FVector(0, 188, 123)), 0.25f));
-        Add(Do([this]() { Caption(LOCTEXT("Voices1", "[A woman calls for the door to be opened. A child coughs.]"), 5.0f); }));
-        Add(Wait(5.5f));
-        Add(Say({ TEXT("p02_1891_harker_0030") }));
-        // He holds his post. The player may look or step away; nothing here can be done sooner.
-        Add(Until(LOCTEXT("HoldPost", "Hold your post"), [Left = MakeShared<float>(4.0f)](float DeltaSeconds) { return (*Left -= DeltaSeconds) <= 0.0f; }));
-        Add(Do([this]() { Caption(LOCTEXT("Voices2", "[Men shout in two languages. Something falls inside.]"), 5.0f); }));
-        Add(Wait(6.0f));
-        Add(Do([this]() { Caption(LOCTEXT("Voices3", "[The voices change.]"), 4.0f); }));
-        Add(Wait(4.5f));
-        Add(Use(LOCTEXT("LiftBarLine", "Lift the bar"), DoorAt, LOCTEXT("LiftBar", "Lift the bar"), 1.6f, 240.0f));
-        Add(Slide(Bar, FTransform(FRotator(0, 0, 0), FPlaces::Bunkhouse + FVector(0, 176, 190)), 0.5f));
+        Add(Use(LOCTEXT("BarIt", "Bar the bunkhouse door"), DoorAt, LOCTEXT("DropBar", "Drop the bar"), 1.2f, 240.0f));
+        Add(Slide(Bar, FTransform(FRotator::ZeroRotator, Here + FVector(0, 188, 150)), 0.7f));
+        Add(Slide(Bar, FTransform(FRotator::ZeroRotator, Here + FVector(0, 188, 123)), 0.25f));
+        Add(Do([this]() { Caption(LOCTEXT("Voices1", "[A woman calls for the door to be opened. A child coughs.]"), 4.5f); }));
+        // He holds his post, back where he can see all of it. Nothing here can be done sooner.
+        Add(GoTo(LOCTEXT("TakePost", "Go back to your post"), Here + FVector(-60, -660, 0), 130.0f));
+        Add(TurnTo(DoorAt));
+        Add(Do([this]()
+        {
+            Blaze->SetLevel(0.08f, true); // It has been smouldering while his back was turned.
+            Blaze->SetLevel(0.36f);
+            Caption(LOCTEXT("Catches", "[The far end of the building catches fire.]"), 4.0f);
+        }));
+        Add(Wait(3.6f));
+        Add(Say({ TEXT("p02_1891_amos_0020"), TEXT("p02_1891_harker_0030"), TEXT("p02_1891_harker_0040") }));
+        Add(Do([this, Here, DoorAt]()
+        {
+            Blaze->SetLevel(0.78f);
+            Caption(LOCTEXT("Voices2", "[They beat on the door. Men shout in two languages.]"), 5.0f);
+            // Fists on the other side, and the bar jumping in its irons.
+            Escort = [this, Here, DoorAt, Next = MakeShared<float>(0.0f), Shake = MakeShared<float>(0.0f)](float DeltaSeconds)
+            {
+                *Shake = FMath::Max(0.0f, *Shake - DeltaSeconds * 5.0f);
+                if ((*Next -= DeltaSeconds) <= 0.0f)
+                {
+                    *Next = FMath::FRandRange(0.28f, 0.75f);
+                    *Shake = 1.0f;
+                    Sound->PlayAt(ETNWKSynthSound::Knock, DoorAt, FMath::FRandRange(0.35f, 0.6f), FMath::FRandRange(0.7f, 0.95f));
+                }
+                Bar->SetActorLocation(Here + FVector(0, 188.0 - 2.5 * *Shake, 123.0 + 2.0 * *Shake));
+            };
+        }));
+        Add(Until(LOCTEXT("HoldPost", "Hold your post"), [Left = MakeShared<float>(6.5f)](float DeltaSeconds) { return (*Left -= DeltaSeconds) <= 0.0f; }));
+        Add(Do([this]()
+        {
+            Blaze->SetLevel(0.92f);
+            Caption(LOCTEXT("Voices3", "[The shouting turns to screams.]"), 4.0f);
+        }));
+        Add(Wait(4.0f));
+        Add(Use(LOCTEXT("LiftBarLine", "Get them out. Lift the bar"), DoorAt, LOCTEXT("LiftBar", "Lift the bar"), 1.6f, 240.0f));
+        Add(Do([this]()
+        {
+            Escort = nullptr;
+            Caption(LOCTEXT("Burns", "[The iron burns his arm.]"), 2.5f);
+        }));
+        Add(Slide(Bar, FTransform(FRotator::ZeroRotator, Here + FVector(0, 172, 186)), 0.5f));
+        Add(Slide(Bar, FTransform(FRotator(0, 24, 0), Here + FVector(-250, 60, 8)), 0.55f));
+        Add(Do([this, DoorAt]()
+        {
+            Blaze->SetDoorOpen(true);
+            Sound->PlayAt(ETNWKSynthSound::Scrape, DoorAt, 0.6f);
+        }));
+        Add(GoTo(LOCTEXT("GoIn", "Go in"), Here + FVector(0, 150, 0), 105.0f));
+        Add(Cover(FTNWKCoverCard(), [this, Here]()
+        {
+            Blaze->SetLevel(1.0f, true);
+            Person(TEXT("harker"))->SetActorHiddenInGame(true);
+            PlacePlayer(Here + FVector(-40, -780, 0), 87.0f);
+            bCarrying = true;
+            Girl->SetVisibility(true, true);
+        }));
+        Add(Until(LOCTEXT("GirlOut", "He came out with a girl of ten"), [Left = MakeShared<float>(2.2f)](float DeltaSeconds) { return (*Left -= DeltaSeconds) <= 0.0f; }));
+        Add(Say({ TEXT("p02_1891_amos_0030") }));
+        Add(Do([this]() { Caption(LOCTEXT("HerName", "[\"Nell,\" the girl says.]"), 3.6f); }));
+        Add(Wait(4.0f));
+        Add(Do([this]() { Caption(LOCTEXT("HerMother", "[Her mother does not come out.]"), 4.0f); }));
+        Add(Wait(4.6f));
     }
     else if (Stage == TEXT("hide_reply"))
     {

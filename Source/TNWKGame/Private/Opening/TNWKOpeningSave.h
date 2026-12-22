@@ -37,6 +37,8 @@ struct FTNWKOpeningPlace
     /** Evenings whose talk by the fire has been heard, and missions whose content notice has been answered. */
     TArray<FName> Firesides;
     TArray<FName> Notices;
+    /** Small talk already heard, by first line. */
+    TArray<FName> Talks;
     TOptional<FStand> Player;
     bool bRiding = false;
     TOptional<FStand> Horse;

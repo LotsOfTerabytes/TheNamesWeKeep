@@ -34,6 +34,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKOpeningBlaze.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSound.h"
 #include "FreeRoam/TNWKFreeRoamDirector.h"
@@ -148,6 +149,7 @@ void ATNWKOpeningDirector::BeginPlay()
     AddPerson(TEXT("harker"), LOCTEXT("Harker", "Harker"), Coat(TEXT("harker"), 0.42f), true, false, 1.03f);
     BuildSets();
     SetupRoam();
+    SetupSmallTalk();
     SetupLiving();
     SetupSaves();
 
@@ -159,6 +161,13 @@ void ATNWKOpeningDirector::BeginPlay()
         PlayerFigure->SetRelativeLocation(FVector(0, 0, -PlayerHalfHeight));
         PlayerFigure->RegisterComponent();
         PlayerFigure->BuildPerson(Coat(TEXT("amos"), 0.38f), true, false, 1.0f, TEXT("Amos"));
+        Girl = NewObject<UTNWKGreyboxFigure>(Amos);
+        Girl->SetupAttachment(Amos->GetRootComponent());
+        Girl->SetRelativeLocationAndRotation(FVector(30, 44, -28), FRotator(38, 90, 0));
+        Girl->RegisterComponent();
+        Girl->BuildPerson(FLinearColor(0.30f, 0.30f, 0.28f), false, true, 0.66f, TEXT("Nell"));
+        Girl->SetPose(ETNWKGreyPose::Sit);
+        Girl->SetVisibility(false, true);
         TInlineComponentArray<UStaticMeshComponent*> Parts(Amos);
         for (UStaticMeshComponent* Part : Parts)
         {
@@ -494,6 +503,7 @@ void ATNWKOpeningDirector::StartNewGame()
     FStoryJournalState* Journal = Story->GetJournalState();
     Journal->Replace(FStoryWorld::NewGame(Journal->World().ContentShared()));
     FiresidesHeard.Reset();
+    TalksHeard.Reset();
     NoticesGiven.Reset();
     if (Roam.IsValid()) { Roam->ForgetEverything(); }
     if (UTNWKSaveSubsystem* Saves = UTNWKSaveSubsystem::Get(this)) { Saves->BeginNewGame(); }
@@ -534,6 +544,20 @@ void ATNWKOpeningDirector::DebugStartMission(FName Mission)
     if (!Story->DebugSetBeat(Missions3[Index - 1], EStoryBeatPhase::After, Error)) { Problem(Error); return; }
     if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
     RequestMission(Mission);
+    ReleaseTitleCover();
+}
+
+void ATNWKOpeningDirector::DebugMemory()
+{
+    if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
+    StopRoaming();
+    ClearSteps();
+    bMemoryOver = false;
+    RunningMission = MissionP02;
+    RunningStage = TEXT("memory");
+    PlayPhase = ETNWKOpeningPhase::Mission;
+    BuildP02(RunningStage);
+    AfterSteps = [this]() { bMemoryOver = true; };
     ReleaseTitleCover();
 }
 
@@ -712,7 +736,9 @@ void ATNWKOpeningDirector::UpdateSound(float DeltaSeconds)
     const ATNWKGreyboxWagon* Rolling = Coach->GetSpeed() > Wagon->GetSpeed() ? Coach : Wagon;
     Sound->SetBeds(0.0f /* Wind and crickets come from the soundscape (TickLiving). */, FMath::Clamp(Rolling->GetSpeed() / 520.0f, 0.0f, 1.0f), Rolling->GetActorLocation(), TNWKPlayerOptions::WorldVolume(FrontEnd->GetSettings()));
     const bool bNight = Fire && Fire->IsLit() && !bPaper;
-    Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, 0.0f);
+    const bool bBlaze = Blaze && Blaze->GetLevel() > 0.0f && PlayerLocation().X < -200000.0 && !bPaper;
+    if (bBlaze) { Sound->SetNight(0.3f + 0.7f * Blaze->GetLevel(), FPlaces::Bunkhouse + FVector(0, 200, 150), 0.0f); }
+    else { Sound->SetNight(bNight ? 0.55f : 0.0f, FPlaces::Fire, 0.0f); }
     BellIn -= DeltaSeconds;
     if (Coach->GetSpeed() > 60.0f && BellIn <= 0.0f)
     {
@@ -1387,6 +1413,27 @@ FTNWKOpeningStep ATNWKOpeningDirector::UseOneOf(const FText& Objective, TArray<F
         Sound->PlayAt(ETNWKSynthSound::Knock, Target.Place(), 0.22f);
         if (OnUsed) { OnUsed(Index); }
         return true;
+    };
+    return Step;
+}
+
+FTNWKOpeningStep ATNWKOpeningDirector::TurnTo(const FVector& Where)
+{
+    FTNWKOpeningStep Step;
+    const TSharedRef<float> Spent = MakeShared<float>(0.0f);
+    Step.Tick = [this, Where, Spent](float DeltaSeconds)
+    {
+        ATNWKPlayerCharacter* Amos = Player();
+        const APlayerController* PC = Controller();
+        if (!Amos || !PC || !PC->PlayerCameraManager) { return true; }
+        const float Want = static_cast<float>((Where - Amos->GetActorLocation()).Rotation().Yaw);
+        Amos->SetActorRotation(FMath::RInterpConstantTo(Amos->GetActorRotation(), FRotator(0, Want, 0), DeltaSeconds, 170.0f));
+        const float Off = FMath::FindDeltaAngleDegrees(static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw), Want);
+        FTNWKPlayerInputFrame Turn;
+        Turn.bInvertAlreadyApplied = true;
+        Turn.LookMouseDegrees.X = FMath::Clamp(Off * 3.0f, -150.0f, 150.0f) * DeltaSeconds;
+        Amos->GetGameplayCamera()->AddLookInput(Turn);
+        return FMath::Abs(Off) < 5.0f || (*Spent += DeltaSeconds) > 2.5f;
     };
     return Step;
 }

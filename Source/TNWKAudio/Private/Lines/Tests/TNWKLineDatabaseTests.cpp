@@ -24,8 +24,8 @@
 namespace TNWKLineTestsPrivate
 {
     // Draft 1 of docs/DIALOGUE_DRAFT.md, as `node tools/import-screenplay.js` reports it. Update with the draft.
-    constexpr int32 ExpectedLines = 469;
-    constexpr int32 ExpectedScenes = 36;
+    constexpr int32 ExpectedLines = 612;
+    constexpr int32 ExpectedScenes = 37; // The missions, and docs/SMALL_TALK.md.
     constexpr int32 ExpectedChoices = 11;
     constexpr int32 ExpectedVariants = 22;
     // lines.json has no variant list yet; 4 of the 22 variant blocks are stage directions with no spoken line.

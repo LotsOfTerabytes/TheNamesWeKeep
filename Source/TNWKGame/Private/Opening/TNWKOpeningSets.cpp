@@ -14,6 +14,7 @@
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningValley.h"
+#include "Opening/TNWKOpeningBlaze.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKSolid.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -448,6 +449,8 @@ void ATNWKOpeningDirector::BuildSets()
     Bar = NewSet(FPlaces::Bunkhouse + FVector(-190, 170, 0));
     Bar->Add(EShape::Cube, FVector::ZeroVector, FVector(236, 12, 14), PaleWood);
     Bar->Cover(0, TEXT("SM_DoorBar"));
+    Blaze = GetWorld()->SpawnActor<ATNWKOpeningBlaze>(FPlaces::Bunkhouse, FRotator::ZeroRotator);
+    Blaze->Build();
     // Moonlight on frost: a high, cold, unshadowed fill so the memory reads without any fire on screen.
     UPointLightComponent* Moon = NewObject<UPointLightComponent>(Creek);
     Moon->SetMobility(EComponentMobility::Movable);

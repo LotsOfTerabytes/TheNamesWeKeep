@@ -107,6 +107,7 @@ void FTNWKOpeningPlace::Write(FStorySavePhysical& Physical) const
     Scene->SetStringField(TEXT("phase"), PhaseNames[static_cast<int32>(Phase)]);
     Scene->SetArrayField(TEXT("firesides"), Names(Firesides));
     Scene->SetArrayField(TEXT("notices"), Names(Notices));
+    Scene->SetArrayField(TEXT("talks"), Names(Talks));
     Physical.Entities.WriteEntity(SceneKey, Scene);
 }
 
@@ -123,6 +124,7 @@ FTNWKOpeningPlace FTNWKOpeningPlace::Read(const FStorySavePhysical& Physical)
         }
         Out.Firesides = Names(*Scene, TEXT("firesides"));
         Out.Notices = Names(*Scene, TEXT("notices"));
+        Out.Talks = Names(*Scene, TEXT("talks"));
     }
     FStand Stand;
     FVector Turned = FVector::ZeroVector;
@@ -283,6 +285,7 @@ FTNWKOpeningPlace ATNWKOpeningDirector::WhereNow() const
     Out.Phase = PlayPhase;
     Out.Firesides = FiresidesHeard.Array();
     Out.Notices = NoticesGiven.Array();
+    Out.Talks = TalksHeard.Array();
     const ATNWKPlayerCharacter* Amos = Player();
     if (PlayPhase != ETNWKOpeningPhase::Day || !Amos || !Horse) { return Out; }
 
@@ -380,6 +383,7 @@ void ATNWKOpeningDirector::GoOn()
     const FTNWKOpeningPlace& Place = Keeper->Loaded;
     FiresidesHeard = TSet<FName>(Place.Firesides);
     NoticesGiven = TSet<FName>(Place.Notices);
+    TalksHeard = TSet<FName>(Place.Talks);
     bAtEnd = false;
 
     const FStoryWorld& World = Story->GetJournalState()->World();

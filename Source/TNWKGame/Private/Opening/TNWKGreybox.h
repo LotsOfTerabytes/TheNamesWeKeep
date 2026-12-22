@@ -183,6 +183,12 @@ public:
     void Place(const FVector& Location, float Yaw);
     void Sit(const FVector& Location, float Yaw, float SeatHeight = 46.0f);
     void WalkTo(const FVector& Location, float SpeedCmPerSecond = 140.0f);
+    /** Stops where they are. */
+    void StandStill()
+    {
+        bWalking = false;
+        Way.Reset();
+    }
     /** On or off a horse of their own. */
     void SetOnHorse(bool bOnHorse);
     void LookAt(const AActor* Target) { LookTarget = Target; }

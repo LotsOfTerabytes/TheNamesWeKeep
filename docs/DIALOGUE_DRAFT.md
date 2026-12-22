@@ -229,15 +229,27 @@ How to read this draft:
 
 *AMOS drops the bar. Voices behind the door: a woman calling for the door to be opened, a child coughing, men shouting in two languages. A glow at the far end of the building.*
 
+**AMOS (1891):** That's fire. Mr. Harker, it's burning.
+
 **HARKER (1891):** Hold your post, Rook.
 
+**HARKER (1891):** I gave the order. That door stays shut.
+
 *He holds it. The glow becomes light under the door. The voices change. He holds it. Then he lifts the bar, burns his forearm on the iron, forces the door and goes in. He comes out carrying a girl of ten.*
+
+*Out in the frost, the bunkhouse burning behind them.*
+
+**AMOS (1891):** What do they call you?
+
+*The girl says her name: Nell. Her mother does not come out.*
 
 *Back at the table. NELL is looking at him.*
 
 **NELL:** Amos? You've gone grey.
 
 **AMOS:** Ink on these company letters. Gets in your eyes.
+
+> **Note:** The two lines about the fire, and Amos asking the girl's name, are new (22 December 2026), for the writers to approve: players could not tell what was happening. They use what the bible already states: Harker ordered the building burned, and Amos carried ten-year-old Nell out; Ada Duarte died.
 
 > **Note:** The memory has no player choices and no dialogue options. Nell does not see it; the player does. Content and photosensitivity notice before it.
 

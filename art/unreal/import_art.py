@@ -419,6 +419,29 @@ def flame():
     m.done()
 
 
+def smoke():
+    """A soft dark billow on a card that faces the eye, lit from below by the fire it comes from. For the Fire System."""
+    m = Paint("M_Smoke")
+    m.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.material.set_editor_property("two_sided", True)
+    m.material.set_editor_property("use_translucency_vertex_fog", False)  # Else the night's blue haze shows as a stain on the wall.
+    billow = m.code(
+        "float2 P = UV * 2.0 - 1.0; float T = Time * 0.05;\n"
+        "float A = Texture2DSample(Map, MapSampler, UV * 0.55 + float2(Own * 2.7, Own + T)).a;\n"
+        "float B = Texture2DSample(Map, MapSampler, UV * 1.3 + float2(-Own, T * 1.6)).a;\n"
+        "float Cloud = A * 0.65 + B * 0.35;\n"
+        "float Edge = saturate(1.0 - dot(P, P) - (Cloud - 0.38) * 2.2);\n"
+        "float Thick = smoothstep(0.0, 0.9, Edge) * lerp(0.6, 1.0, Cloud) * Fade;\n"
+        "float3 C = lerp(float3(0.0034, 0.0030, 0.0028), float3(0.040, 0.014, 0.005), saturate(Lit * (0.35 + 0.65 * UV.y)) * Cloud);\n"
+        "return float4(C, Thick);", 4,
+        UV=m.node(unreal.MaterialExpressionTextureCoordinate), Time=m.node(unreal.MaterialExpressionTime), Map=m.picture("Map", "T_Cliff"),
+        Own=m.scalar("Own", 0.0), Fade=m.scalar("Fade", 1.0), Lit=m.scalar("Lit", 0.0))
+    m.out(m.part(billow, "rgb"), "EMISSIVE_COLOR")
+    m.out(m.part(billow, "a"), "OPACITY")
+    m.done()
+
+
 def crag():
     m = Paint("M_Crag", INSTANCED)
     colour = m.code(FIXED + CLIFF +
@@ -478,7 +501,7 @@ ONLY = os.environ.get("TNWK_ART", "textures materials meshes figures")
 if "textures" in ONLY:
     textures()
 if "materials" in ONLY:
-    for name, make in (("M_Plant", lambda: plant("M_Plant", "T_Plants", True)), ("M_FarTree", lambda: plant("M_FarTree", "T_FarTrees", False)), ("M_Painted", painted), ("M_Surface", surface), ("M_Flame", flame),
+    for name, make in (("M_Plant", lambda: plant("M_Plant", "T_Plants", True)), ("M_FarTree", lambda: plant("M_FarTree", "T_FarTrees", False)), ("M_Painted", painted), ("M_Surface", surface), ("M_Flame", flame), ("M_Smoke", smoke),
                        ("M_Stone", stone), ("M_Crag", crag), ("M_Valley", ground), ("M_Water", water)):
         if not kept(f"/Game/Art/Materials/{name}"):
             make()
