@@ -31,3 +31,6 @@
 
 # Agent worktrees.
 /.claude/worktrees/
+
+# Python leaves these beside its scripts
+__pycache__/
