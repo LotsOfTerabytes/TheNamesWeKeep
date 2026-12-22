@@ -27,6 +27,7 @@ ATNWKAtmosphereRig::ATNWKAtmosphereRig()
 	Sun->SetUsingAbsoluteRotation(true);
 	Sun->SetAtmosphereSunLight(true);
 	Sun->SetAtmosphereSunLightIndex(0);
+	Sun->SetForwardShadingPriority(1); // Fog and water take the sun while both are up.
 	Sun->SetCastShadows(true);
 
 	// The moon never casts shadows on the laptop's cascade budget (US-REN-03 owns cascades).
@@ -36,6 +37,7 @@ ATNWKAtmosphereRig::ATNWKAtmosphereRig()
 	Moon->SetUsingAbsoluteRotation(true);
 	Moon->SetAtmosphereSunLight(true);
 	Moon->SetAtmosphereSunLightIndex(1);
+	Moon->SetForwardShadingPriority(0);
 	Moon->SetCastShadows(false);
 
 	SkyAtmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("SkyAtmosphere"));

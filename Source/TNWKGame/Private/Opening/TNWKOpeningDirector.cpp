@@ -951,33 +951,7 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         }));
         Add(Use(LOCTEXT("TurnInFirst", "Turn in for the night"), FPlaces::Bedroll + FVector(0, 0, 20), LOCTEXT("SleepFirst", "Lie down")));
         AddFreeDay(Completed);
-        // P02 holds the 1891 memory: say so first, and let the player stay in Mercy instead.
-        const TSharedRef<TOptional<bool>> Answer = MakeShared<TOptional<bool>>();
-        FTNWKOpeningStep Notice;
-        Notice.bUnderCover = true;
-        Notice.Begin = [this, Answer]()
-        {
-            FTNWKNoticeRequest Request;
-            Request.Kind = ETNWKNoticeKind::ContentAndPhotosensitivity;
-            Request.MissionId = MissionP02;
-            Request.Title = LOCTEXT("NoticeTitle", "Before you ride");
-            Request.Body = LOCTEXT("NoticeBody", "This mission contains a short memory of a fire in 1891, in which people are shut inside a building. It is shown at night, without flashing light, and the people inside are heard, not seen.");
-            CoverApi->ShowNotice(Request, FTNWKOnNoticeAnswered::CreateWeakLambda(this, [this, Answer](ETNWKNoticeAnswer Given, FTNWKCoverToken Token)
-            {
-                const bool bGo = Given == ETNWKNoticeAnswer::Continue;
-                if (bGo)
-                {
-                    RequestMission(MissionP02);
-                    if (Token.IsValid()) { CoverApi->EndCoverWhenReady(Token); }
-                }
-                else
-                {
-                    PlayInterlude(MissionP01, false);
-                }
-            }));
-        };
-        Notice.Tick = [](float) { return false; }; // The answer replaces these steps.
-        Add(MoveTemp(Notice));
+        AddNotice();
     }
     else
     {
@@ -990,6 +964,40 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
         AddFreeDay(Completed);
         Add(Do([this]() { RequestMission(MissionC101); }));
     }
+}
+
+/** P02 holds the 1891 memory: say so first, and let the player keep the day instead. */
+void ATNWKOpeningDirector::AddNotice()
+{
+    const TSharedRef<TOptional<bool>> Answer = MakeShared<TOptional<bool>>();
+    FTNWKOpeningStep Notice;
+    Notice.bUnderCover = true;
+    Notice.Begin = [this, Answer]()
+    {
+        FTNWKNoticeRequest Request;
+        Request.Kind = ETNWKNoticeKind::ContentAndPhotosensitivity;
+        Request.MissionId = MissionP02;
+        Request.Title = LOCTEXT("NoticeTitle", "Before you ride");
+        Request.Body = LOCTEXT("NoticeBody", "This mission contains a short memory of a fire in 1891, in which people are shut inside a building. It is shown at night, without flashing light, and the people inside are heard, not seen.");
+        CoverApi->ShowNotice(Request, FTNWKOnNoticeAnswered::CreateWeakLambda(this, [this, Answer](ETNWKNoticeAnswer Given, FTNWKCoverToken Token)
+        {
+            const bool bGo = Given == ETNWKNoticeAnswer::Continue;
+            if (bGo)
+            {
+                RequestMission(MissionP02);
+                if (Token.IsValid()) { CoverApi->EndCoverWhenReady(Token); }
+            }
+            else
+            {
+                // The same day goes on, wherever Amos was standing.
+                ClearSteps();
+                AddSetOut(MissionP01);
+                AddNotice();
+            }
+        }));
+    };
+    Notice.Tick = [](float) { return false; }; // The answer replaces these steps.
+    Add(MoveTemp(Notice));
 }
 
 void ATNWKOpeningDirector::Problem(const FString& What)

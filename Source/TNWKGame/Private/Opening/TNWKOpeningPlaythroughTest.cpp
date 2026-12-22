@@ -632,10 +632,24 @@ bool FTNWKOpeningContinueTest::RunTest(const FString& Parameters)
     }));
     ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));
     Tap(EKeys::Enter); // Continue comes first when there is a save.
-    WaitFor(TEXT("Continue puts the player in Mercy after P01"), InMercy);
+    WaitFor(TEXT("Continue puts the player in Mercy after P01, that night"), [](const ATNWKOpeningDirector& Director, const UTNWKCoverSubsystem& Cover)
+    {
+        return Cover.GetPhase() == ETNWKCoverPhase::Clear && Director.Describe().Contains(TEXT("Turn in"));
+    });
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        APawn* Pawn = UGameplayStatics::GetPlayerPawn(FindDirector(), 0);
+        if (!TestNotNull(TEXT("The player"), Pawn)) { return; }
+        FVector At = FTNWKOpeningPlaces::Bedroll - FRotator(0, Pawn->GetControlRotation().Yaw, 0).Vector() * 90.0;
+        At.Z = Pawn->GetActorLocation().Z;
+        Pawn->SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
+    }, 0.3f));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.0f));
+    Tap(EKeys::E);
+    WaitFor(TEXT("Sleep brings the free day"), InMercy);
     AskToRide();
     Tap(EKeys::Escape);
-    WaitFor(TEXT("Not yet leaves the player in Mercy"), InMercy);
+    WaitFor(TEXT("Not yet gives the same day back"), [InMercy](const ATNWKOpeningDirector& Director, const UTNWKCoverSubsystem& Cover) { return InMercy(Director, Cover) && Director.IsRoaming(); });
     AskToRide();
     Tap(EKeys::Enter);
     WaitFor(TEXT("P02 begins"), [](const ATNWKOpeningDirector& Director, const UTNWKCoverSubsystem& Cover)

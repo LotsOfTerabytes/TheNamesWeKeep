@@ -163,6 +163,9 @@ private:
     void HandleRoamEvent(const FTNWKRoamEvent& Event);
     void StageDay();
     void AddFreeDay(FName Completed);
+    /** Where the next mission is taken up, whenever the player likes. */
+    void AddSetOut(FName Completed);
+    void AddNotice();
     void StopRoaming();
     void TickRoam(float DeltaSeconds);
     void OpenNotebook();

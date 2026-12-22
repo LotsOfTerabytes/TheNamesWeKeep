@@ -246,6 +246,12 @@ void ATNWKOpeningDirector::AddFreeDay(FName Completed)
         Add(Until(LOCTEXT("DayLast", "Nothing has to be done today. The valley is open."), [](float) { return false; }));
         return;
     }
+    AddSetOut(Completed);
+}
+
+void ATNWKOpeningDirector::AddSetOut(FName Completed)
+{
+    const bool bFirst = Completed == FName(TEXT("P01"));
     Add(Use(bFirst ? LOCTEXT("DayOne", "The day is yours. When you are ready to ride for the mail, go to Rosa's wagon")
                    : LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"),
         bFirst ? FPlaces::MercyWagon + FVector(100, 0, 60) : FVector(330, 780, 60),
