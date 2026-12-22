@@ -2,6 +2,7 @@
 
 #include "Save/StorySaveService.h"
 
+#include "Misc/DateTime.h"
 #include "WorldState/StoryJournalState.h"
 #include "WorldState/StoryWorld.h"
 
@@ -24,18 +25,35 @@ void FStorySaveService::ResetCarried()
 	CarriedExt = MakeShared<FJsonObject>();
 }
 
-FString FStorySaveService::Save(const FStoryJournalState& State, FStorySaveWriteOptions Options)
+FString FStorySaveSnapshot::ToText() const
 {
-	FStorySavePhysical Physical = Carried.Clone();
+	return World.IsValid() ? FStorySaveCodec::Write(*World, Physical, Options) : FString();
+}
+
+FStorySaveSnapshot FStorySaveService::Snapshot(const FStoryJournalState& State, FStorySaveWriteOptions Options)
+{
+	FStorySaveSnapshot Out;
+	Out.Physical = Carried.Clone();
 	for (ISaveContributor* Contributor : Contributors)
 	{
-		Contributor->SaveTo(Physical);
+		Contributor->SaveTo(Out.Physical);
 	}
 	if (!Options.Ext.IsValid())
 	{
 		Options.Ext = CarriedExt;
 	}
-	return FStorySaveCodec::Write(State.World(), Physical, Options);
+	if (Options.SavedAt.IsEmpty())
+	{
+		Options.SavedAt = FDateTime::UtcNow().ToIso8601(); // when it was saved, not when the worker got to it
+	}
+	Out.Options = MoveTemp(Options);
+	Out.World = MakeShared<FStoryWorld>(State.World());
+	return Out;
+}
+
+FString FStorySaveService::Save(const FStoryJournalState& State, FStorySaveWriteOptions Options)
+{
+	return Snapshot(State, MoveTemp(Options)).ToText();
 }
 
 FStorySaveLoadResult FStorySaveService::Load(FStoryJournalState& State, const FString& Text, const FStorySaveLoadOptions& Options)

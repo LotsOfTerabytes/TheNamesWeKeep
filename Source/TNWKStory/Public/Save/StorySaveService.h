@@ -11,6 +11,20 @@
 
 class FStoryJournalState;
 
+/**
+ * Everything one save needs, copied on the game thread, so the JSON, the hash and the file can be made on a worker
+ * while play goes on. Contributors must not change a JSON object after handing it to a save (ISaveContributor).
+ */
+struct TNWKSTORY_API FStorySaveSnapshot
+{
+	TSharedPtr<const FStoryWorld> World;
+	FStorySavePhysical Physical;
+	FStorySaveWriteOptions Options;
+
+	/** The save text. Any thread, once. */
+	FString ToText() const;
+};
+
 class TNWKSTORY_API FStorySaveService
 {
 public:
@@ -18,6 +32,9 @@ public:
 	void RegisterContributor(ISaveContributor* Contributor);
 	void UnregisterContributor(ISaveContributor* Contributor);
 	int32 NumContributors() const { return Contributors.Num(); }
+
+	/** Copies the state now, with every contributor's physical state, for writing on another thread. */
+	FStorySaveSnapshot Snapshot(const FStoryJournalState& State, FStorySaveWriteOptions Options);
 
 	/** The save text for the state now: the journal, then the carried physical state overwritten by each contributor. */
 	FString Save(const FStoryJournalState& State, FStorySaveWriteOptions Options);
