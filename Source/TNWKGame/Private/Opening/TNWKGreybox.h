@@ -46,6 +46,8 @@ namespace TNWKGreybox
         ESurface Surface = ESurface::Plain, bool bMoves = true);
 }
 
+class FTNWKBody;
+
 enum class ETNWKGreyPose : uint8
 {
     Stand,
@@ -69,11 +71,18 @@ public:
     void SetPose(ETNWKGreyPose InPose) { Pose = InPose; }
     void SetSpeaking(bool bInSpeaking) { bSpeaking = bInSpeaking; }
     bool IsSpeaking() const { return bSpeaking; }
+    /** Eyes on a place in the world; unset looks about. */
+    void SetLookAt(const TOptional<FVector>& Where) { LookAt = Where; }
 
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
     USceneComponent* Pivot(USceneComponent* Parent, const FVector& Location);
+    /** People move by the character department's body (US-ANI-03): planted feet, leans, looks and gestures. */
+    void TickPerson(float DeltaTime);
+
+    TSharedPtr<FTNWKBody> Body;
+    TOptional<FVector> LookAt;
 
     /** Hips and knees: two for a person, four for a horse (front pair first). */
     UPROPERTY(Transient)

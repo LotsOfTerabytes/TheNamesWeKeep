@@ -1080,6 +1080,9 @@ void ATNWKOpeningDirector::Tick(float DeltaSeconds)
     {
         const bool bRiding = Horse && Player() && Player()->GetHorse() == Horse;
         PlayerFigure->SetPose(bPlayerSeated ? ETNWKGreyPose::Sit : bRiding ? ETNWKGreyPose::Ride : bCarrying ? ETNWKGreyPose::Carry : ETNWKGreyPose::Stand);
+        const ATNWKGreyboxPerson* Talker = Person(HeardFrom);
+        const bool bWatch = Talker && Talker->GetFigure()->IsSpeaking() && FVector::Dist2D(Talker->GetActorLocation(), PlayerLocation()) < 1200.0;
+        PlayerFigure->SetLookAt(bWatch ? TOptional<FVector>(Talker->GetNameLocation() - FVector(0, 0, 32)) : TOptional<FVector>());
         // Against a wall the camera comes inside Amos's hat: drop the figure rather than fill the screen with it.
         if (const APlayerController* PC = Controller(); PC && PC->PlayerCameraManager)
         {

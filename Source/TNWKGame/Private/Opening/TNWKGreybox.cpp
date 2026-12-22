@@ -1,4 +1,5 @@
 #include "Opening/TNWKGreybox.h"
+#include "Locomotion/TNWKBody.h"
 #include "Opening/TNWKOpeningSound.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -203,6 +204,9 @@ void UTNWKGreyboxFigure::BuildPerson(const FLinearColor& Coat, bool bHat, bool b
     Phase = FMath::FRandRange(0.0f, 6.0f); // Nobody breathes in step.
     Breath = FMath::FRandRange(0.0f, 6.0f);
     SetRelativeScale3D(FVector(HeightScale));
+    FTNWKFigureProportions Lengths;
+    Lengths.Scale = HeightScale;
+    Body = MakeShared<FTNWKBody>(Lengths, FMath::Rand());
 }
 
 void UTNWKGreyboxFigure::BuildHorse(const FLinearColor& Coat)
@@ -252,6 +256,53 @@ void UTNWKGreyboxFigure::BuildHorse(const FLinearColor& Coat)
     }
 }
 
+void UTNWKGreyboxFigure::TickPerson(float DeltaTime)
+{
+    FTNWKBodyInput In;
+    In.DeltaSeconds = DeltaTime;
+    In.Location = GetComponentLocation();
+    In.YawDegrees = GetComponentRotation().Yaw;
+    In.Pose = Pose == ETNWKGreyPose::Sit ? ETNWKBodyPose::Sit : Pose == ETNWKGreyPose::Ride ? ETNWKBodyPose::Ride : ETNWKBodyPose::OnFoot;
+    In.bSpeaking = bSpeaking;
+    In.bLook = LookAt.IsSet();
+    if (LookAt.IsSet()) { In.LookAt = LookAt.GetValue(); }
+    // Only the player walks the hills; everyone else keeps to level ground.
+    const FTNWKWorldGroundProbe Ground(GetWorld(), GetOwner());
+    if (GetOwner()->IsA<APawn>()) { In.Ground = &Ground; }
+    if (Pose == ETNWKGreyPose::Carry)
+    {
+        In.LoadKg = 24.0;
+        In.LoadSize = ETNWKSizeClass::HeavyLong;
+        for (int32 Side = 0; Side < 2; ++Side)
+        {
+            In.bHold[Side] = true;
+            In.HoldAt[Side] = GetComponentTransform().TransformPosition(FVector(38.0, Side == 0 ? -24.0 : 24.0, 82.0));
+        }
+    }
+    const FTNWKBodyOutput& Now = Body->Tick(In);
+
+    FTNWKFigureJoints Joints;
+    Joints.Spine = Spine;
+    Joints.Neck = Neck;
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        Joints.Hip[Side] = Hips[Side];
+        Joints.Knee[Side] = Knees[Side];
+        Joints.Shoulder[Side] = Shoulders[Side];
+        Joints.Elbow[Side] = Elbows[Side];
+        if (Now.bFootDown[Side] && In.Pose == ETNWKBodyPose::OnFoot)
+        {
+            if (UTNWKOpeningSound* Sound = UTNWKOpeningSound::Get(GetWorld()))
+            {
+                const FVector At = Now.FootAt[Side];
+                const bool bBoards = FMath::Abs(At.X) < 400.0 && FMath::Abs(At.Y - 1200.0) < 300.0; // The reading room's floor.
+                Sound->PlayAt(bBoards ? ETNWKSynthSound::StepWood : ETNWKSynthSound::StepDirt, At, 0.32f * FMath::Lerp(0.6f, 1.0f, FMath::Clamp(Now.FootWeight[Side], 0.0f, 1.0f)));
+            }
+        }
+    }
+    Joints.Wear(Now.Pose);
+}
+
 void UTNWKGreyboxFigure::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -266,6 +317,11 @@ void UTNWKGreyboxFigure::TickComponent(float DeltaTime, ELevelTick TickType, FAc
     if (GetOwner()->IsHidden() || (bHorse && !IsVisible()))
     {
         return; // Nobody is looking: a crowd in another set costs nothing.
+    }
+    if (Body.IsValid())
+    {
+        TickPerson(DeltaTime);
+        return;
     }
     Speed = FMath::FInterpTo(Speed, Measured > 2500.0f ? 0.0f : Measured, DeltaTime, 10.0f); // A teleport is not a sprint.
 
@@ -467,6 +523,10 @@ void ATNWKGreyboxPerson::SetOnHorse(bool bOnHorse)
 void ATNWKGreyboxPerson::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    const AActor* Watched = LookTarget.Get();
+    const ATNWKGreyboxPerson* WatchedPerson = Cast<ATNWKGreyboxPerson>(Watched);
+    Figure->SetLookAt(!Watched || Watched == this || bWalking || FVector::Dist2D(Watched->GetActorLocation(), GetActorLocation()) > 1200.0 ? TOptional<FVector>()
+        : WatchedPerson ? WatchedPerson->GetNameLocation() - FVector(0, 0, 32) : Watched->GetActorLocation() + FVector(0, 0, 64));
     double WantYaw = GetActorRotation().Yaw;
     if (bWalking)
     {
