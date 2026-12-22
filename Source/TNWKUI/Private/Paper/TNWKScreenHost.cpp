@@ -47,6 +47,19 @@ void FTNWKScreenHost::Show(UGameInstance* Game, const TSharedRef<SWidget>& Widge
     FSlateApplication::Get().SetAllUserFocus(Widget, EFocusCause::SetDirectly);
 }
 
+void FTNWKScreenHost::KeepFocus(const TSharedPtr<SWidget>& Widget, const UGameViewportClient* Client)
+{
+    if (!Widget.IsValid() || !Client || !FSlateApplication::IsInitialized() || Widget->HasAnyUserFocusOrFocusedDescendants())
+    {
+        return;
+    }
+    const TSharedPtr<SWidget> Now = FSlateApplication::Get().GetKeyboardFocusedWidget();
+    if (!Now.IsValid() || Now == Client->GetGameViewportWidget())
+    {
+        FSlateApplication::Get().SetAllUserFocus(Widget, EFocusCause::SetDirectly);
+    }
+}
+
 void FTNWKScreenHost::Hide()
 {
     if (!Shown.IsValid())

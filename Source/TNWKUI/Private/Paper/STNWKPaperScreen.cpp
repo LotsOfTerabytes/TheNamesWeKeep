@@ -28,6 +28,16 @@ namespace TNWKPaperScreenPrivate
 
     static int32 TabIndex(ETNWKPaperTab Tab) { return static_cast<int32>(Tab); }
 
+    /** Keys that already do something on a page. One of these keeps its job here even when the player has it open the map in play; Escape still puts the paper away. */
+    static bool IsPageControl(const FKey& Key)
+    {
+        static const TSet<FKey> Used = { EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right, EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::Q, EKeys::E, EKeys::F, EKeys::R, EKeys::T,
+            EKeys::PageUp, EKeys::PageDown, EKeys::Home, EKeys::SpaceBar, EKeys::Enter, EKeys::Equals, EKeys::Add, EKeys::Hyphen, EKeys::Subtract,
+            EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right, EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder,
+            EKeys::Gamepad_LeftTrigger, EKeys::Gamepad_RightTrigger, EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Top };
+        return Used.Contains(Key);
+    }
+
     static ETNWKCoverFace PrintFace() { return ETNWKCoverFace::Print; }
 
     static FTNWKPageFit FitFor(const FTNWKCoverVisuals& Visuals, bool bNell)
@@ -107,6 +117,8 @@ void STNWKPaperScreen::Construct(const FArguments& InArgs)
     Map = InArgs._Map;
     Story = InArgs._Story;
     UsingController = InArgs._UsingController;
+    MapKeys = InArgs._MapKeys;
+    NotebookKeys = InArgs._NotebookKeys;
     OnReadAloud = InArgs._OnReadAloud;
     OnMarksChanged = InArgs._OnMarksChanged;
     OnClose = InArgs._OnClose;
@@ -686,12 +698,13 @@ FReply STNWKPaperScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent&
 
     if (!bRepeat)
     {
-        if (TNWKPaperUi::IsBackKey(Key) || Key == EKeys::Gamepad_Special_Left || Key == EKeys::Tab) { Close(); return FReply::Handled(); }
-        if (Key == EKeys::M || Key == EKeys::J)
+        if (TNWKPaperUi::IsBackKey(Key) || Key == EKeys::Tab) { Close(); return FReply::Handled(); }
+        const bool bMapKey = MapKeys.Contains(Key);
+        if ((bMapKey || NotebookKeys.Contains(Key)) && !TNWKPaperScreenPrivate::IsPageControl(Key))
         {
-            // The key that opened a page puts it away; the other one changes to its page.
-            const ETNWKPaperTab Wanted = Key == EKeys::M ? ETNWKPaperTab::Map : ETNWKPaperTab::Notebook;
-            if (Tab == Wanted || bOneDocument) { Close(); }
+            // The key that opened a page puts it away; the other one changes to its page. A controller's button always puts it away.
+            const ETNWKPaperTab Wanted = bMapKey ? ETNWKPaperTab::Map : ETNWKPaperTab::Notebook;
+            if (Tab == Wanted || bOneDocument || Key.IsGamepadKey()) { Close(); }
             else { SetTab(Wanted); }
             return FReply::Handled();
         }

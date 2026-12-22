@@ -72,6 +72,8 @@ public:
         SLATE_EVENT(FTNWKOnChoiceRow, OnChoiceConfirmed)
         /** Selection moved by -1 (up) or +1 (down) with the D-pad, left stick or arrow keys. */
         SLATE_EVENT(FTNWKOnChoiceRow, OnChoiceMoved)
+        /** The player's own Use keys. Enter and Cross always confirm. */
+        SLATE_ARGUMENT(TFunction<bool(const FKey&)>, IsUseKey)
     SLATE_END_ARGS()
 
     void Construct(const FArguments& InArgs);
@@ -102,6 +104,7 @@ private:
     FTNWKOnChoiceRow OnChoiceHovered;
     FTNWKOnChoiceRow OnChoiceConfirmed;
     FTNWKOnChoiceRow OnChoiceMoved;
+    TFunction<bool(const FKey&)> IsUseKey;
 
     float InheritedScale = 1.0f;
     int32 Selected = 0;

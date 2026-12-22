@@ -89,6 +89,8 @@ public:
         SLATE_ARGUMENT(FTNWKPlayerSettings, Settings)
         /** Null leaves the page of keys and buttons out. */
         SLATE_ARGUMENT(TSharedPtr<FTNWKRemapModel>, Remap)
+        /** The rows to show. Empty shows them all. */
+        SLATE_ARGUMENT(TSet<FName>, InUse)
         SLATE_ARGUMENT(ETNWKSettingsPage, StartPage)
         SLATE_ATTRIBUTE(bool, UsingController)
         SLATE_EVENT(FTNWKOnSettingsEdited, OnEdited)
@@ -108,7 +110,9 @@ private:
     bool IsButtonsPage() const { return Page == ETNWKSettingsPage::Buttons; }
     bool IsAsking() const { return Remap.IsValid() && Remap->GetState() == FTNWKRemapModel::EState::Asking; }
     bool IsListening() const { return Remap.IsValid() && Remap->GetState() == FTNWKRemapModel::EState::Listening; }
-    const FTNWKSettingsPage& Current() const { return FTNWKSettingsPage::All()[static_cast<int32>(Page)]; }
+    /** This page's rows, less the ones nothing answers to. */
+    TArray<const FTNWKSettingRow*> RowsOf(ETNWKSettingsPage Which) const;
+    bool HasPage(ETNWKSettingsPage Which) const { return Which == ETNWKSettingsPage::Buttons ? Remap.IsValid() : !RowsOf(Which).IsEmpty(); }
 
     void Turn(int32 Delta);
     void SetPage(ETNWKSettingsPage InPage);
@@ -135,6 +139,11 @@ private:
     TSharedPtr<SScrollBox> List;
     TSharedPtr<SBox> Hints;
     TArray<TSharedPtr<SWidget>> Lines;
+    TSet<FName> InUse;
+    /** The rows of the open page. The pages themselves are never freed. */
+    TArray<const FTNWKSettingRow*> Shown;
+    /** The key just given to an action, still held down: its repeats don't move the list. */
+    FKey JustGiven;
     ETNWKSettingsPage Page = ETNWKSettingsPage::Controls;
     int32 Selected = 0;
     /** On the page of keys and buttons: which column. */

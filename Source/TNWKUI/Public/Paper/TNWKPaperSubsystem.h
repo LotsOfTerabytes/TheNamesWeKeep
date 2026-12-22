@@ -66,6 +66,10 @@ public:
     FSimpleMulticastDelegate OnMarksChanged;
 
     void SetTextSize(ETNWKTextSize Size);
+    /** The keys that open the map and the notebook in play: the same ones put them away. */
+    void SetPageKeys(const TArray<FKey>& ForMap, const TArray<FKey>& ForNotebook);
+    /** Call every frame while open, paused or not. */
+    void KeepFocus() const;
 
 private:
     void Show(const TSharedRef<class SWidget>& Widget, FSimpleDelegate OnClosed);
@@ -74,4 +78,6 @@ private:
     TSharedPtr<FTNWKSurveyMapModel> Map;
     TSharedPtr<FTNWKScreenHost> Host;
     FSimpleDelegate Closed;
+    TArray<FKey> MapKeys = { EKeys::M };
+    TArray<FKey> NotebookKeys = { EKeys::J, EKeys::Gamepad_Special_Left };
 };

@@ -96,6 +96,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "TNWK|Subtitles")
     void SetWideHudMargin(bool bWide);
 
+    /** The keys bound to Use: they answer a choice too, beside Enter and Cross. */
+    void SetUseKeys(const TArray<FKey>& Keys) { UseKeys = Keys; }
+
     UFUNCTION(BlueprintPure, Category = "TNWK|Subtitles")
     bool AreSubtitlesEnabled() const { return Model.AreSubtitlesEnabled(); }
 
@@ -135,6 +138,7 @@ private:
 
     FTNWKSubtitleModel Model;
     TOptional<FActiveChoice> ActiveChoice;
+    TArray<FKey> UseKeys = { EKeys::E };
 
     TSharedPtr<FTNWKCoverVisuals> Visuals;
     TSharedPtr<STNWKSubtitleOverlay> Overlay;

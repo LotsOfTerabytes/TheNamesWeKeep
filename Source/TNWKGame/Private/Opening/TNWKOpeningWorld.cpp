@@ -14,7 +14,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Music/TNWKMusicDirector.h"
 #include "Opening/TNWKOpeningPlaces.h"
-#include "Opening/TNWKOpeningSettings.h"
+#include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "Opening/TNWKOpeningSound.h"
 #include "Opening/TNWKOpeningValley.h"
 #include "Paper/TNWKPaperSubsystem.h"
@@ -26,6 +26,7 @@
 #include "Weather/TNWKWeatherController.h"
 #include "Wildlife/TNWKWildlifeDirector.h"
 #include "WorldState/StoryWorld.h"
+#include "Wiring/TNWKPlayerOptions.h"
 #include "WorldState/TNWKStorySubsystem.h"
 
 #define LOCTEXT_NAMESPACE "TNWKOpeningWorld"
@@ -150,7 +151,7 @@ void ATNWKOpeningDirector::TickLiving(float DeltaSeconds)
     const float Hour = Atmosphere.IsValid() ? Atmosphere->GetClockMinutes() / 60.0f : 12.0f;
     const ETNWKSoundPlace Outside = bMemory ? ETNWKSoundPlace::Memory1891 : bInMercy ? ETNWKSoundPlace::Mercy : Water >= 0.0 && Water < 2500.0 ? ETNWKSoundPlace::Creek : ETNWKSoundPlace::Valley;
     const ETNWKSoundSeason Season = bMemory ? ETNWKSoundSeason::Winter : ETNWKSoundSeason::Spring;
-    const float Volume = UTNWKOpeningSettings::Get()->Volume();
+    const float Volume = TNWKPlayerOptions::WorldVolume(FrontEnd->GetSettings());
     if (UTNWKSoundscape* Outdoors = UTNWKSoundscape::Get(this))
     {
         FTNWKSoundscapeContext Context;
@@ -175,7 +176,7 @@ void ATNWKOpeningDirector::TickLiving(float DeltaSeconds)
         Context.RideSpeed = bRiding ? static_cast<float>(Horse->GetVelocity().Size2D() / 100.0) : 0.0f;
         Context.bCovered = bCovered;
         Music->SetContext(Context);
-        Music->SetVolume(UTNWKOpeningSettings::Get()->MusicVolume());
+        Music->SetVolume(TNWKPlayerOptions::MusicVolume(FrontEnd->GetSettings()));
     }
 }
 
@@ -197,7 +198,7 @@ void ATNWKOpeningDirector::OpenNotebook() { OpenPaper(false); }
 void ATNWKOpeningDirector::OpenPaper(bool bMap)
 {
     UTNWKPaperSubsystem* Paper = GetGameInstance()->GetSubsystem<UTNWKPaperSubsystem>();
-    if (!Paper || Paper->IsOpen() || !bHasControl || Hud->IsMenuOpen() || Subtitles->IsChoiceOpen() || CoverApi->GetPhase() != ETNWKCoverPhase::Clear) { return; }
+    if (!Paper || Paper->IsOpen() || !bHasControl || Hud->IsMenuOpen() || FrontEnd->IsOpen() || Subtitles->IsChoiceOpen() || CoverApi->GetPhase() != ETNWKCoverPhase::Clear) { return; }
     if (bRoaming && Roam.IsValid() && !Roam->GetActiveActivity().IsNone()) { return; }
     const FStoryJournalState* Journal = Story->GetJournalState();
     FTNWKPaperStory Page;

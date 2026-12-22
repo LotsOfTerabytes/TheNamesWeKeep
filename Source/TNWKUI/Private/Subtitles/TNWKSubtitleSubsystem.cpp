@@ -495,7 +495,8 @@ bool UTNWKSubtitleSubsystem::EnsureOverlay()
             {
                 Self->MoveChoiceSelection(Delta, true);
             }
-        });
+        })
+        .IsUseKey([WeakThis](const FKey& Key) { return WeakThis.IsValid() && WeakThis->UseKeys.Contains(Key); });
 
     Viewport->AddViewportWidgetContent(Overlay.ToSharedRef(), ViewportZOrder);
     OverlayViewport = Viewport;

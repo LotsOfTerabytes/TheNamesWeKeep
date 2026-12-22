@@ -66,6 +66,7 @@ struct TNWKUI_API FTNWKPlayerSettings
     UPROPERTY() float SoundAll = 1.0f;
     UPROPERTY() float SoundVoices = 0.8f;
     UPROPERTY() float SoundWorld = 0.6f;
+    UPROPERTY() float SoundMusic = 0.5f;
 
     // Subtitles.
     UPROPERTY() bool bSubtitles = true;

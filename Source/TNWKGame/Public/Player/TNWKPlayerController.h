@@ -11,7 +11,7 @@ class ATNWKPlayerCharacter;
 
 /**
  * The player's controller (US-GPL-07). Each frame it samples one input frame from its ITNWKPlayerInputSource
- * (US-ENG-05's adapter, or the TEMP default), applies look to the gameplay camera in the same frame, and hands
+ * (US-ENG-05's adapter unless a test puts in its own), applies look to the gameplay camera in the same frame, and hands
  * movement intent to the character. It never moves the capsule itself.
  *
  * Scene hand-off (US-CIN-02): ReleaseControlToScene stops input the same frame; ResumeControlFromScene puts the

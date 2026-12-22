@@ -1,11 +1,12 @@
 #include "Player/TNWKPlayerController.h"
 
 #include "EnhancedPlayerInput.h"
-#include "Player/TNWKDefaultPlayerInputSource.h"
+
 #include "Player/TNWKGameplayCameraComponent.h"
 #include "Player/TNWKPlayerCameraManager.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "TNWKLog.h"
+#include "Wiring/TNWKInputLayerSource.h"
 
 DECLARE_CYCLE_STAT(TEXT("Player controller"), STAT_TNWKPlayerController, STATGROUP_TNWK);
 
@@ -49,7 +50,7 @@ void ATNWKPlayerController::EnsureInputSource()
 {
     if (!InputSource)
     {
-        SetInputSource(NewObject<UTNWKDefaultPlayerInputSource>(this, TEXT("TEMP_DefaultPlayerInputSource")));
+        SetInputSource(NewObject<UTNWKInputLayerSource>(this, TEXT("InputLayerSource")));
     }
     else if (!bBound && GetLocalPlayer())
     {

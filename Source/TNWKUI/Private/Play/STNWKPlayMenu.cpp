@@ -3,6 +3,7 @@
 #include "Cover/STNWKPaperButton.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
+#include "Prompts/STNWKSymbol.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -18,6 +19,9 @@ namespace
     constexpr float ColumnWidth = 960.0f;
     constexpr float FullScreenWidth = 1240.0f;
     constexpr float ParagraphGap = 14.0f;
+    constexpr float KeysPanelWidth = 1500.0f;
+    constexpr float KeysWidth = 200.0f;
+    constexpr float KeysGap = 6.0f;
 
     bool IsAccept(const FKey& Key)
     {
@@ -66,6 +70,7 @@ void STNWKPlayMenu::Construct(const FArguments& InArgs)
     NumButtons = Menu.Buttons.Num();
     BackButton = Menu.BackButton;
     OnAdjust = Menu.OnAdjust;
+    const TAttribute<bool> UsingController = InArgs._UsingController;
     Selected = FMath::Clamp(Menu.FirstSelected, 0, FMath::Max(0, NumButtons - 1));
 
     const auto FontOf = [Visuals](ETNWKCoverFace Face, float Px, ETNWKTextRole Role)
@@ -104,6 +109,53 @@ void STNWKPlayMenu::Construct(const FArguments& InArgs)
             .Font(FontOf(ETNWKCoverFace::Text, BodyPx, ETNWKTextRole::Body))
         ];
     }
+    // The keys in two columns, so the page fits at the largest text size too.
+    const TSharedRef<SVerticalBox> Columns[] = { SNew(SVerticalBox), SNew(SVerticalBox) };
+    for (int32 Index = 0; Index < Menu.Keys.Num(); ++Index)
+    {
+        const FTNWKPlayMenuKeys& Each = Menu.Keys[Index];
+        const TSharedRef<SHorizontalBox> Symbols = SNew(SHorizontalBox);
+        for (const bool bPad : { false, true })
+        {
+            for (const FKey& Key : bPad ? Each.Pad : Each.Keyboard)
+            {
+                const FTNWKSymbolSpec Spec = TNWKSymbols::ForKey(Key);
+                Symbols->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, KeysGap, 0.0f)
+                [
+                    SNew(SBox)
+                    .Visibility_Lambda([UsingController, bPad]() { return UsingController.Get() == bPad ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                    [
+                        SNew(STNWKSymbol).Visuals(Visuals).InkColour(Ink950()).Spec(Spec)
+                    ]
+                ];
+            }
+        }
+        const bool bForKeyboard = !Each.Keyboard.IsEmpty();
+        const bool bForPad = !Each.Pad.IsEmpty();
+        Columns[Index * 2 < Menu.Keys.Num() ? 0 : 1]->AddSlot().AutoHeight()
+        [
+            SNew(SHorizontalBox)
+            .Visibility_Lambda([UsingController, bForKeyboard, bForPad]() { return (UsingController.Get() ? bForPad : bForKeyboard) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 0.0f, KeysGap)
+            [
+                SNew(SBox).MinDesiredWidth(KeysWidth)[ Symbols ]
+            ]
+            + SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center).Padding(12.0f, 0.0f, 0.0f, KeysGap)
+            [
+                SNew(STextBlock).Text(Each.Meaning).ColorAndOpacity(Ink950()).AutoWrapText(true)
+                .Font(FontOf(ETNWKCoverFace::Text, BodyPx, ETNWKTextRole::Body))
+            ]
+        ];
+    }
+    if (Menu.Keys.Num() > 0)
+    {
+        Column->AddSlot().AutoHeight()
+        [
+            SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1.0f).Padding(0.0f, 0.0f, RuleGapPx * 2.0f, 0.0f)[ Columns[0] ]
+            + SHorizontalBox::Slot().FillWidth(1.0f)[ Columns[1] ]
+        ];
+    }
     for (int32 Index = 0; Index < NumButtons; ++Index)
     {
         Column->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(-12.0f, Index == 0 ? RuleGapPx : TargetSpacingPx, 0.0f, 0.0f)
@@ -111,7 +163,7 @@ void STNWKPlayMenu::Construct(const FArguments& InArgs)
             SNew(STNWKPaperButton)
             .Label(Menu.Buttons[Index])
             .Visuals(Visuals)
-            .Glyph_Lambda([this]() { return bGamepad ? ETNWKGlyph::Cross : ETNWKGlyph::KeyCap; })
+            .Glyph_Lambda([UsingController]() { return UsingController.Get() ? ETNWKGlyph::Cross : ETNWKGlyph::KeyCap; })
             .KeyLabel(NSLOCTEXT("TNWKPlay", "EnterKey", "Enter"))
             .ShowGlyph_Lambda([this, Index]() { return Selected == Index; }) // One key, one button: the one it would press.
             .IsSelected_Lambda([this, Index]() { return Selected == Index; })
@@ -145,7 +197,7 @@ void STNWKPlayMenu::Construct(const FArguments& InArgs)
             [
                 SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
                 [
-                    SNew(SBox).WidthOverride(Menu.bFullScreen ? FullScreenWidth : ColumnWidth)
+                    SNew(SBox).WidthOverride(Menu.bFullScreen ? FullScreenWidth : Menu.Keys.Num() > 0 ? KeysPanelWidth : ColumnWidth)
                     [
                         SNew(SBorder).BorderImage(TNWKCoverWidgets::WhiteBrush()).BorderBackgroundColor(Paper())
                         .Padding(FMargin(RuleGapPx * 2.0f))
@@ -171,7 +223,6 @@ void STNWKPlayMenu::Select(int32 Delta)
 FReply STNWKPlayMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
     const FKey Key = InKeyEvent.GetKey();
-    bGamepad = Key.IsGamepadKey();
     if (InKeyEvent.IsRepeat())
     {
         return FReply::Handled();

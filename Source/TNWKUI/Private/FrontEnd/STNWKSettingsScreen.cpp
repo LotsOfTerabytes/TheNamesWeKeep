@@ -23,6 +23,7 @@ namespace TNWKSettingsScreenPrivate
     static constexpr float RowPx = 56.0f;
     static constexpr float CellPx = 235.0f;
     static constexpr float ArrowPx = 48.0f;
+    static constexpr float RingPx = 8.0f;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -120,7 +121,7 @@ int32 STNWKSettingLine::OnPaint(const FPaintArgs& Args, const FGeometry& Allotte
 {
     const FVector2f Size = AllottedGeometry.GetLocalSize();
     const bool bPicked = IsSelected.Get();
-    const float Thick = bPicked ? UnderlinePx : 1.0f;
+    const float Thick = bPicked ? UnderlinePx : FMath::Max(1.0f, 1.0f / FMath::Max(AllottedGeometry.Scale, 0.1f)); // Never under a pixel, or some rows lose their line.
     TNWKInk::Fill(OutDrawElements, LayerId, AllottedGeometry, FVector2f(12.0f, Size.Y - 6.0f - Thick), FVector2f(FMath::Max(0.0f, Size.X - 24.0f), Thick),
         bPicked ? CardRed() : TNWKPaperUi::Divider());
     if (bPicked && ShowRing.Get()) { TNWKInk::FocusRing(OutDrawElements, LayerId + 1, AllottedGeometry, CardRed()); }
@@ -151,10 +152,11 @@ void STNWKSettingsScreen::Construct(const FArguments& InArgs)
     Visuals = InArgs._Visuals;
     Settings = InArgs._Settings;
     Remap = InArgs._Remap;
+    InUse = InArgs._InUse;
     UsingController = InArgs._UsingController;
     OnEdited = InArgs._OnEdited;
     OnClose = InArgs._OnClose;
-    Page = InArgs._StartPage == ETNWKSettingsPage::Buttons && !Remap.IsValid() ? ETNWKSettingsPage::Controls : InArgs._StartPage;
+    Page = HasPage(InArgs._StartPage) ? InArgs._StartPage : ETNWKSettingsPage::Controls;
     bPadColumn = UsingController.Get();
     bKeys = bPadColumn;
 
@@ -180,13 +182,15 @@ void STNWKSettingsScreen::Construct(const FArguments& InArgs)
     else { Across->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 8.0f, 0.0f)[ Symbol(EKeys::Gamepad_LeftShoulder, EKeys::Q) ]; }
     for (const FTNWKSettingsPage& Each : FTNWKSettingsPage::All())
     {
-        if (Each.Page == ETNWKSettingsPage::Buttons && !Remap.IsValid()) { continue; }
+        if (!HasPage(Each.Page)) { continue; }
         if (bCompact) { Upright->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, TargetSpacingPx)[ TabFor(Each) ]; }
         else { Across->AddSlot().AutoWidth().Padding(0.0f, 0.0f, TargetSpacingPx, 0.0f)[ TabFor(Each) ]; }
     }
     if (bCompact) { Upright->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(12.0f, 6.0f)[ Symbol(EKeys::Gamepad_RightShoulder, EKeys::E) ]; }
     else { Across->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Symbol(EKeys::Gamepad_RightShoulder, EKeys::E) ]; }
 
+    // The way out and the way back for a mouse or a touchpad alone.
+    const TAttribute<EVisibility> Resting = TAttribute<EVisibility>::CreateLambda([this]() { return IsAsking() || IsListening() ? EVisibility::Collapsed : EVisibility::Visible; });
     const TAttribute<EVisibility> Asking = TAttribute<EVisibility>::CreateLambda([this]() { return IsAsking() ? EVisibility::Visible : EVisibility::Collapsed; });
     const TSharedRef<SWidget> Main = SNew(SVerticalBox)
         + SVerticalBox::Slot().FillHeight(1.0f)
@@ -201,6 +205,23 @@ void STNWKSettingsScreen::Construct(const FArguments& InArgs)
                 + SHorizontalBox::Slot().FillWidth(1.0f)
                 [
                     TNWKPaperUi::Text(Visuals, TAttribute<FText>::CreateSP(this, &STNWKSettingsScreen::HelpText), ETNWKCoverFace::Text, 22.0f, ETNWKTextRole::Body, Ink800(), true)
+                ]
+                + SHorizontalBox::Slot().AutoWidth()
+                [
+                    SNew(SBox).Visibility(Resting)
+                    [
+                        SNew(SHorizontalBox)
+                        + SHorizontalBox::Slot().AutoWidth().Padding(0.0f, 0.0f, TargetSpacingPx, 0.0f)
+                        [
+                            SNew(STNWKPaperTab).Visuals(Visuals).Label(LOCTEXT("PutBack", "Put these back"))
+                            .OnChosen_Lambda([this]() { ResetPage(); })
+                        ]
+                        + SHorizontalBox::Slot().AutoWidth()
+                        [
+                            SNew(STNWKPaperTab).Visuals(Visuals).Label(LOCTEXT("Done", "Done"))
+                            .OnChosen_Lambda([this]() { Close(); })
+                        ]
+                    ]
                 ]
                 + SHorizontalBox::Slot().AutoWidth()
                 [
@@ -259,11 +280,23 @@ void STNWKSettingsScreen::Construct(const FArguments& InArgs)
     Refresh();
 }
 
+TArray<const FTNWKSettingRow*> STNWKSettingsScreen::RowsOf(ETNWKSettingsPage Which) const
+{
+    TArray<const FTNWKSettingRow*> Out;
+    for (const FTNWKSettingRow& Each : FTNWKSettingsPage::All()[static_cast<int32>(Which)].Rows)
+    {
+        if (InUse.IsEmpty() || InUse.Contains(Each.Id)) { Out.Add(&Each); }
+    }
+    return Out;
+}
+
 void STNWKSettingsScreen::Refresh()
 {
+    Shown = RowsOf(Page);
+    using TNWKSettingsScreenPrivate::RingPx;
     List->ClearChildren();
     Lines.Reset();
-    const int32 Num = IsButtonsPage() ? Remap->GetRows().Num() : Current().Rows.Num();
+    const int32 Num = IsButtonsPage() ? Remap->GetRows().Num() : Shown.Num();
     Selected = FMath::Clamp(Selected, 0, FMath::Max(0, Num - 1));
     for (int32 Index = 0; Index < Num; ++Index)
     {
@@ -275,7 +308,7 @@ void STNWKSettingsScreen::Refresh()
                 IsButtonsPage() ? BuildBinding(Index) : BuildSetting(Index)
             ];
         Lines.Add(Line);
-        List->AddSlot().Padding(0.0f, 0.0f, 14.0f, 0.0f)[ Line ];
+        List->AddSlot().Padding(RingPx, Index == 0 ? RingPx : 0.0f, 14.0f, Index == Num - 1 ? RingPx : 0.0f)[ Line ]; // Room for the focus ring, which is drawn outside the row.
     }
     List->ScrollToStart();
     Hints->SetContent(BuildHints());
@@ -283,7 +316,7 @@ void STNWKSettingsScreen::Refresh()
 
 TSharedRef<SWidget> STNWKSettingsScreen::BuildSetting(int32 Index)
 {
-    const FTNWKSettingRow* Row = &Current().Rows[Index]; // The pages are never freed.
+    const FTNWKSettingRow* Row = Shown[Index];
     return SNew(SBox).MinDesiredHeight(TNWKSettingsScreenPrivate::RowPx).Padding(FMargin(16.0f, 6.0f, 16.0f, 12.0f))
         [
             SNew(SHorizontalBox)
@@ -389,8 +422,7 @@ FText STNWKSettingsScreen::HelpText() const
     {
         return Remap->GetMessage().IsEmpty() ? LOCTEXT("ButtonsHelp", "Left column: keyboard and mouse. Right column: controller.") : Remap->GetMessage();
     }
-    const TArray<FTNWKSettingRow>& Rows = Current().Rows;
-    return Rows.IsValidIndex(Selected) ? Rows[Selected].Help : FText();
+    return Shown.IsValidIndex(Selected) ? Shown[Selected]->Help : FText();
 }
 
 void STNWKSettingsScreen::SetPage(ETNWKSettingsPage InPage)
@@ -406,7 +438,7 @@ void STNWKSettingsScreen::Turn(int32 Delta)
 {
     const int32 Num = static_cast<int32>(ETNWKSettingsPage::Count);
     int32 Next = static_cast<int32>(Page);
-    do { Next = (Next + Delta + Num) % Num; } while (static_cast<ETNWKSettingsPage>(Next) == ETNWKSettingsPage::Buttons && !Remap.IsValid());
+    do { Next = (Next + Delta + Num) % Num; } while (!HasPage(static_cast<ETNWKSettingsPage>(Next)));
     SetPage(static_cast<ETNWKSettingsPage>(Next));
 }
 
@@ -415,12 +447,12 @@ void STNWKSettingsScreen::Select(int32 Delta)
     bKeys = true;
     if (Lines.Num() == 0) { return; }
     Selected = (Selected + Delta + Lines.Num()) % Lines.Num();
-    List->ScrollDescendantIntoView(Lines[Selected], !Visuals->bReducedMotion);
+    List->ScrollDescendantIntoView(Lines[Selected], !Visuals->bReducedMotion, EDescendantScrollDestination::IntoView, TNWKSettingsScreenPrivate::RingPx);
 }
 
 void STNWKSettingsScreen::Step(int32 Index, int32 Delta, bool bWrap)
 {
-    if (!IsButtonsPage() && Current().Rows.IsValidIndex(Index) && Current().Rows[Index].StepBy(Settings, Delta, bWrap)) { Edited(); }
+    if (Shown.IsValidIndex(Index) && Shown[Index]->StepBy(Settings, Delta, bWrap)) { Edited(); }
 }
 
 void STNWKSettingsScreen::Edited()
@@ -436,7 +468,8 @@ void STNWKSettingsScreen::ResetPage()
         Remap->ResetDevice(bPadColumn);
         return;
     }
-    Current().Reset(Settings);
+    const FTNWKPlayerSettings Fresh;
+    for (const FTNWKSettingRow* Row : Shown) { Row->Set(Settings, Row->Get(Fresh)); }
     Edited();
 }
 
@@ -457,10 +490,13 @@ FReply STNWKSettingsScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEve
         if (!bRepeat)
         {
             Remap->OnKey(Key);
+            JustGiven = Key;
             Hints->SetContent(BuildHints());
         }
         return FReply::Handled();
     }
+    if (bRepeat && Key == JustGiven) { return FReply::Handled(); }
+    JustGiven = FKey();
     if (IsAsking())
     {
         if (!bRepeat && (TNWKPaperUi::IsAcceptKey(Key) || TNWKPaperUi::IsBackKey(Key)))
@@ -483,7 +519,7 @@ FReply STNWKSettingsScreen::OnKeyDown(const FGeometry& MyGeometry, const FKeyEve
         {
             bPadColumn = bMore;
         }
-        else if (Current().Rows.IsValidIndex(Selected) && (!bRepeat || Current().Rows[Selected].Kind == ETNWKSettingKind::Slider))
+        else if (Shown.IsValidIndex(Selected) && (!bRepeat || Shown[Selected]->Kind == ETNWKSettingKind::Slider))
         {
             Step(Selected, bLess ? -1 : 1, false);
         }

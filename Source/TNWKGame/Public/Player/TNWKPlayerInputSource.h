@@ -16,8 +16,7 @@ class UTNWKPlayerInputSource : public UInterface
 /**
  * Where the player controller gets one frame of input (US-GPL-07). US-ENG-05 owns devices, Enhanced Input
  * contexts, remapping, hold-or-toggle triggers, dead zones and sensitivity; it is exposed here through a thin
- * adapter in TNWKGame so TNWKInput never depends on the game module. Until it lands,
- * UTNWKDefaultPlayerInputSource is a code-built stand-in.
+ * adapter, UTNWKInputLayerSource, so TNWKInput never depends on the game module.
  */
 class TNWKGAME_API ITNWKPlayerInputSource
 {

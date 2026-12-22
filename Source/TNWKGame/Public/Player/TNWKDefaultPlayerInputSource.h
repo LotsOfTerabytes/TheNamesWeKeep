@@ -10,6 +10,9 @@ class UInputMappingContext;
 class UEnhancedPlayerInput;
 
 /**
+ * No longer in play: UTNWKInputLayerSource replaced it. Kept as the record of the feel the owner approved, which
+ * TNWK.Game.PlayerOptions.MouseFeel holds the input layer to.
+ *
  * TEMP stand-in for US-ENG-05: builds Enhanced Input actions and one mapping context in code (no assets), so the
  * proof of concept walks Amos with a gamepad (a DualShock 4 through Steam Input or ENG-05's HID layer arrives on
  * the standard gamepad keys) or keyboard and mouse. Replaced by an adapter over ENG-05's IMC_Gameplay_DS4,

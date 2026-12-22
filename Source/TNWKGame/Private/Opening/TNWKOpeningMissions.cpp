@@ -274,7 +274,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::Scuffle(const FText& Objective)
 
 FTNWKOpeningStep ATNWKOpeningDirector::StopCoachAtTree()
 {
-    return Until(LOCTEXT("FellTree", "Fell the tree across the road before the coach reaches it"), [this, Held = MakeShared<float>(0.0f)](float DeltaSeconds)
+    return Until(LOCTEXT("FellTree", "Fell the tree across the road before the coach reaches it"), [this, Held = MakeShared<float>(0.0f), bWorking = MakeShared<bool>(false)](float DeltaSeconds)
     {
         const FVector Base = FPlaces::Pass + FVector(-520, FPlaces::TreeY, 0);
         const double CoachY = Coach->GetLeadLocation().Y;
@@ -302,17 +302,19 @@ FTNWKOpeningStep ATNWKOpeningDirector::StopCoachAtTree()
         if (!bNear)
         {
             *Held = 0.0f;
+            *bWorking = false;
             Hud->ClearPrompt();
             return false;
         }
         // The cut stays: stopping to look up the road costs nothing but the time.
-        if (Input().bPrimaryDown) { *Held += DeltaSeconds; }
+        const float Seconds = HoldTime(3.0f);
+        if (IsWorking(*bWorking)) { *Held += DeltaSeconds; }
         FTNWKPlayPrompt Prompt;
         Prompt.Verb = LOCTEXT("Chop", "Chop through");
         Prompt.bHold = true;
-        Prompt.Progress = FMath::Min(1.0f, *Held / 3.0f);
+        Prompt.Progress = FMath::Min(1.0f, *Held / Seconds);
         Hud->SetPrompt(Prompt);
-        if (*Held >= 3.0f)
+        if (*Held >= Seconds)
         {
             bTreeDown = true;
             Hud->ClearPrompt();
@@ -325,7 +327,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::StopCoachAtTree()
 
 FTNWKOpeningStep ATNWKOpeningDirector::StopCoachOnTheBend()
 {
-    return Until(LOCTEXT("TakeBridle", "Take the lead horse's bridle while the coach is slow on the bend"), [this, Held = MakeShared<float>(0.0f), bCaught = MakeShared<bool>(false)](float DeltaSeconds)
+    return Until(LOCTEXT("TakeBridle", "Take the lead horse's bridle while the coach is slow on the bend"), [this, Held = MakeShared<float>(0.0f), bWorking = MakeShared<bool>(false), bCaught = MakeShared<bool>(false)](float DeltaSeconds)
     {
         const double CoachY = Coach->GetLeadLocation().Y - FPlaces::Pass.Y;
         if (*bCaught)
@@ -354,16 +356,18 @@ FTNWKOpeningStep ATNWKOpeningDirector::StopCoachOnTheBend()
         if (!bNear)
         {
             *Held = 0.0f;
+            *bWorking = false;
             Hud->ClearPrompt();
             return false;
         }
-        *Held = Input().bPrimaryDown ? *Held + DeltaSeconds : 0.0f;
+        const float Seconds = HoldTime(1.0f);
+        *Held = IsWorking(*bWorking) ? *Held + DeltaSeconds : 0.0f;
         FTNWKPlayPrompt Prompt;
         Prompt.Verb = LOCTEXT("Bridle", "Take the bridle");
         Prompt.bHold = true;
-        Prompt.Progress = FMath::Min(1.0f, *Held);
+        Prompt.Progress = FMath::Min(1.0f, *Held / Seconds);
         Hud->SetPrompt(Prompt);
-        if (*Held >= 1.0f)
+        if (*Held >= Seconds)
         {
             *bCaught = true;
             Hud->ClearPrompt();

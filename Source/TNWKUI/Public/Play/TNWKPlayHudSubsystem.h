@@ -1,17 +1,21 @@
-// The Names We Keep: unofficial fan concept. The in-play interface the early playable needs: the objective line and
-// the context prompt (first cut of US-UI-01), and one paper menu used for the title, pause and end screens (first
-// cut of US-UI-05's front end). Values are DESIGN.md's; nothing here is a meter, a score or a timer.
+// The Names We Keep: unofficial fan concept. The in-play interface the early playable needs: the objective line, the
+// one prompt at a time its systems share (drawn by UTNWKPromptSubsystem, US-UI-01), and one paper menu used for the
+// title, pause and end screens (first cut of US-UI-05's front end). Values are DESIGN.md's; nothing here is a meter,
+// a score or a timer.
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 
 #include "TNWKGameInstanceSubsystem.h"
 #include "TNWKPlayHudSubsystem.generated.h"
 
 class SWidget;
 class UGameViewportClient;
+class UTNWKPromptSubsystem;
 struct FTNWKCoverVisuals;
+enum class ETNWKTextSize : uint8;
 
 /** Which of the four verb buttons a prompt names. The symbol follows the device last used. */
 enum class ETNWKPromptButton : uint8
@@ -32,6 +36,14 @@ struct TNWKUI_API FTNWKPlayPrompt
     float Progress = 0.0f;
 };
 
+/** One line of the controls page: the keys, drawn for the device last used, and what they do. A device with none leaves the line out. */
+struct TNWKUI_API FTNWKPlayMenuKeys
+{
+    TArray<FKey> Keyboard;
+    TArray<FKey> Pad;
+    FText Meaning;
+};
+
 /** A full-screen paper menu. */
 struct TNWKUI_API FTNWKPlayMenu
 {
@@ -40,6 +52,7 @@ struct TNWKUI_API FTNWKPlayMenu
     FText Line;
     /** Reading text, one paragraph per entry. */
     TArray<FText> Body;
+    TArray<FTNWKPlayMenuKeys> Keys;
     TArray<FText> Buttons;
     /** Small print at the bottom. */
     FText Footnote;
@@ -79,12 +92,16 @@ public:
     const FText& GetObjective() const { return Objective; }
 
     void SetPrompt(const FTNWKPlayPrompt& InPrompt);
-    void ClearPrompt() { Prompt.Reset(); }
+    void ClearPrompt();
     const TOptional<FTNWKPlayPrompt>& GetPrompt() const { return Prompt; }
 
-    /** Which symbols prompts use. Set from the player's input frame. */
-    void SetUsingGamepad(bool bGamepad) { bUsingGamepad = bGamepad; }
-    bool IsUsingGamepad() const { return bUsingGamepad; }
+    /** Which symbols are showing: UTNWKPromptSubsystem decides, for every screen. */
+    bool IsUsingGamepad() const;
+
+    void SetTextSize(ETNWKTextSize Size);
+    void SetWideMargin(bool bWide);
+    /** Holds are one press to start and one to let go: prompts say "Toggle". */
+    void SetToggleHolds(bool bToggle) { bToggleHolds = bToggle; }
 
     /** Opens a menu, replacing any other. OnChosen fires once with the button index; the menu closes first. */
     void OpenMenu(const FTNWKPlayMenu& InMenu, FTNWKOnMenuChosen OnChosen);
@@ -93,6 +110,8 @@ public:
     void SetPointer(bool bShown);
     bool IsMenuOpen() const { return Menu.IsSet(); }
     const FTNWKPlayMenu* GetMenu() const { return Menu.GetPtrOrNull(); }
+    /** Call every frame while a menu is open, paused or not. */
+    void KeepFocus() const;
     /** The menu widget's answer; tests call it too. */
     void ChooseMenuButton(int32 Button);
 
@@ -114,5 +133,6 @@ private:
     TOptional<FTNWKPlayPrompt> Prompt;
     TOptional<FTNWKPlayMenu> Menu;
     FTNWKOnMenuChosen MenuChosen;
-    bool bUsingGamepad = false;
+    TWeakObjectPtr<UTNWKPromptSubsystem> Prompts;
+    bool bToggleHolds = false;
 };

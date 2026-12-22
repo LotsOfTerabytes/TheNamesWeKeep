@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "FreeRoam/TNWKFreeRoamSave.h"
 #include "GameFramework/Actor.h"
+#include "Prompts/TNWKPromptTypes.h"
 #include "Save/TNWKSaveSubsystem.h"
 #include "Script/TNWKMissionDirector.h"
 #include "Subsystems/SubsystemCollection.h"
@@ -650,6 +651,7 @@ void UTNWKFreeRoamDirector::StepChoice(const FTNWKRoamFrame& Frame)
     const UTNWKFreeRoamActivity& Activity = *Activities[Target.Index];
     const bool bWork = Activity.Kind == ETNWKRoamActivityKind::Work;
     const bool bHold = bWork || Activity.HoldSeconds > 0.0f;
+    const float HoldSeconds = FTNWKHoldPolicy::EffectiveSeconds(Activity.HoldSeconds, PlayerHoldSeconds);
     bool bGo = false;
     if (bWork)
     {
@@ -658,13 +660,13 @@ void UTNWKFreeRoamDirector::StepChoice(const FTNWKRoamFrame& Frame)
     else if (bHold)
     {
         Held = bArmed && bWorking ? Held + Frame.DeltaSeconds : 0.0f;
-        bGo = Held >= Activity.HoldSeconds;
+        bGo = Held >= HoldSeconds;
     }
     else
     {
         bGo = bArmed && Frame.bPrimaryPressed;
     }
-    SetPrompt(Activity.Verb, ETNWKPromptButton::Primary, bHold, bHold && !bWork ? Held / Activity.HoldSeconds : 0.0f);
+    SetPrompt(Activity.Verb, ETNWKPromptButton::Primary, bHold, bHold && !bWork ? Held / HoldSeconds : 0.0f);
     if (bGo) { Begin(Target.Index, Frame); }
 }
 

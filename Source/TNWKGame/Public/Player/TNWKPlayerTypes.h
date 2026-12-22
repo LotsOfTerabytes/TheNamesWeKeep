@@ -215,6 +215,21 @@ struct TNWKGAME_API FTNWKPlayerInputFrame
     UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bJumpPressed = false;
 
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bPausePressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bMapPressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bNotebookPressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bWhistlePressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bObjectivePressed = false;
+
     /** Mouse wheel notches this frame: positive brings the camera closer. */
     UPROPERTY(BlueprintReadOnly, Category = "Input")
     float ZoomSteps = 0.0f;

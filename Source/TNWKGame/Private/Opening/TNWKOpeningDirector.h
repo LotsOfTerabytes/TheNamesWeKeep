@@ -29,13 +29,16 @@ class UTNWKFocusTargetComponent;
 class UTNWKGreyboxFigure;
 class UTNWKOpeningSound;
 class UTNWKFreeRoamDirector;
+class UTNWKFrontEndSubsystem;
 class UTNWKMissionDirector;
 class UTNWKPlayHudSubsystem;
 class UTNWKStorySubsystem;
 class UTNWKSubtitleSubsystem;
 struct FTNWKMissionEvent;
 struct FTNWKRoamEvent;
+struct FTNWKPlayerSettings;
 struct FTNWKWildlifeEvent;
+enum class ETNWKSettingsPage : uint8;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTNWKOpening, Log, All);
 
@@ -85,8 +88,10 @@ public:
     void OpenTitle();
     /** The controls page, over the title or the pause menu; Back returns to it. */
     void OpenControls(TFunction<void()> Back);
-    void OpenSettings(TFunction<void()> Back, int32 Row = 0);
-    void ApplySettings();
+    void OpenSettings(TFunction<void()> Back);
+    void OpenSettings(TFunction<void()> Back, ETNWKSettingsPage Page);
+    /** The settings this level's own things answer to; UTNWKPlayerOptionsSubsystem does the input and the camera. */
+    void ApplySettings(const FTNWKPlayerSettings& Settings);
     void StartNewGame();
     bool ContinueGame();
 #if !UE_BUILD_SHIPPING
@@ -136,6 +141,11 @@ private:
     void ShowEnd();
     void OpenPause();
     void ShowObjectiveAgain();
+    /** Pause, map, notebook, whistle and objective, on whatever keys the player has given them. */
+    void HandleButtons();
+    /** True while a held verb is going on: the button is down, or with one-press holds, between two presses. */
+    bool IsWorking(bool& bWorking) const;
+    float HoldTime(float Seconds) const;
     /** Keeps the current cover up until the world around the player has streamed in. */
     void HoldForStreaming(TFunction<void()> Release);
     static void CaptureSkyAtOnce(bool bAtOnce);
@@ -244,6 +254,7 @@ private:
     TWeakObjectPtr<UTNWKMissionDirector> Missions;
     TWeakObjectPtr<UTNWKCoverSubsystem> CoverApi;
     TWeakObjectPtr<UTNWKPlayHudSubsystem> Hud;
+    TWeakObjectPtr<UTNWKFrontEndSubsystem> FrontEnd;
     TWeakObjectPtr<UTNWKSubtitleSubsystem> Subtitles;
     TWeakObjectPtr<UTNWKConversationDirector> Conversations;
     TWeakObjectPtr<UTNWKAtmosphereDirector> Atmosphere;

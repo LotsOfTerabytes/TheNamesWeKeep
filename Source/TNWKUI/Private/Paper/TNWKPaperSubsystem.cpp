@@ -43,6 +43,17 @@ void UTNWKPaperSubsystem::SetTextSize(ETNWKTextSize Size)
     Visuals->TextSize = Size;
 }
 
+void UTNWKPaperSubsystem::SetPageKeys(const TArray<FKey>& ForMap, const TArray<FKey>& ForNotebook)
+{
+    MapKeys = ForMap;
+    NotebookKeys = ForNotebook;
+}
+
+void UTNWKPaperSubsystem::KeepFocus() const
+{
+    if (Host.IsValid()) { Host->KeepFocus(); }
+}
+
 void UTNWKPaperSubsystem::Show(const TSharedRef<SWidget>& Widget, FSimpleDelegate OnClosed)
 {
     Closed = OnClosed;
@@ -68,6 +79,8 @@ void UTNWKPaperSubsystem::Open(const FTNWKPaperStory& Story, ETNWKPaperTab Tab, 
         .Story(Story)
         .Map(Map)
         .StartTab(Tab)
+        .MapKeys(MapKeys)
+        .NotebookKeys(NotebookKeys)
         .UsingController(TNWKPaperSubsystemPrivate::UsingController(GetGameInstance()))
         .OnReadAloud(OnReadAloud)
         .OnMarksChanged_Lambda([Weak]() { if (Weak.IsValid()) { Weak->OnMarksChanged.Broadcast(); } })

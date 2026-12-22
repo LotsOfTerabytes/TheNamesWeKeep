@@ -145,6 +145,7 @@ void STNWKSubtitleOverlay::Construct(const FArguments& InArgs)
     OnChoiceHovered = InArgs._OnChoiceHovered;
     OnChoiceConfirmed = InArgs._OnChoiceConfirmed;
     OnChoiceMoved = InArgs._OnChoiceMoved;
+    IsUseKey = InArgs._IsUseKey;
 
     SetVisibility(EVisibility::SelfHitTestInvisible);
 
@@ -334,7 +335,7 @@ FReply STNWKSubtitleOverlay::OnKeyDown(const FGeometry& MyGeometry, const FKeyEv
         OnChoiceMoved.ExecuteIfBound(1);
         return FReply::Handled();
     }
-    if (Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Enter || Key == EKeys::E || Key == EKeys::Virtual_Accept)
+    if (Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Enter || Key == EKeys::Virtual_Accept || (IsUseKey && IsUseKey(Key)))
     {
         OnChoiceConfirmed.ExecuteIfBound(Selected);
         return FReply::Handled();

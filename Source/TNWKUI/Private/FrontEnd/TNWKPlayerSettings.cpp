@@ -22,7 +22,7 @@ namespace TNWKSettingsPrivate
     static FText Percent(float Value) { return FText::Format(LOCTEXT("Percent", "{0}%"), FMath::RoundToInt32(Value * 100.0f)); }
     static FText PercentOrOff(float Value) { return Value < 0.005f ? LOCTEXT("Off", "Off") : Percent(Value); }
     static FText Whole(float Value) { return FText::AsNumber(FMath::RoundToInt32(Value)); }
-    static FText Degrees(float Value) { return FText::Format(LOCTEXT("Degrees", "{0} degrees"), FMath::RoundToInt32(Value)); }
+    static FText Degrees(float Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), FMath::RoundToInt32(Value)); }
     static FText Seconds(float Value)
     {
         FNumberFormattingOptions Options;
@@ -94,7 +94,7 @@ namespace TNWKSettingsPrivate
                 { LOCTEXT("Near", "Near"), LOCTEXT("Standard", "Standard"), LOCTEXT("Far", "Far") }));
             Rows.Add(Slider(TEXT("field_of_view"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "Wider shows more to the sides. If motion makes you ill, try wider."), &S::FieldOfView, 70.0f, 100.0f, 1.0f, &Degrees));
             Rows.Add(Switch(TEXT("auto_recentre"), LOCTEXT("AutoRecentre", "Camera swings back by itself"), LOCTEXT("AutoRecentreHelp", "Off: the camera only turns when you turn it."), &S::bAutoRecentre));
-            Rows.Add(Switch(TEXT("toggle_run"), LOCTEXT("ToggleRun", "Run with one press"), LOCTEXT("ToggleRunHelp", "Off: hold to run. On: press once to run, and again to stop."), &S::bToggleRun));
+            Rows.Add(Switch(TEXT("toggle_run"), LOCTEXT("ToggleRun", "Run with one press"), LOCTEXT("ToggleRunHelp", "Off: hold the key to run. On: press once to run, and again to stop. The stick's click is always one press."), &S::bToggleRun));
             Rows.Add(Switch(TEXT("toggle_aim"), LOCTEXT("ToggleAim", "Aim with one press"), LOCTEXT("ToggleAimHelp", "Off: hold to aim. On: press once to aim, and again to stop."), &S::bToggleAim));
             Rows.Add(Switch(TEXT("follow_road"), LOCTEXT("FollowRoad", "Horse keeps to the road"), LOCTEXT("FollowRoadHelp", "Let go of the reins on a road and the horse follows it."), &S::bFollowRoad));
             Rows.Add(Slider(TEXT("stick_x"), LOCTEXT("StickX", "Stick speed, side to side"), LOCTEXT("StickXHelp", "How fast the view turns with the stick pushed all the way."), &S::StickX, 0.3f, 2.5f, 0.05f, &Percent));
@@ -125,6 +125,7 @@ namespace TNWKSettingsPrivate
             Rows.Add(Slider(TEXT("sound_all"), LOCTEXT("SoundAll", "Everything"), LOCTEXT("SoundAllHelp", "All sound together."), &S::SoundAll, 0.0f, 1.0f, 0.05f, &PercentOrOff));
             Rows.Add(Slider(TEXT("sound_voices"), LOCTEXT("SoundVoices", "Voices"), LOCTEXT("SoundVoicesHelp", "What people say."), &S::SoundVoices, 0.0f, 1.0f, 0.05f, &PercentOrOff));
             Rows.Add(Slider(TEXT("sound_world"), LOCTEXT("SoundWorld", "The world"), LOCTEXT("SoundWorldHelp", "Wind, water, hooves and tools."), &S::SoundWorld, 0.0f, 1.0f, 0.05f, &PercentOrOff));
+            Rows.Add(Slider(TEXT("sound_music"), LOCTEXT("SoundMusic", "Music"), LOCTEXT("SoundMusicHelp", "The music on its own. Everything else stays as it is."), &S::SoundMusic, 0.0f, 1.0f, 0.05f, &PercentOrOff));
         }
         {
             TArray<FTNWKSettingRow>& Rows = Page(ETNWKSettingsPage::Subtitles, LOCTEXT("SubtitlesPage", "Subtitles"));

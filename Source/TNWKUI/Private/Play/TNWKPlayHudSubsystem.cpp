@@ -1,7 +1,6 @@
 #include "Play/TNWKPlayHudSubsystem.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
-#include "Cover/STNWKPaperButton.h"
 #include "Cover/TNWKCoverStyle.h"
 #include "Cover/TNWKCoverVisuals.h"
 #include "Engine/GameInstance.h"
@@ -9,7 +8,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "Paper/TNWKScreenHost.h"
 #include "Play/STNWKPlayMenu.h"
+#include "Prompts/TNWKPromptSubsystem.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -22,8 +23,6 @@ namespace
 {
     constexpr float ObjectivePx = 40.0f;
     constexpr float SupportPx = 22.0f;
-    constexpr float PromptVerbPx = 32.0f;
-    constexpr float HoldBarPx = 5.0f;
     constexpr float FadeSeconds = 0.6f;
     constexpr float HudScrimAlpha = 0.6f;
 
@@ -39,26 +38,14 @@ namespace
         return &Brush;
     }
 
-    ETNWKGlyph PadGlyph(ETNWKPromptButton Button)
+    ETNWKPromptRole RoleOf(ETNWKPromptButton Button)
     {
         switch (Button)
         {
-        case ETNWKPromptButton::Back: return ETNWKGlyph::Circle;
-        case ETNWKPromptButton::Adjust: return ETNWKGlyph::Square;
-        case ETNWKPromptButton::Mount: return ETNWKGlyph::Triangle;
-        default: return ETNWKGlyph::Cross;
-        }
-    }
-
-    /** The default keys (UTNWKDefaultPlayerInputSource). US-ENG-05's binding map replaces this with the player's own. */
-    FText KeyLabel(ETNWKPromptButton Button)
-    {
-        switch (Button)
-        {
-        case ETNWKPromptButton::Back: return INVTEXT("Q");
-        case ETNWKPromptButton::Adjust: return INVTEXT("R");
-        case ETNWKPromptButton::Mount: return INVTEXT("F");
-        default: return INVTEXT("E");
+        case ETNWKPromptButton::Back: return ETNWKPromptRole::Back;
+        case ETNWKPromptButton::Adjust: return ETNWKPromptRole::Adjust;
+        case ETNWKPromptButton::Mount: return ETNWKPromptRole::Doors;
+        default: return ETNWKPromptRole::Primary;
         }
     }
 }
@@ -66,6 +53,7 @@ namespace
 void UTNWKPlayHudSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    Prompts = Collection.InitializeDependency<UTNWKPromptSubsystem>();
     Visuals = MakeShared<FTNWKCoverVisuals>();
     Visuals->InitFromStyle(*GetDefault<UTNWKCoverStyle>(), nullptr, nullptr, nullptr);
 }
@@ -105,10 +93,6 @@ void UTNWKPlayHudSubsystem::EnsureHud()
 
     const TWeakObjectPtr<UTNWKPlayHudSubsystem> Weak(this);
     const TSharedPtr<FTNWKCoverVisuals> V = Visuals;
-    const auto PromptOf = [Weak]() -> const FTNWKPlayPrompt*
-    {
-        return Weak.IsValid() ? Weak->Prompt.GetPtrOrNull() : nullptr;
-    };
     const auto FontOf = [V](ETNWKCoverFace Face, float Px, ETNWKTextRole TextRole)
     {
         return TAttribute<FSlateFontInfo>::CreateLambda([V, Face, Px, TextRole]() { return V->Font(Face, Px, TextRole); });
@@ -119,7 +103,7 @@ void UTNWKPlayHudSubsystem::EnsureHud()
         SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
 
         // Objective line: top left inside the HUD margin.
-        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(HudMargin(false))
+        + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(TAttribute<FMargin>::CreateLambda([V]() { return HudMargin(V->bWideHudMargin); }))
         [
             SNew(SBorder).BorderImage(HudScrim()).Padding(FMargin(20.0f, 10.0f))
             .Visibility_Lambda([Weak]() { return Weak.IsValid() && Weak->GetObjectiveOpacity() > 0.0f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
@@ -137,57 +121,6 @@ void UTNWKPlayHudSubsystem::EnsureHud()
                     SNew(STextBlock).ColorAndOpacity(UiMuted()).Font(FontOf(ETNWKCoverFace::Text, SupportPx, ETNWKTextRole::Small))
                     .Text_Lambda([Weak]() { return Weak.IsValid() ? Weak->ObjectiveSupport : FText(); })
                     .Visibility_Lambda([Weak]() { return Weak.IsValid() && !Weak->ObjectiveSupport.IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                ]
-            ]
-        ]
-
-        // Context prompt: bottom right inside the HUD margin.
-        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(HudMargin(false))
-        [
-            SNew(SBorder).BorderImage(HudScrim()).BorderBackgroundColor(WithAlpha(Scrim(), HudScrimAlpha)).Padding(FMargin(16.0f, 10.0f))
-            .Visibility_Lambda([PromptOf]() { return PromptOf() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-            [
-                SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                [
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(STNWKInputGlyph).Visuals(V).InkColour(UiInk())
-                        .Glyph_Lambda([Weak, PromptOf]()
-                        {
-                            const FTNWKPlayPrompt* P = PromptOf();
-                            return P && Weak->bUsingGamepad ? PadGlyph(P->Button) : ETNWKGlyph::KeyCap;
-                        })
-                        .KeyLabel_Lambda([PromptOf]() { const FTNWKPlayPrompt* P = PromptOf(); return P ? KeyLabel(P->Button) : FText(); })
-                    ]
-                    // Hold progress: a bar filling left to right under the symbol.
-                    + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 4.0f, 0.0f, 0.0f)
-                    [
-                        SNew(SBox).HeightOverride(HoldBarPx).HAlign(HAlign_Left)
-                        .Visibility_Lambda([PromptOf]() { const FTNWKPlayPrompt* P = PromptOf(); return P && P->bHold ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                        [
-                            SNew(SBox).WidthOverride_Lambda([PromptOf]() { const FTNWKPlayPrompt* P = PromptOf(); return FOptionalSize(P ? MinTargetPx * FMath::Clamp(P->Progress, 0.0f, 1.0f) : 0.0f); })
-                            [
-                                SNew(SBorder).BorderImage(TNWKCoverWidgets::WhiteBrush()).BorderBackgroundColor(UiInk())
-                            ]
-                        ]
-                    ]
-                ]
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.0f, 0.0f, 0.0f, 0.0f)
-                [
-                    SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(STextBlock).Text(NSLOCTEXT("TNWKPlay", "Hold", "Hold")).ColorAndOpacity(UiMuted())
-                        .Font(FontOf(ETNWKCoverFace::Text, MinTextPxAtReference, ETNWKTextRole::Small))
-                        .Visibility_Lambda([PromptOf]() { const FTNWKPlayPrompt* P = PromptOf(); return P && P->bHold ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                    ]
-                    + SVerticalBox::Slot().AutoHeight()
-                    [
-                        SNew(STextBlock).ColorAndOpacity(UiInk()).Font(FontOf(ETNWKCoverFace::Display, PromptVerbPx, ETNWKTextRole::Button))
-                        .Text_Lambda([PromptOf]() { const FTNWKPlayPrompt* P = PromptOf(); return P ? P->Verb : FText(); })
-                    ]
                 ]
             ]
         ]
@@ -230,8 +163,43 @@ float UTNWKPlayHudSubsystem::GetObjectiveOpacity() const
 
 void UTNWKPlayHudSubsystem::SetPrompt(const FTNWKPlayPrompt& InPrompt)
 {
-    EnsureHud();
     Prompt = InPrompt;
+    if (UTNWKPromptSubsystem* Drawn = Prompts.Get())
+    {
+        FTNWKPromptEntry Entry;
+        Entry.Verb = InPrompt.Verb;
+        Entry.Role = RoleOf(InPrompt.Button);
+        Entry.bHold = InPrompt.bHold;
+        Entry.bToggle = bToggleHolds;
+        Entry.Progress = InPrompt.Progress;
+        Drawn->SetPrompts(MakeArrayView(&Entry, 1));
+    }
+}
+
+void UTNWKPlayHudSubsystem::ClearPrompt()
+{
+    Prompt.Reset();
+    if (UTNWKPromptSubsystem* Drawn = Prompts.Get()) { Drawn->ClearPrompts(); }
+}
+
+bool UTNWKPlayHudSubsystem::IsUsingGamepad() const
+{
+    return Prompts.IsValid() && Prompts->IsUsingController();
+}
+
+void UTNWKPlayHudSubsystem::SetTextSize(ETNWKTextSize Size)
+{
+    Visuals->TextSize = Size;
+}
+
+void UTNWKPlayHudSubsystem::SetWideMargin(bool bWide)
+{
+    Visuals->bWideHudMargin = bWide;
+}
+
+void UTNWKPlayHudSubsystem::KeepFocus() const
+{
+    FTNWKScreenHost::KeepFocus(MenuWidget, Viewport.Get());
 }
 
 void UTNWKPlayHudSubsystem::OpenMenu(const FTNWKPlayMenu& InMenu, FTNWKOnMenuChosen OnChosen)
@@ -244,6 +212,7 @@ void UTNWKPlayHudSubsystem::OpenMenu(const FTNWKPlayMenu& InMenu, FTNWKOnMenuCho
     {
         const TWeakObjectPtr<UTNWKPlayHudSubsystem> Weak(this);
         SAssignNew(MenuWidget, STNWKPlayMenu).Visuals(Visuals).Menu(InMenu)
+            .UsingController_Lambda([Weak]() { return Weak.IsValid() && Weak->IsUsingGamepad(); })
             .OnChosen_Lambda([Weak](int32 Button)
             {
                 if (Weak.IsValid()) { Weak->ChooseMenuButton(Button); }

@@ -23,6 +23,9 @@ public:
         SLATE_ARGUMENT(FTNWKPaperStory, Story)
         SLATE_ARGUMENT(TSharedPtr<FTNWKSurveyMapModel>, Map)
         SLATE_ARGUMENT(ETNWKPaperTab, StartTab)
+        /** The keys that opened the map and the notebook, whatever the player has made them. */
+        SLATE_ARGUMENT(TArray<FKey>, MapKeys)
+        SLATE_ARGUMENT(TArray<FKey>, NotebookKeys)
         SLATE_ATTRIBUTE(bool, UsingController)
         /** Shows only the first of Story.Documents: no tabs, no list. */
         SLATE_ARGUMENT(bool, bOneDocument)
@@ -68,6 +71,8 @@ private:
     TArray<FTNWKFundPage> FundPages;
     TArray<const FTNWKPaperDocument*> Papers;
     TAttribute<bool> UsingController;
+    TArray<FKey> MapKeys;
+    TArray<FKey> NotebookKeys;
     FTNWKOnReadAloud OnReadAloud;
     FSimpleDelegate OnMarksChanged;
     FSimpleDelegate OnClose;

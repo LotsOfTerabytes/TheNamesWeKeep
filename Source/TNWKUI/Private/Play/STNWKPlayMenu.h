@@ -26,9 +26,12 @@ private:
 class STNWKPlayMenu : public SCompoundWidget
 {
 public:
-    SLATE_BEGIN_ARGS(STNWKPlayMenu) {}
+    SLATE_BEGIN_ARGS(STNWKPlayMenu)
+        : _UsingController(false)
+    {}
         SLATE_ARGUMENT(TSharedPtr<FTNWKCoverVisuals>, Visuals)
         SLATE_ARGUMENT(FTNWKPlayMenu, Menu)
+        SLATE_ATTRIBUTE(bool, UsingController)
         SLATE_EVENT(FTNWKOnMenuChosen, OnChosen)
     SLATE_END_ARGS()
 
@@ -52,5 +55,4 @@ private:
     int32 NumButtons = 0;
     int32 BackButton = INDEX_NONE;
     bool bKeys = false;
-    bool bGamepad = false;
 };

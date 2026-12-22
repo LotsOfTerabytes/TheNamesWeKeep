@@ -38,11 +38,17 @@ public:
 
     /** The live bindings. Without them the page of keys and buttons is left out. */
     void SetBindings(const TSharedPtr<ITNWKBindingList>& InBindings);
+    /** The rows something answers to in this game; the screen leaves the others out. None: every row (tests). */
+    void SetRowsInUse(TConstArrayView<const TCHAR*> Ids);
 
     /** Closes any settings screen already open. The caller pauses play. */
     void OpenSettings(ETNWKSettingsPage Page, FSimpleDelegate OnClosed);
     void Close();
+    /** Takes the screen away without a word to whoever opened it: the level is going. */
+    void Dismiss();
     bool IsOpen() const;
+    /** Call every frame while open, paused or not. */
+    void KeepFocus() const;
 
 private:
     /** The parts of the interface that live in this module. */
@@ -52,6 +58,7 @@ private:
     TSharedPtr<FTNWKScreenHost> Host;
     TSharedPtr<FTNWKRemapModel> Remap;
     FSimpleDelegate Closed;
+    TSet<FName> RowsInUse;
     bool bHasBindings = false;
     bool bUnsaved = false;
 };

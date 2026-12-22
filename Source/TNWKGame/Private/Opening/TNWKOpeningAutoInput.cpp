@@ -1,8 +1,11 @@
 #include "Opening/TNWKOpeningAutoInput.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/GameInstance.h"
+#include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "Horse/TNWKHorse.h"
 #include "Opening/TNWKOpeningDirector.h"
+#include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
 
@@ -64,7 +67,18 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
     }
     SinceTap += DeltaSeconds;
     const bool bMayTap = SinceTap > 0.6f;
-    if (Goal.bHoldPrimary)
+    const UGameInstance* Game = Director->GetGameInstance();
+    if (Goal.bHoldPrimary && Game->GetSubsystem<UTNWKFrontEndSubsystem>()->GetSettings().bToggleHolds)
+    {
+        // One press starts it, and pressing again would stop it: press only while nothing is moving.
+        const TOptional<FTNWKPlayPrompt>& Up = Game->GetSubsystem<UTNWKPlayHudSubsystem>()->GetPrompt();
+        if (bMayTap && !(Up.IsSet() && Up->Progress > 0.0f))
+        {
+            OutFrame.bPrimaryPressed = OutFrame.bPrimaryDown = true;
+            SinceTap = 0.0f;
+        }
+    }
+    else if (Goal.bHoldPrimary)
     {
         OutFrame.bPrimaryPressed = !bHeld;
         OutFrame.bPrimaryDown = true;

@@ -228,6 +228,8 @@ public:
 
     /** The player's setting: holds as a press to start and a press to stop (DESIGN.md, do 10). */
     bool bToggleHolds = false;
+    /** The player's hold time; FTNWKHoldPolicy turns it into each activity's own. */
+    float PlayerHoldSeconds = 0.8f;
 
     // ---- missions on offer ----
 

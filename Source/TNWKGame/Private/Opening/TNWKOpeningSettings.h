@@ -1,4 +1,5 @@
-// The Names We Keep: unofficial fan concept. The few settings the early playable offers. US-UI-05 owns the real screens.
+// The Names We Keep: unofficial fan concept. The early playable's first settings, kept only so a player's choices carry over
+// to the settings screen (US-UI-05), once. See TNWKPlayerOptions::CarryOver.
 
 #pragma once
 
@@ -44,6 +45,10 @@ public:
      */
     UPROPERTY(Config)
     bool bSmootherMotion = false;
+
+    /** The settings screen has these now. */
+    UPROPERTY(Config)
+    bool bCarriedOver = false;
 
     float VoiceVolume() const { return static_cast<float>(FMath::Clamp(Voices, 0, 10)) / 10.0f; }
     float MusicVolume() const { return FMath::Square(static_cast<float>(FMath::Clamp(Music, 0, 10)) / 10.0f) * 1.6f; }

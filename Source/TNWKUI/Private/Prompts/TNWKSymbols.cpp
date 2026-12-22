@@ -43,7 +43,8 @@ namespace TNWKSymbols
             || Key == EKeys::Gamepad_RightStick_Up || Key == EKeys::Gamepad_RightStick_Down
             || Key == EKeys::Gamepad_RightStick_Left || Key == EKeys::Gamepad_RightStick_Right) { Is(ETNWKSymbol::Stick, INVTEXT("R")); }
         else if (Key == EKeys::Gamepad_Special_Right) { Is(ETNWKSymbol::Pill, LOCTEXT("Options", "Options")); }
-        else if (Key == EKeys::Gamepad_Special_Left) { Is(ETNWKSymbol::Touchpad, LOCTEXT("Touchpad", "Touchpad")); }
+        // The small button left of the touchpad: what a DualShock 4 sends here until the project's own controller layer reads the touchpad (US-ENG-05).
+        else if (Key == EKeys::Gamepad_Special_Left) { Is(ETNWKSymbol::Pill, LOCTEXT("Share", "Share")); }
         else if (Key == EKeys::Gamepad_DPad_Up) { Is(ETNWKSymbol::DPadUp); }
         else if (Key == EKeys::Gamepad_DPad_Down) { Is(ETNWKSymbol::DPadDown); }
         else if (Key == EKeys::Gamepad_DPad_Left) { Is(ETNWKSymbol::DPadLeft); }

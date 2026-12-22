@@ -34,7 +34,7 @@
 #include "Paper/TNWKPaperSubsystem.h"
 #include "Weather/TNWKWeatherController.h"
 #include "Wildlife/TNWKWildlifeDirector.h"
-#include "Opening/TNWKOpeningSettings.h"
+#include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKGameplayCameraComponent.h"
@@ -42,7 +42,13 @@
 #include "Player/TNWKPlayerController.h"
 #include "Tests/AutomationCommon.h"
 #include "Save/TNWKSaveSubsystem.h"
+#include "Subtitles/TNWKSubtitleSubsystem.h"
 #include "UnrealClient.h"
+#include "Prompts/TNWKPromptSubsystem.h"
+#include "TNWKInputActionRegistry.h"
+#include "TNWKInputSubsystem.h"
+#include "Wiring/TNWKInputBindingList.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Widgets/SWidget.h"
 #include "Widgets/SWindow.h"
 #include "WorldState/StoryJournalState.h"
@@ -60,6 +66,12 @@ namespace TNWKOpeningTest
             for (TActorIterator<ATNWKOpeningDirector> It(World); It; ++It) { return *It; }
         }
         return nullptr;
+    }
+
+    UTNWKFrontEndSubsystem* Screens()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        return Director ? Director->GetGameInstance()->GetSubsystem<UTNWKFrontEndSubsystem>() : nullptr;
     }
 
     const TArray<FString>& ExpectedStages()
@@ -82,6 +94,7 @@ namespace TNWKOpeningTest
         double NextShotAt = 0.0;
         double NextBeatAt = 0.0;
         int32 Shot = 0;
+        TOptional<FTNWKPlayerSettings> Kept;
     };
 }
 
@@ -121,6 +134,16 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
             FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/%d_00_title.png"), Option), true, false);
         }
         Director->SetAutoPlay(Option, Option == 1);
+        if (FParse::Param(FCommandLine::Get(), TEXT("OnePressHolds")))
+        {
+            // The whole story with holds as one press, at a quicker hold time. For this run only.
+            Run->Kept = Screens()->GetSettings();
+            FTNWKPlayerSettings Settings = Run->Kept.GetValue();
+            Settings.bToggleHolds = true;
+            Settings.HoldSeconds = 0.5f;
+            Settings.bContentNotices = false;
+            Screens()->SetSettings(Settings, false);
+        }
         UTNWKOpeningAutoInput* Input = NewObject<UTNWKOpeningAutoInput>(Controller);
         Input->Setup(Director, Controller);
         Controller->SetInputSource(Input);
@@ -184,6 +207,7 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
     {
         ATNWKOpeningDirector* Director = FindDirector();
         if (!Director) { return; }
+        if (Run->Kept.IsSet()) { Screens()->SetSettings(Run->Kept.GetValue()); }
         AddInfo(FString::Printf(TEXT("Played in %.0f s of game time (%.0f s real)."), Director->GetWorld()->GetTimeSeconds() - Run->GameStartedAt, FPlatformTime::Seconds() - Run->StartedAt));
         for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
 
@@ -223,40 +247,88 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningKeysTest, "TNWK.Game.OpeningKeys",
 
 namespace TNWKOpeningTest
 {
-    void Key(const FKey& Which, bool bDown)
+    void Key(const FKey& Which, bool bDown, bool bRepeat = false)
     {
         const uint32* Code = nullptr;
         const uint32* Char = nullptr;
         FInputKeyManager::Get().GetCodesFromKey(Which, Code, Char);
         // The calls the Windows message loop makes for a key press.
-        if (bDown) { FSlateApplication::Get().OnKeyDown(Code ? *Code : 0, Char ? *Char : 0, false); }
+        if (bDown) { FSlateApplication::Get().OnKeyDown(Code ? *Code : 0, Char ? *Char : 0, bRepeat); }
         else { FSlateApplication::Get().OnKeyUp(Code ? *Code : 0, Char ? *Char : 0, false); }
+    }
+
+    void FindOfType(const TSharedRef<SWidget>& From, TConstArrayView<const TCHAR*> Types, TArray<TSharedRef<SWidget>>& Out)
+    {
+        for (const TCHAR* Type : Types)
+        {
+            if (From->GetTypeAsString() == Type) { Out.Add(From); }
+        }
+        FChildren* Children = From->GetAllChildren();
+        for (int32 Index = 0; Index < Children->Num(); ++Index) { FindOfType(Children->GetChildAt(Index), Types, Out); }
     }
 
     void FindButtons(const TSharedRef<SWidget>& From, TArray<TSharedRef<SWidget>>& Out)
     {
-        if (From->GetTypeAsString() == TEXT("STNWKPaperButton") || From->GetTypeAsString() == TEXT("STNWKChoiceRow")) { Out.Add(From); }
-        FChildren* Children = From->GetAllChildren();
-        for (int32 Index = 0; Index < Children->Num(); ++Index) { FindButtons(Children->GetChildAt(Index), Out); }
+        FindOfType(From, { TEXT("STNWKPaperButton"), TEXT("STNWKChoiceRow") }, Out);
     }
 
-    /** A mouse click in the middle of a button of the open menu or choice, by the route a real one takes. */
-    bool Click(int32 Button)
+    /** A mouse click on a widget, by the route a real one takes. */
+    bool ClickAt(const TSharedRef<SWidget>& Widget, const FVector2D& Share)
     {
         FSlateApplication& Slate = FSlateApplication::Get();
-        const TSharedPtr<SWidget> Focused = Slate.GetUserFocusedWidget(0);
-        TArray<TSharedRef<SWidget>> Buttons;
-        if (Focused.IsValid()) { FindButtons(Focused.ToSharedRef(), Buttons); }
-        const TSharedPtr<SWindow> Window = Focused.IsValid() ? Slate.FindWidgetWindow(Focused.ToSharedRef()) : nullptr;
-        if (!Buttons.IsValidIndex(Button) || !Window.IsValid()) { return false; }
-        const FGeometry& Where = Buttons[Button]->GetCachedGeometry();
-        const FVector2D At(Where.GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5)));
+        const TSharedPtr<SWindow> Window = Slate.FindWidgetWindow(Widget);
+        if (!Window.IsValid()) { return false; }
+        const FVector2D At(Widget->GetCachedGeometry().GetAbsolutePositionAtCoordinates(Share));
         const TSet<FKey> Held = { EKeys::LeftMouseButton };
         Slate.ProcessMouseMoveEvent(FPointerEvent(0, At, At - FVector2D(3, 0), TSet<FKey>(), FKey(), 0.0f, FModifierKeysState()));
         Slate.ProcessMouseButtonDownEvent(Window->GetNativeWindow(), FPointerEvent(0, At, At, Held, EKeys::LeftMouseButton, 0.0f, FModifierKeysState()));
         Slate.ProcessMouseButtonUpEvent(FPointerEvent(0, At, At, TSet<FKey>(), EKeys::LeftMouseButton, 0.0f, FModifierKeysState()));
         return true;
     }
+
+    /** The widgets of a type on the screen that has the keyboard. */
+    TArray<TSharedRef<SWidget>> OnScreen(const TCHAR* Type)
+    {
+        TArray<TSharedRef<SWidget>> Out;
+        const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetUserFocusedWidget(0);
+        if (Focused.IsValid()) { FindOfType(Focused.ToSharedRef(), { Type }, Out); }
+        return Out;
+    }
+
+    /** A mouse click in the middle of a button of the open menu or choice, by the route a real one takes. */
+    bool Click(int32 Button)
+    {
+        const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetUserFocusedWidget(0);
+        TArray<TSharedRef<SWidget>> Buttons;
+        if (Focused.IsValid()) { FindButtons(Focused.ToSharedRef(), Buttons); }
+        return Buttons.IsValidIndex(Button) && ClickAt(Buttons[Button], FVector2D(0.5, 0.5));
+    }
+
+    UTNWKInputSubsystem* InputLayer()
+    {
+        const ATNWKOpeningDirector* Director = FindDirector();
+        return Director ? UTNWKInputSubsystem::Get(Director->GetWorld()->GetFirstPlayerController()) : nullptr;
+    }
+
+    /** The player's own settings and keys, put back when a test that changes them ends. */
+    struct FKept
+    {
+        TOptional<FTNWKPlayerSettings> Settings;
+        FTNWKInputBindingSet Bindings;
+
+        void Keep()
+        {
+            Settings = Screens()->GetSettings();
+            Bindings = InputLayer()->GetBindings();
+        }
+        void PutBack() const
+        {
+            if (!Settings.IsSet() || !Screens() || !InputLayer()) { return; }
+            Screens()->SetSettings(Settings.GetValue());
+            InputLayer()->SetBindings(Bindings);
+            InputLayer()->SaveUserSettings();
+        }
+    };
 
     FString MenuTitle()
     {
@@ -333,13 +405,50 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
         ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.3f));
     };
     Shoot(TEXT("title"));
-    ClickOn(2, TEXT("Settings"));
+    const TSharedRef<FKept> Kept = MakeShared<FKept>();
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Kept]()
+    {
+        Kept->Keep();
+        FTNWKPlayerSettings Plain = Screens()->GetSettings();
+        Plain.MouseX = Plain.MouseY = 1.0f;
+        Screens()->SetSettings(Plain, false);
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        const FTNWKPlayMenu* Menu = FindDirector()->GetGameInstance()->GetSubsystem<UTNWKPlayHudSubsystem>()->GetMenu();
+        TestTrue(TEXT("A Settings button to click"), Menu && Click(Menu->Buttons.Num() - 3));
+    }, 0.3f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestTrue(TEXT("The click opens Settings"), Screens()->IsOpen()); }, 0.3f));
     Shoot(TEXT("settings"));
-    ClickOn(9, TEXT("Settings")); // Mouse speed, one step up; then back down with the left arrow.
-    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("A click steps the mouse speed up"), UTNWKOpeningSettings::Get()->MouseSpeed, 6); }, 0.1f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        // Mouse speed is the first row: further along its line, then a step back with the left arrow.
+        const TArray<TSharedRef<SWidget>> Controls = OnScreen(TEXT("STNWKSettingControl"));
+        TestTrue(TEXT("The mouse speed to click"), Controls.Num() > 0 && ClickAt(Controls[0], FVector2D(0.4, 0.5)));
+    }, 0.3f));
+    const TSharedRef<float> Speed = MakeShared<float>(1.0f);
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Speed]()
+    {
+        *Speed = Screens()->GetSettings().MouseX;
+        TestTrue(FString::Printf(TEXT("A click turns the mouse speed up (%.2f)"), *Speed), *Speed > 1.5f);
+        TestEqual(TEXT("And the mouse has it at once"), InputLayer()->GetTuning().MouseDegreesPerCountX, 0.05f * *Speed, 0.0001f);
+    }, 0.1f));
     Tap(EKeys::Left);
-    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("Left steps it down"), UTNWKOpeningSettings::Get()->MouseSpeed, 5); }, 0.2f));
-    ClickOn(0, TEXT("The Names We Keep"));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Speed, Kept]()
+    {
+        TestEqual(TEXT("Left steps it down"), Screens()->GetSettings().MouseX, *Speed - 0.05f, 0.001f);
+        FTNWKPlayerSettings Plain = Kept->Settings.GetValue();
+        Plain.MouseX = Plain.MouseY = 1.0f;
+        Plain.bInvertMouseX = Plain.bInvertMouseY = false;
+        Screens()->SetSettings(Plain, false); // The turn measured below is the one at 100%.
+        const TArray<TSharedRef<SWidget>> Tabs = OnScreen(TEXT("STNWKPaperTab"));
+        TestTrue(TEXT("Done, by the mouse alone"), Tabs.Num() > 0 && ClickAt(Tabs.Last(2), FVector2D(0.5, 0.5))); // Swap and Leave it come after it, unseen.
+    }, 0.2f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        TestFalse(TEXT("Done closes Settings"), Screens()->IsOpen());
+        TestEqual(TEXT("Back at the title"), MenuTitle(), FString(TEXT("The Names We Keep")));
+    }, 0.3f));
     ClickOn(1, TEXT("Controls"));
     Shoot(TEXT("controls"));
     Tap(EKeys::Escape); // Back by key after a click: the menu still has the keyboard.
@@ -402,10 +511,21 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
         Args.DeltaTime = 1.0f / 30.0f;
         Controller->InputKey(Args);
     }, 0.3f));
-    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, YawFrom]()
+    const TSharedRef<double> PitchFrom = MakeShared<double>(0.0);
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, YawFrom, PitchFrom]()
     {
-        const double Turned = FMath::Abs(FRotator::NormalizeAxis(FindDirector()->GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraRotation().Yaw - *YawFrom));
+        APlayerController* Controller = FindDirector()->GetWorld()->GetFirstPlayerController();
+        const double Turned = FMath::Abs(FRotator::NormalizeAxis(Controller->PlayerCameraManager->GetCameraRotation().Yaw - *YawFrom));
         TestTrue(FString::Printf(TEXT("600 mouse counts turn the view 30 degrees (%.1f)"), Turned), FMath::IsNearlyEqual(Turned, 30.0, 1.5));
+        *PitchFrom = Controller->PlayerCameraManager->GetCameraRotation().Pitch;
+        FInputKeyEventArgs Args = FInputKeyEventArgs::CreateSimulated(EKeys::MouseY, IE_Axis, -200.0f, 1);
+        Args.DeltaTime = 1.0f / 30.0f;
+        Controller->InputKey(Args);
+    }, 0.6f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, PitchFrom]()
+    {
+        const double Tipped = FMath::Abs(FRotator::NormalizeAxis(FindDirector()->GetWorld()->GetFirstPlayerController()->PlayerCameraManager->GetCameraRotation().Pitch - *PitchFrom));
+        TestTrue(FString::Printf(TEXT("200 counts down tip it 8 degrees (%.1f)"), Tipped), FMath::IsNearlyEqual(Tipped, 8.0, 0.8));
     }, 0.6f));
     Tap(EKeys::Escape);
     Expect(TEXT("After Escape"), true, true);
@@ -421,6 +541,7 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
     Expect(TEXT("Escape again"), true, true);
     Tap(EKeys::Escape);
     Expect(TEXT("Escape goes back"), false, false);
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Kept]() { Kept->PutBack(); }));
     return true;
 }
 
@@ -755,6 +876,365 @@ bool FTNWKOpeningLivingTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Escape did not open the pause menu as well"), Director->GetGameInstance()->GetSubsystem<UTNWKPlayHudSubsystem>()->IsMenuOpen());
         for (const FString& Problem : Director->GetProblems()) { AddError(Problem); }
     }, 0.3f));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningRebindTest, "TNWK.Game.OpeningRebind",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/**
+ * The player's own keys, start to finish and by real key events: change them from the pause menu, use them at once, find them
+ * again after the level reloads, and get back out whatever they are. For a real restart run it twice: with -Rebind=leave it
+ * stops with the new keys saved, and with -Rebind=check the next run begins by using them, then puts everything back.
+ */
+bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    using EAction = ETNWKInputAction;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    FString Phase;
+    FParse::Value(FCommandLine::Get(), TEXT("Rebind="), Phase);
+    const bool bCheckOnly = Phase == TEXT("check");
+
+    const auto Then = [](TFunction<void()> Work, float Wait = 0.15f) { ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Work = MoveTemp(Work)]() { Work(); }, Wait)); };
+    const auto Tap = [Then](const FKey& Which)
+    {
+        Then([Which]() { Key(Which, true); }, 0.1f);
+        Then([Which]() { Key(Which, false); }, 0.1f);
+    };
+    const auto Press = [Then](const FKey& Button)
+    {
+        const auto Send = [Button = Button.GetFName()](bool bDown)
+        {
+            const FPlatformUserId User = FPlatformUserId::CreateFromInternalId(0);
+            const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+            if (bDown) { FSlateApplication::Get().OnControllerButtonPressed(Button, User, Device, false); }
+            else { FSlateApplication::Get().OnControllerButtonReleased(Button, User, Device, false); }
+        };
+        Then([Send]() { Send(true); }, 0.1f);
+        Then([Send]() { Send(false); }, 0.1f);
+    };
+    const auto Shoot = [Then](const TCHAR* Name)
+    {
+        Then([Name]()
+        {
+            const FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
+            FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/r_%d_%s.png"), Size.Y, Name), true, false);
+        }, 0.4f);
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.4f));
+    };
+    const auto Bound = [this, Then](EAction Action, bool bPad, const FKey& Want, const TCHAR* What)
+    {
+        Then([this, Action, bPad, Want, What]()
+        {
+            const FKey Now = InputLayer()->GetBindings().GetFirstKey(FTNWKInputActionRegistry::FindRow(ETNWKInputContext::Shared, Action) != INDEX_NONE ? ETNWKInputContext::Shared : ETNWKInputContext::OnFoot,
+                Action, bPad ? ETNWKInputFamily::Gamepad : ETNWKInputFamily::KeyboardMouse);
+            TestEqual(What, Now.ToString(), Want.ToString());
+        });
+    };
+    const auto Paper = [this, Then](bool bOpen, const TCHAR* What)
+    {
+        Then([this, bOpen, What]() { TestEqual(What, FindDirector()->GetGameInstance()->GetSubsystem<UTNWKPaperSubsystem>()->IsOpen(), bOpen); }, 0.5f);
+    };
+    const auto Paused = [this, Then](bool bPaused, const TCHAR* What)
+    {
+        Then([this, bPaused, What]()
+        {
+            TestEqual(What, MenuTitle(), FString(bPaused ? TEXT("Paused") : TEXT("")));
+            TestEqual(FString(What) + TEXT(": play waits"), UGameplayStatics::IsGamePaused(FindDirector()), bPaused);
+        }, 0.4f);
+    };
+    const auto Settings = [this, Then](bool bOpen, const TCHAR* What) { Then([this, bOpen, What]() { TestEqual(What, Screens()->IsOpen(), bOpen); }, 0.3f); };
+    const TSharedRef<FVector> From = MakeShared<FVector>(FVector::ZeroVector);
+    const auto Walk = [this, Then, From](const FKey& Which, bool bShould, const TCHAR* What)
+    {
+        Then([From, Which]() { *From = PawnLocation(); Key(Which, true); });
+        Then([this, From, Which, bShould, What]()
+        {
+            Key(Which, false);
+            const double Walked = FVector::Dist2D(*From, PawnLocation());
+            TestTrue(FString::Printf(TEXT("%s (%.0f cm)"), What, Walked), bShould ? Walked > 60.0 : Walked < 5.0);
+        }, 0.8f);
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.4f));
+    };
+    const auto Begin = [Then]()
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+        Then([]() { if (ATNWKOpeningDirector* Director = FindDirector()) { Director->SetAutoPlay(0, false); Director->DebugFreeDay(TEXT("P02")); } });
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    };
+    /** From play to a row of the page of keys, by the keyboard. The page opens on the first row. */
+    const auto ToKeys = [Then, Tap, Settings](EAction Row, const FKey& PauseKey)
+    {
+        Tap(PauseKey);
+        Tap(EKeys::Down);
+        Tap(EKeys::Enter);
+        Settings(true, TEXT("Settings opens from the pause menu"));
+        Tap(EKeys::E); // The next tab: keys and buttons.
+        for (int32 Index = 0; Index < FTNWKInputBindingList::Listed().Find(Row); ++Index) { Then([]() { Key(EKeys::Down, true); Key(EKeys::Down, false); }, 0.03f); }
+    };
+    const auto Out = [Tap]() { Tap(EKeys::Escape); Tap(EKeys::Escape); };
+
+    const TSharedRef<FKept> Kept = MakeShared<FKept>();
+    Begin();
+    if (!bCheckOnly)
+    {
+        Then([Kept]()
+        {
+            Kept->Keep();
+            InputLayer()->SetBindings(FTNWKInputBindingSet());
+        });
+        Walk(EKeys::W, true, TEXT("W walks to begin with"));
+
+        ToKeys(EAction::Map, EKeys::Escape);
+        Shoot(TEXT("keys"));
+        Tap(EKeys::Enter);
+        Shoot(TEXT("keys_listening"));
+        Tap(EKeys::Escape);
+        Settings(true, TEXT("Escape leaves the key alone, not the screen"));
+        Bound(EAction::Map, false, EKeys::M, TEXT("The map keeps M"));
+        Tap(EKeys::Enter);
+        Tap(EKeys::N);
+        Bound(EAction::Map, false, EKeys::N, TEXT("The map is on N"));
+        Out();
+        Paused(false, TEXT("Two Escapes back to play"));
+
+        ToKeys(EAction::Primary, EKeys::Escape);
+        Tap(EKeys::Enter);
+        Tap(EKeys::F);
+        Shoot(TEXT("keys_taken"));
+        Bound(EAction::Primary, false, EKeys::E, TEXT("A taken key asks first"));
+        Tap(EKeys::Escape);
+        Bound(EAction::Mount, false, EKeys::F, TEXT("Leave it: Mount keeps F"));
+        Settings(true, TEXT("Leaving it keeps the screen"));
+        Tap(EKeys::Enter);
+        Tap(EKeys::F);
+        Tap(EKeys::Enter);
+        Bound(EAction::Primary, false, EKeys::F, TEXT("Swapped: Use is F"));
+        Bound(EAction::Mount, false, EKeys::E, TEXT("Swapped: Mount is E"));
+        Tap(EKeys::Enter);
+        Tap(EKeys::T);
+        Bound(EAction::Primary, false, EKeys::T, TEXT("Use is T"));
+        Out();
+
+        ToKeys(EAction::MoveForward, EKeys::Escape);
+        Tap(EKeys::Enter);
+        Tap(EKeys::I);
+        Out();
+
+        ToKeys(EAction::Pause, EKeys::Escape);
+        Tap(EKeys::Enter);
+        Tap(EKeys::P);
+        Bound(EAction::Pause, false, EKeys::P, TEXT("Pause is P"));
+        Shoot(TEXT("keys_changed"));
+        Out();
+        Paused(false, TEXT("Back in play"));
+
+        // The controller, by the events a real one makes: Options, D-pad, Cross, R1, Circle.
+        Press(EKeys::Gamepad_Special_Right);
+        Paused(true, TEXT("Options pauses"));
+        Press(EKeys::Gamepad_DPad_Down);
+        Press(EKeys::Gamepad_FaceButton_Bottom);
+        Settings(true, TEXT("Cross opens Settings"));
+        Press(EKeys::Gamepad_RightShoulder);
+        for (int32 Index = 0; Index < FTNWKInputBindingList::Listed().Find(EAction::Map); ++Index) { Press(EKeys::Gamepad_DPad_Down); }
+        Press(EKeys::Gamepad_DPad_Right);
+        Press(EKeys::Gamepad_FaceButton_Bottom);
+        Press(EKeys::Gamepad_RightShoulder);
+        Bound(EAction::Map, true, EKeys::Gamepad_RightShoulder, TEXT("The map is on R1"));
+        Shoot(TEXT("keys_pad"));
+        Press(EKeys::Gamepad_FaceButton_Right);
+        Press(EKeys::Gamepad_FaceButton_Right);
+        Paused(false, TEXT("Circle goes back to play"));
+        Press(EKeys::Gamepad_DPad_Right);
+        Paper(false, TEXT("D-pad right no longer opens the map"));
+        Press(EKeys::Gamepad_RightShoulder);
+        Paper(true, TEXT("R1 does"));
+        Press(EKeys::Gamepad_FaceButton_Right);
+        Paper(false, TEXT("Circle puts it away"));
+    }
+
+    const auto UseThem = [this, Then, Tap, Press, Shoot, Paper, Paused, Walk](const TCHAR* When)
+    {
+        Then([this, When]() { AddInfo(When); });
+        Walk(EKeys::I, true, TEXT("I walks"));
+        Walk(EKeys::W, false, TEXT("W doesn't"));
+        Tap(EKeys::M);
+        Paper(false, TEXT("M does nothing"));
+        Tap(EKeys::N);
+        Paper(true, TEXT("N opens the map"));
+        Tap(EKeys::N);
+        Paper(false, TEXT("N puts it away"));
+        Tap(EKeys::P);
+        Paused(true, TEXT("P pauses"));
+        Tap(EKeys::Escape);
+        Paused(false, TEXT("Escape goes back"));
+        Tap(EKeys::Escape);
+        Paused(true, TEXT("Escape still pauses too"));
+        Tap(EKeys::Escape);
+        Paused(false, TEXT("And goes back again"));
+
+        // A prompt by the pool: it shows T, and T does it.
+        Then([]() { FindDirector()->DebugPlace(FTNWKValleyShape::Pool() + FVector2D(0, 2690), -90.0f); });
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.5f));
+        Then([this]()
+        {
+            const UGameInstance* Game = FindDirector()->GetGameInstance();
+            const TOptional<FTNWKPlayPrompt>& Up = Game->GetSubsystem<UTNWKPlayHudSubsystem>()->GetPrompt();
+            TestTrue(TEXT("Something to do by the pool"), Up.IsSet());
+            AddInfo(FString::Printf(TEXT("The prompt says \"%s\""), Up.IsSet() ? *Up->Verb.ToString() : TEXT("nothing")));
+            const UTNWKPromptSubsystem* Prompts = Game->GetSubsystem<UTNWKPromptSubsystem>();
+            TestTrue(TEXT("The prompt shows it"), Prompts->GetRow(0).bWanted && Up.IsSet() && Prompts->GetRow(0).Entry.Verb.EqualTo(Up->Verb));
+            TestEqual(TEXT("With the key that is bound"), Prompts->GetKey(ETNWKPromptRole::Primary, false).ToString(), FString(TEXT("T")));
+            TestFalse(TEXT("Drawn as a key"), Prompts->IsUsingController());
+        });
+        Shoot(TEXT("prompt_key"));
+        Press(EKeys::Gamepad_DPad_Left); // Bound to nothing: only the symbols change.
+        Shoot(TEXT("prompt_pad"));
+        const auto Busy = [this, Then](bool bBusy, const TCHAR* What) { Then([this, bBusy, What]() { TestEqual(What, !UTNWKFreeRoamDirector::Get(FindDirector())->GetActiveActivity().IsNone(), bBusy); }, 0.4f); };
+        Tap(EKeys::E);
+        Busy(false, TEXT("E no longer does it"));
+
+        // A choice is answered by the same key, and the key still held down is not also the next thing Amos does.
+        const TSharedRef<int32> Chosen = MakeShared<int32>(INDEX_NONE);
+        Then([Chosen]()
+        {
+            FTNWKChoiceRequest Request;
+            Request.ConversationKey = -1;
+            Request.ChoiceId = TEXT("rebind_test");
+            for (int32 Index = 0; Index < 2; ++Index)
+            {
+                FTNWKChoiceOptionUI& Option = Request.Options.AddDefaulted_GetRef();
+                Option.OptionIndex = Index;
+                Option.Text = FText::AsNumber(Index);
+            }
+            FindDirector()->GetGameInstance()->GetSubsystem<UTNWKSubtitleSubsystem>()->OfferChoice(Request, FTNWKOnChoiceConfirmed::CreateLambda([Chosen](int64, int32 Option) { *Chosen = Option; }));
+        });
+        Tap(EKeys::E);
+        Then([this, Chosen]() { TestEqual(TEXT("E no longer answers a choice"), *Chosen, static_cast<int32>(INDEX_NONE)); });
+        Tap(EKeys::Down);
+        Then([]() { Key(EKeys::T, true); });
+        Then([this, Chosen]()
+        {
+            TestEqual(TEXT("T answers it"), *Chosen, 1);
+            FindDirector()->GetGameInstance()->GetSubsystem<UTNWKSubtitleSubsystem>()->CloseChoice(-1);
+        });
+        for (int32 Index = 0; Index < 4; ++Index) { Then([]() { Key(EKeys::T, true, true); }, 0.1f); }
+        Busy(false, TEXT("T held from the answer does nothing else"));
+        Then([]() { Key(EKeys::T, false); });
+        Tap(EKeys::T);
+        Busy(true, TEXT("T does it"));
+        Tap(EKeys::Q);
+        Busy(false, TEXT("Q gets up"));
+    };
+    UseThem(bCheckOnly ? TEXT("After a restart") : TEXT("At once"));
+    if (Phase == TEXT("leave")) { return true; }
+
+    if (!bCheckOnly)
+    {
+        // As a restart does it: forget the keys, read the file, open the level again.
+        Then([this]()
+        {
+            FConfigFile OnDisk;
+            // GGameUserSettingsIni is the file's name, not its path.
+            OnDisk.Read(FConfigCacheIni::GetDestIniFilename(*GGameUserSettingsIni, nullptr, *FPaths::GeneratedConfigDir()));
+            FTNWKInputBindingSet Saved;
+            Saved.Read(OnDisk);
+            TestEqual(TEXT("The file has the map on N"), Saved.GetFirstKey(ETNWKInputContext::Shared, EAction::Map, ETNWKInputFamily::KeyboardMouse).ToString(), FString(TEXT("N")));
+            InputLayer()->SetBindings(FTNWKInputBindingSet());
+            InputLayer()->SetBindings(Saved);
+        });
+        Then([this]() { if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open again.")); } });
+        Begin();
+        UseThem(TEXT("After reloading"));
+    }
+
+    // The controls page and the prompt follow the device in hand.
+    Press(EKeys::Gamepad_DPad_Left);
+    Then([this]() { TestTrue(TEXT("A controller button brings its symbols"), FindDirector()->GetGameInstance()->GetSubsystem<UTNWKPromptSubsystem>()->IsUsingController()); });
+    Press(EKeys::Gamepad_Special_Right);
+    Press(EKeys::Gamepad_DPad_Down);
+    Press(EKeys::Gamepad_DPad_Down);
+    Press(EKeys::Gamepad_FaceButton_Bottom);
+    Then([this]() { TestEqual(TEXT("The controls page"), MenuTitle(), FString(TEXT("Controls"))); }, 0.3f);
+    Shoot(TEXT("controls_pad"));
+    Then([]() { Key(EKeys::LeftShift, true); Key(EKeys::LeftShift, false); });
+    Shoot(TEXT("controls_keys"));
+    Tap(EKeys::Up);
+    Tap(EKeys::Enter);
+    Settings(true, TEXT("Change the keys opens the page of keys"));
+
+    // Everything back as it came, from the same page, and the old keys work.
+    Tap(EKeys::R);
+    Bound(EAction::Map, false, EKeys::M, TEXT("Put back: the map is on M"));
+    Then([this]()
+    {
+        // The game behind takes the keyboard: the screen takes it back, so Escape still gets out.
+        FSlateApplication::Get().SetAllUserFocusToGameViewport();
+    });
+    Tap(EKeys::Escape);
+    Settings(false, TEXT("Escape leaves the page even after losing the keyboard"));
+    Tap(EKeys::Escape);
+    Tap(EKeys::Escape);
+    Paused(false, TEXT("Out to play"));
+    Walk(EKeys::W, true, TEXT("W walks again"));
+    Tap(EKeys::M);
+    Paper(true, TEXT("M opens the map again"));
+    Tap(EKeys::Escape);
+    Then([Kept, bCheckOnly]()
+    {
+        if (bCheckOnly) { InputLayer()->ResetBindings(ETNWKInputFamily::Gamepad); InputLayer()->SaveUserSettings(); }
+        else { Kept->PutBack(); }
+    });
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningScreensTest, "TNWK.Game.OpeningScreens",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** Every page of the settings screen and the controls page at two window sizes and two text sizes, for people to look at. */
+bool FTNWKOpeningScreensTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    const auto Then = [](TFunction<void()> Work, float Wait = 0.2f) { ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Work = MoveTemp(Work)]() { Work(); }, Wait)); };
+    const auto Shoot = [Then](const FString& Name)
+    {
+        Then([Name]()
+        {
+            const FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
+            FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/s_%d_%s.png"), Size.Y, *Name), true, false);
+        }, 0.5f);
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.4f));
+    };
+    const TSharedRef<FKept> Kept = MakeShared<FKept>();
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    Then([Kept]() { FindDirector()->SetAutoPlay(0, false); Kept->Keep(); Screens()->SetSettings(FTNWKPlayerSettings(), false); });
+    for (const TCHAR* Size : { TEXT("1280x720w"), TEXT("1920x1080w") })
+    for (const ETNWKTextSize Text : { ETNWKTextSize::Percent100, ETNWKTextSize::Percent150 })
+    {
+        Then([Size]() { GEngine->Exec(FindDirector()->GetWorld(), *FString::Printf(TEXT("r.SetRes %s"), Size)); });
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.0f));
+        const FString Big = Text == ETNWKTextSize::Percent150 ? TEXT("_big") : TEXT("");
+        Then([Text]() { FTNWKPlayerSettings Now; Now.TextSize = Text; Screens()->SetSettings(Now, false); });
+        for (int32 Page = 0; Page < static_cast<int32>(ETNWKSettingsPage::Count); ++Page)
+        {
+            Then([Page]() { FindDirector()->OpenSettings([]() {}, static_cast<ETNWKSettingsPage>(Page)); });
+            Shoot(FString::Printf(TEXT("page%d%s"), Page, *Big));
+            if (Page <= static_cast<int32>(ETNWKSettingsPage::Buttons))
+            {
+                Then([]() { Key(EKeys::Up, true); Key(EKeys::Up, false); }); // Round to the last row.
+                Shoot(FString::Printf(TEXT("page%d_end%s"), Page, *Big));
+            }
+            Then([this]() { TestTrue(TEXT("The page is up"), Screens()->IsOpen()); Screens()->Close(); });
+        }
+        Then([]() { FindDirector()->OpenControls([]() {}); });
+        Shoot(TEXT("controls") + Big);
+        Then([]() { FindDirector()->OpenTitle(); });
+    }
+    Then([Kept]() { Kept->PutBack(); });
     return true;
 }
 

@@ -19,6 +19,9 @@ public:
     /** Gives the keyboard and the mouse back to play. */
     void Hide();
     bool IsShown() const { return Shown.IsValid(); }
+    /** Takes the keyboard back if it has gone to the game behind, so an open screen always answers to Escape. */
+    void KeepFocus() const { KeepFocus(Shown, Viewport.Get()); }
+    static void KeepFocus(const TSharedPtr<SWidget>& Widget, const UGameViewportClient* Client);
 
 private:
     TSharedPtr<SWidget> Shown;

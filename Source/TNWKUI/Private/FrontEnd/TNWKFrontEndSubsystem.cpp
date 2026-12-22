@@ -8,6 +8,7 @@
 #include "FrontEnd/TNWKBindingList.h"
 #include "Paper/TNWKPaperSubsystem.h"
 #include "Paper/TNWKScreenHost.h"
+#include "Play/TNWKPlayHudSubsystem.h"
 #include "Prompts/TNWKPromptSubsystem.h"
 #include "Subtitles/TNWKSubtitleSubsystem.h"
 
@@ -18,6 +19,7 @@ void UTNWKFrontEndSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Collection.InitializeDependency<UTNWKSubtitleSubsystem>();
     Collection.InitializeDependency<UTNWKPromptSubsystem>();
     Collection.InitializeDependency<UTNWKPaperSubsystem>();
+    Collection.InitializeDependency<UTNWKPlayHudSubsystem>();
     Visuals = MakeShared<FTNWKCoverVisuals>();
     Visuals->InitFromStyle(*GetDefault<UTNWKCoverStyle>(), nullptr, nullptr, nullptr);
     Host = MakeShared<FTNWKScreenHost>();
@@ -82,6 +84,22 @@ void UTNWKFrontEndSubsystem::ApplyToInterface() const
     {
         PaperScreens->SetTextSize(Now.TextSize);
     }
+    if (UTNWKPlayHudSubsystem* Hud = Game->GetSubsystem<UTNWKPlayHudSubsystem>())
+    {
+        Hud->SetTextSize(Now.TextSize);
+        Hud->SetWideMargin(Now.bWideMargin);
+        Hud->SetToggleHolds(Now.bToggleHolds);
+    }
+}
+
+void UTNWKFrontEndSubsystem::SetRowsInUse(TConstArrayView<const TCHAR*> Ids)
+{
+    RowsInUse.Reset();
+    for (const TCHAR* Id : Ids)
+    {
+        ensureMsgf(FTNWKSettingsPage::FindRow(FName(Id)), TEXT("There is no setting called %s"), Id);
+        RowsInUse.Add(FName(Id));
+    }
 }
 
 void UTNWKFrontEndSubsystem::SetBindings(const TSharedPtr<ITNWKBindingList>& InBindings)
@@ -104,6 +122,7 @@ void UTNWKFrontEndSubsystem::OpenSettings(ETNWKSettingsPage Page, FSimpleDelegat
         .Visuals(Visuals)
         .Settings(GetSettings())
         .Remap(bHasBindings ? Remap : TSharedPtr<FTNWKRemapModel>())
+        .InUse(RowsInUse)
         .StartPage(Page)
         .UsingController_Lambda([Prompts]() { return Prompts.IsValid() && Prompts->IsUsingController(); })
         .OnEdited_Lambda([Weak](const FTNWKPlayerSettings& Edited) { if (Weak.IsValid()) { Weak->SetSettings(Edited, false); } })
@@ -113,6 +132,17 @@ void UTNWKFrontEndSubsystem::OpenSettings(ETNWKSettingsPage Page, FSimpleDelegat
 bool UTNWKFrontEndSubsystem::IsOpen() const
 {
     return Host.IsValid() && Host->IsShown();
+}
+
+void UTNWKFrontEndSubsystem::KeepFocus() const
+{
+    if (Host.IsValid()) { Host->KeepFocus(); }
+}
+
+void UTNWKFrontEndSubsystem::Dismiss()
+{
+    Closed.Unbind();
+    Close();
 }
 
 void UTNWKFrontEndSubsystem::Close()
