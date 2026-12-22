@@ -345,7 +345,16 @@ What it is not:
 
 How it is tested: `TNWK.Game.Opening.WagesReturned` and `.WagesKeptAfterRestart` play it from title to ending and check stages, story flags and saves. Add `-OpeningSpeed=5` to hurry, or `-OpeningFrom=P01` to start after a mission. `TNWK.Game.OpeningKeys` and `TNWK.Game.OpeningContinue` drive the keyboard and need a window. Automated runs use save slots `auto_2` and `auto_3`, never the player's `auto_1`. `TNWK.Game.OpeningNight` measures how bright Mercy is at night (needs a window or `-RenderOffscreen`), and `TNWK.Game.OpeningSound` records the game's own mix and checks that voices stand clear of the background (needs an audio device; don't pass `-nosound`).
 
-Last run, on the evening of 21 December, in the final package: `WagesReturned`, `OpeningNight` and `OpeningSound` passed. `WagesKeptAfterRestart`, `OpeningKeys` and `OpeningContinue` passed in the package before it, which differs only in the voices. At the campfire, 1080p, on the reference laptop: frame time 33.4 ms median and 35.6 ms p95, GPU 29.7 ms median. That holds 30 fps but is over the 85% headroom rule. It is a short run, not the 15-minute measurement.
+Last run, on the night of 22 December, in package 13: `WagesReturned`, `WagesKeptAfterRestart`, `OpeningKeys`, `OpeningContinue`, `OpeningLiving`, `OpeningValley`, `OpeningNight` and `OpeningSound` all passed. The unit tests last ran in the editor just before the final lighting and "Not yet" fixes.
+
+Frame time on the reference laptop, 1080p from 720p, mains power, runs of about a minute (median / p95, limit 33.3 ms):
+
+| Place | Picture: sharper (TSR, the default) | Picture: smoother (TAA) |
+|---|---|---|
+| Across the valley | 29.6 / 34.0 ms | 16.6 / 18.8 ms (package 12) |
+| Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 18.5 / 24.8 ms |
+
+TSR alone takes about 17 ms of GPU time. The player can switch in Settings. The default is the owner's decision.
 
 **Temporary voices.** `tools/voice-direction.json` describes each character's voice; no real person's voice is copied. The steps, all on this computer: `tools/perform-voices.py voices`, then `lines`, then `node tools/finish-voices.js`, then `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKImportVoices`. A person's recording saved as `Saved/Voices/recorded/<line id>.wav` (16-bit mono) replaces the made one. `tools/generate-voices.js` is the first, plainer version (Kokoro). None of these voices may ship.
 
