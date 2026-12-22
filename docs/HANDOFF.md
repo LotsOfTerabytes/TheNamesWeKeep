@@ -387,6 +387,13 @@ Added on 22 December, after the owner asked for it. No backlog story owned it: I
 - `TNWK.Game.OpeningSolid` walks the player into eight things and a person with real keys, and watches everyone's rounds. It needs a window or `-RenderOffscreen`.
 - **Not hit boxes for fighting:** shots and blows (US-GPL-02) are still not in play.
 
+### Small talk, and the fire at Black Creek (22 December, from the owner's playthrough)
+
+- **Small talk.** On a free day Amos can walk up to anyone in Mercy and talk: 40 short conversations, written in `docs/SMALL_TALK.md` and read from `lines.json` by `TNWKOpeningTalk.cpp`. Two each open after P01, one after P02, one after C1_01, then a line for when nothing is new. Nothing said there changes anything. What has been heard is saved. On the second free day talking to Bea offers the ride or a chat. Archie has no temporary voice, only subtitles.
+- **The memory in P02** now shows what the draft always said happened: the bunkhouse burns (`TNWKOpeningBlaze`, a TEMP stand-in for the Fire System, with the campfire the only things allowed fire's colour), Harker orders the door kept shut, and Amos comes out with a girl who says her name is Nell. Three spoken lines, the captions and the card's line are new, for the writers to approve. The flicker stays under eight percent and two a second; no Flash Governor has measured it (US-REN-06, US-QA-03). The girl is the grown Nell's figure made small.
+- **Riggs:** the mail and the flour can be done in either order.
+- Tests: `TNWK.Game.OpeningMemory` plays the memory by itself with pictures; `TNWK.Game.OpeningTalk` and `.OpeningTalkBea` walk up to people and press the key.
+
 ### Found while building it
 
 - **A packaged build doesn't keep the capitals of an `FName`.** "player" can read back as "Player" and `END` as `End`. Exact-case comparisons of story IDs failed only in the package. They now ignore case there. Compare IDs as `FName`, or as text without case, and run story tests in the package too. Packaged saves are valid, but their text and checksum can differ from Node's by capitals, so `TNWK.Save.Codec` fails in the package on Node's four checksums.

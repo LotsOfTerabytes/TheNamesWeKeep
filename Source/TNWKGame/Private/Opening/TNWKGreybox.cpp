@@ -561,8 +561,9 @@ ATNWKGreyboxPerson::ATNWKGreyboxPerson()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cone(TEXT("/Engine/BasicShapes/Cone.Cone"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Base(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    CookedShapes = { Cube.Object, Cylinder.Object, Sphere.Object, Cone.Object, Base.Object };
+    CookedShapes = { Cube.Object, Cylinder.Object, Sphere.Object, Cone.Object, Plane.Object, Base.Object };
 }
 
 void ATNWKGreyboxPerson::Setup(FName InId, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale)
