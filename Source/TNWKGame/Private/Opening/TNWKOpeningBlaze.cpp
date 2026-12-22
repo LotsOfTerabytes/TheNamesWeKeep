@@ -13,15 +13,15 @@ using namespace TNWKGreybox;
 namespace
 {
     // The building's own measures (SM_BunkhouseEnd): its wall faces y = 200, the ridge runs back from there to 1600.
-    constexpr double WallY = 200.0;
-    constexpr double EaveZ = 298.0;
-    constexpr double RidgeZ = 548.0;
-    constexpr double HalfWide = 580.0;
+    constexpr double BunkWallY = 200.0;
+    constexpr double BunkEaveZ = 298.0;
+    constexpr double BunkRidgeZ = 548.0;
+    constexpr double BunkHalfWide = 580.0;
 
-    double RoofAt(double X) { return FMath::Lerp(RidgeZ, EaveZ, FMath::Min(1.0, FMath::Abs(X) / HalfWide)); }
+    double BunkRoofAt(double X) { return FMath::Lerp(BunkRidgeZ, BunkEaveZ, FMath::Min(1.0, FMath::Abs(X) / BunkHalfWide)); }
     /** The eye is open for moonlight here: a fire this size needs very little of its own. */
-    constexpr float Dim = 0.058f;
-    float Caught(float Level, float From, float Over = 0.22f) { return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((Level - From) / Over, 0.0f, 1.0f)); }
+    constexpr float BlazeDim = 0.058f;
+    float BlazeCaught(float Level, float From, float Over = 0.22f) { return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((Level - From) / Over, 0.0f, 1.0f)); }
 }
 
 ATNWKOpeningBlaze::ATNWKOpeningBlaze()
@@ -42,7 +42,7 @@ void ATNWKOpeningBlaze::Tongue(const FVector& Foot, const FVector& Size, float F
     {
         UMaterialInstanceDynamic* Fire = Materials.Add_GetRef(UMaterialInstanceDynamic::Create(Burning, this));
         Fire->SetScalarParameterValue(TEXT("Own"), Own);
-        Fire->SetScalarParameterValue(TEXT("Glow"), Glow * Dim);
+        Fire->SetScalarParameterValue(TEXT("Glow"), Glow * BlazeDim);
         Mesh->SetStaticMesh(Painted);
         Mesh->SetMaterial(0, Fire);
     }
@@ -102,15 +102,15 @@ void ATNWKOpeningBlaze::Build()
         {
             const double X = Across * 215.0 + Chance.FRandRange(-60.0f, 60.0f);
             const double Tall = (Row < 2 ? 1.0 - 0.13 * Row : 0.52) * (Across == 0 ? 920.0 : FMath::Abs(Across) == 1 ? 800.0 : 560.0) * Chance.FRandRange(0.8f, 1.2f);
-            Tongue(FVector(X, Y + Chance.FRandRange(-70.0f, 70.0f), RoofAt(X) - 30.0), FVector(Tall * (Row < 2 ? 0.42 : 0.62), Tall * (Row < 2 ? 0.42 : 0.62), Tall), From + 0.03f * FMath::Abs(Across), 0.75f);
+            Tongue(FVector(X, Y + Chance.FRandRange(-70.0f, 70.0f), BunkRoofAt(X) - 30.0), FVector(Tall * (Row < 2 ? 0.42 : 0.62), Tall * (Row < 2 ? 0.42 : 0.62), Tall), From + 0.03f * FMath::Abs(Across), 0.75f);
         }
     }
     // Licking out over the gable's edge, and round the door's head.
     for (const double X : { -430.0, -290.0, -150.0, -20.0, 130.0, 270.0, 410.0 })
     {
-        Tongue(FVector(X, WallY - 4.0, RoofAt(X) - 26.0), FVector(74, 54, Chance.FRandRange(120.0f, 185.0f)), 0.70f + 0.00025f * static_cast<float>(FMath::Abs(X)), 0.70f);
+        Tongue(FVector(X, BunkWallY - 4.0, BunkRoofAt(X) - 26.0), FVector(74, 54, Chance.FRandRange(120.0f, 185.0f)), 0.70f + 0.00025f * static_cast<float>(FMath::Abs(X)), 0.70f);
     }
-    for (const double X : { -58.0, 6.0, 61.0 }) { Tongue(FVector(X, WallY - 2.0, 205.0), FVector(46, 34, Chance.FRandRange(70.0f, 105.0f)), 0.82f, 0.62f); }
+    for (const double X : { -58.0, 6.0, 61.0 }) { Tongue(FVector(X, BunkWallY - 2.0, 205.0), FVector(46, 34, Chance.FRandRange(70.0f, 105.0f)), 0.82f, 0.62f); }
 
     // Light where the boards don't meet: under the door and round its leaves first, then the wall.
     Crack(FVector(0, 219, 7), FVector(154, 3, 7), 0.32f, 1.5f);
@@ -123,8 +123,8 @@ void ATNWKOpeningBlaze::Build()
         const double X = Board * 26.0 + 13.0;
         if (FMath::Abs(X) < 104.0 || Chance.FRand() < 0.35f) { continue; }
         const double Tall = Chance.FRandRange(40.0f, 170.0f);
-        const double Z = Chance.FRandRange(static_cast<float>(Tall * 0.5 + 18.0), static_cast<float>(RoofAt(X) - 30.0 - Tall * 0.5));
-        Crack(FVector(X, WallY - 1.5, Z), FVector(Chance.FRandRange(0.7f, 1.5f), 3, Tall), Chance.FRandRange(0.45f, 0.78f), Chance.FRandRange(0.6f, 1.1f));
+        const double Z = Chance.FRandRange(static_cast<float>(Tall * 0.5 + 18.0), static_cast<float>(BunkRoofAt(X) - 30.0 - Tall * 0.5));
+        Crack(FVector(X, BunkWallY - 1.5, Z), FVector(Chance.FRandRange(0.7f, 1.5f), 3, Tall), Chance.FRandRange(0.45f, 0.78f), Chance.FRandRange(0.6f, 1.1f));
     }
 
     for (int32 Each = 0; Each < 11; ++Each)
@@ -132,7 +132,7 @@ void ATNWKOpeningBlaze::Build()
         const float Back = Each / 10.0f;
         Puff(FVector(Chance.FRandRange(-260.0f, 260.0f), FMath::Lerp(1500.0f, 380.0f, Back), 640.0), FMath::Lerp(1150.0f, 760.0f, Back), Chance.FRandRange(6.0f, 9.0f), 0.05f + 0.5f * Back);
     }
-    for (const double X : { -90.0, 0.0, 85.0 }) { Puff(FVector(X, WallY - 22.0, 212.0), 150.0f, 4.2f, 0.36f); } // Over the door.
+    for (const double X : { -90.0, 0.0, 85.0 }) { Puff(FVector(X, BunkWallY - 22.0, 212.0), 150.0f, 4.2f, 0.36f); } // Over the door.
 
     // What shows when it stands open: fire, and nothing of the room.
     const auto Open = [this](EShape Shape, const FVector& At, const FVector& Size, const FLinearColor& Colour, const FRotator& Turn)
@@ -140,7 +140,7 @@ void ATNWKOpeningBlaze::Build()
         return Doorway.Add_GetRef(Add(*this, RootComponent, Shape, At, Size, Colour, Turn));
     };
     UStaticMeshComponent* Heat = Open(EShape::Cube, FVector(0, 221, 104), FVector(156, 2, 204), Rock, FRotator::ZeroRotator);
-    Heat->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.24f, 0.03f), 0.7f * Dim));
+    Heat->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.24f, 0.03f), 0.7f * BlazeDim));
     Heat->SetCastShadow(false);
     for (const double Side : { -1.0, 1.0 }) { Open(EShape::Cube, FVector(Side * 104.0, 166, 104), FVector(76, 5, 202), DarkWood, FRotator(0, Side * -58.0, 0)); }
     Open(EShape::Cube, FVector(24, 214, 128), FVector(190, 8, 15), Iron, FRotator(38, 0, 0)); // A roof beam, come down across it.
@@ -188,7 +188,7 @@ void ATNWKOpeningBlaze::Show()
         UStaticMeshComponent* Mesh = Each.Mesh.Get();
         if (!Mesh) { continue; }
         const bool bInDoor = Each.From > 1.0f;
-        const float Grown = bInDoor ? (bOpen ? 1.0f : 0.0f) : Caught(Level, Each.From);
+        const float Grown = bInDoor ? (bOpen ? 1.0f : 0.0f) : BlazeCaught(Level, Each.From);
         Mesh->SetVisibility(Grown > 0.02f);
         if (Grown <= 0.02f) { continue; }
         const float T = Age * (bInDoor ? 1.0f : 0.72f) + Index * 1.7f;
@@ -203,9 +203,9 @@ void ATNWKOpeningBlaze::Show()
     const float Slow = 1.0f + 0.045f * FMath::Sin(Age * 5.3f) + 0.03f * FMath::Sin(Age * 9.1f);
     for (const FCrack& Each : Cracks)
     {
-        const float Grown = Caught(Level, Each.From, 0.3f);
+        const float Grown = BlazeCaught(Level, Each.From, 0.3f);
         if (UStaticMeshComponent* Mesh = Each.Mesh.Get()) { Mesh->SetVisibility(Grown > 0.01f); }
-        if (UMaterialInstanceDynamic* Lit = Each.Material.Get()) { Lit->SetScalarParameterValue(TEXT("Glow"), Each.Glow * Dim * Grown * Slow); }
+        if (UMaterialInstanceDynamic* Lit = Each.Material.Get()) { Lit->SetScalarParameterValue(TEXT("Glow"), Each.Glow * BlazeDim * Grown * Slow); }
     }
     FVector Eye = GetActorLocation() + FVector(0, -900, 170);
     if (const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr; PC && PC->PlayerCameraManager) { Eye = PC->PlayerCameraManager->GetCameraLocation(); }
@@ -213,7 +213,7 @@ void ATNWKOpeningBlaze::Show()
     {
         UStaticMeshComponent* Mesh = Each.Mesh.Get();
         if (!Mesh) { continue; }
-        const float Grown = Caught(Level, Each.Starts, 0.3f);
+        const float Grown = BlazeCaught(Level, Each.Starts, 0.3f);
         const float Done = Each.Age / Each.Life;
         Mesh->SetVisibility(Grown > 0.01f);
         if (Grown <= 0.01f) { continue; }
@@ -227,6 +227,6 @@ void ATNWKOpeningBlaze::Show()
             Own->SetScalarParameterValue(TEXT("Lit"), 1.0f - Done);
         }
     }
-    if (DoorLight) { DoorLight->SetIntensity((Caught(Level, 0.34f, 0.5f) * 16.0f + (bOpen ? 60.0f : 0.0f)) * Slow); }
-    if (RoofLight) { RoofLight->SetIntensity(Caught(Level, 0.08f, 0.9f) * 330.0f * Slow); }
+    if (DoorLight) { DoorLight->SetIntensity((BlazeCaught(Level, 0.34f, 0.5f) * 16.0f + (bOpen ? 60.0f : 0.0f)) * Slow); }
+    if (RoofLight) { RoofLight->SetIntensity(BlazeCaught(Level, 0.08f, 0.9f) * 330.0f * Slow); }
 }
