@@ -6,6 +6,7 @@
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class UPostProcessComponent;
+class UStaticMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UVolumetricCloudComponent;
@@ -30,6 +31,8 @@ public:
 	UExponentialHeightFogComponent* GetHeightFog() const { return HeightFog; }
 	USkyLightComponent* GetSkyLight() const { return SkyLight; }
 	UPostProcessComponent* GetPostProcess() const { return PostProcess; }
+	/** A dome of painted cloud and stars; hidden until the director gives it its material. */
+	UStaticMeshComponent* GetCloudSheet() const { return CloudSheet; }
 
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Atmosphere")
@@ -55,4 +58,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Atmosphere")
 	TObjectPtr<UPostProcessComponent> PostProcess;
+
+	UPROPERTY(VisibleAnywhere, Category = "Atmosphere")
+	TObjectPtr<UStaticMeshComponent> CloudSheet;
 };

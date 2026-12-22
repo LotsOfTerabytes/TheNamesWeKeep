@@ -4,11 +4,15 @@
 #include "UObject/Object.h"
 #include "Atmosphere/TNWKAtmosphereState.h"
 #include "Atmosphere/TNWKAtmosphereTypes.h"
+#include "Lighting/TNWKExposureProfile.h"
 #include "TNWKAtmosphereLayers.generated.h"
 
 /** Everything the stack reads in one evaluation. Built on the stack each frame; holds pointers only. */
 struct TNWKRENDER_API FTNWKAtmosphereInputs
 {
+	/** Null uses the code defaults. */
+	const FTNWKExposureRanges* Exposure = nullptr;
+
 	/** Game minutes since midnight, already constrained by the clock's lock. */
 	float ClockMinutes = 720.f;
 	FTNWKAtmosphereDate StoryDate;
@@ -64,11 +68,7 @@ public:
 	virtual void Evaluate(const FTNWKAtmosphereLayerContext& Context, FTNWKAtmosphereState& Out) const {}
 };
 
-/**
- * Base: the sun, moon and clock. `TEMP_BaseLayer` (D-CH-16) until US-REN-02's solar model lands: a
- * textbook declination and hour-angle approximation at 40 deg N, good to about a degree, with simple
- * air-mass extinction for illuminance. Writes every field so each has a source.
- */
+/** Base: the clock, and the sun and moon FTNWKSolarModel places by it. Writes every field so each has a source. */
 UCLASS()
 class TNWKRENDER_API UTNWKAtmosphereBaseLayer : public UTNWKAtmosphereLayer
 {
@@ -169,13 +169,6 @@ private:
 
 namespace TNWKAtmosphere
 {
-	/** `TEMP_BaseLayer` sun position: elevation above the horizon and azimuth clockwise from north, degrees. */
-	TNWKRENDER_API void ComputeTempSunPosition(const FTNWKAtmosphereDate& Date, float ClockMinutes, float LatitudeDeg,
-		float& OutElevationDeg, float& OutAzimuthDeg);
-
-	/** Clear-sky direct sun at the ground for an elevation, lux. */
-	TNWKRENDER_API float ComputeClearSkySunLux(float ElevationDeg);
-
 	/** Writes sun, moon and clock fields for a time and date (shared by Base and a fixed-clock override). */
 	TNWKRENDER_API void EvaluateCelestial(const FTNWKAtmosphereDate& Date, float ClockMinutes, float LatitudeDeg, FTNWKAtmosphereState& Out);
 
@@ -191,8 +184,8 @@ namespace TNWKAtmosphere
 	/** Extra exposure, in stops, from low sun into night. */
 	TNWKRENDER_API float ComputeNightLift(float SunElevationDeg);
 
-	/** Exterior exposure clamp (EV100) blended by sun elevation: day 9 to 15, night -3 to 5 (US-REN-02 starting values). */
-	TNWKRENDER_API void ComputeExteriorExposure(float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100);
+	/** Exterior exposure clamp (EV100), blended from the night range to the day range by sun elevation. */
+	TNWKRENDER_API void ComputeExteriorExposure(const FTNWKExposureRanges& Ranges, float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100);
 
 	/** Cloud cover at or above this zeroes direct sun ("full overcast"). */
 	inline constexpr float FullOvercast = 0.98f;

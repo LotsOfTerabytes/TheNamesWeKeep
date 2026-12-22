@@ -1,12 +1,16 @@
 #include "Atmosphere/TNWKAtmosphereRig.h"
 
+#include "Atmosphere/TNWKSolarModel.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 
 ATNWKAtmosphereRig::ATNWKAtmosphereRig()
 {
@@ -36,6 +40,7 @@ ATNWKAtmosphereRig::ATNWKAtmosphereRig()
 
 	SkyAtmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("SkyAtmosphere"));
 	SkyAtmosphere->SetupAttachment(Root);
+	SkyAtmosphere->TransmittanceMinLightElevationAngle = TNWKSolarLight::MinGroundColourElevationDeg;
 
 	// Visible only when the director routes clouds to it (preset choice) and a cloud material exists.
 	VolumetricCloud = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("VolumetricCloud"));
@@ -55,4 +60,19 @@ ATNWKAtmosphereRig::ATNWKAtmosphereRig()
 	PostProcess->bUnbound = true;
 	PostProcess->Priority = 1000.f;
 	PostProcess->BlendWeight = 1.f;
+
+	// 20 km across the sky, behind every hill and far inside the far plane. The sphere is 50 cm in radius.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Dome(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	CloudSheet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CloudSheet"));
+	CloudSheet->SetupAttachment(Root);
+	CloudSheet->SetMobility(EComponentMobility::Movable);
+	CloudSheet->SetStaticMesh(Dome.Object);
+	CloudSheet->SetRelativeScale3D(FVector(40000.0));
+	CloudSheet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CloudSheet->SetGenerateOverlapEvents(false);
+	CloudSheet->SetCastShadow(false);
+	CloudSheet->SetReceivesDecals(false);
+	CloudSheet->bAffectDistanceFieldLighting = false;
+	CloudSheet->TranslucencySortPriority = -1000;
+	CloudSheet->SetVisibility(false);
 }

@@ -1,22 +1,19 @@
 #include "Atmosphere/TNWKAtmosphereLayers.h"
 
 #include "Atmosphere/TNWKAtmosphereLog.h"
+#include "Atmosphere/TNWKSolarModel.h"
 
 namespace AF = TNWKAtmosphereFields;
 
 namespace
 {
-	constexpr double DegToRad = UE_DOUBLE_PI / 180.0;
-	constexpr double RadToDeg = 180.0 / UE_DOUBLE_PI;
-
-	/** Starting values for art review: low-sun warmth stays well below ember saturation (OKLCh chroma 0.176). */
-	const FLinearColor LowSunColour(1.0f, 0.66f, 0.45f, 1.f);
-	const FLinearColor HighSunColour(1.0f, 0.96f, 0.91f, 1.f);
-
-	/** Full-moon illuminance at zenith, lux (phase is US-REN-02's). */
-	constexpr float MoonZenithLux = 0.25f;
-
 	float Clamp01(float Value) { return FMath::Clamp(Value, 0.f, 1.f); }
+
+	const FTNWKExposureRanges& ExposureOf(const FTNWKAtmosphereInputs& Inputs)
+	{
+		static const FTNWKExposureRanges Defaults;
+		return Inputs.Exposure ? *Inputs.Exposure : Defaults;
+	}
 
 	float Wrap360(float Degrees)
 	{
@@ -29,50 +26,44 @@ namespace
 // Shared helpers
 // ---------------------------------------------------------------------------------------------
 
-void TNWKAtmosphere::ComputeTempSunPosition(const FTNWKAtmosphereDate& Date, float ClockMinutes, float LatitudeDeg,
-	float& OutElevationDeg, float& OutAzimuthDeg)
-{
-	const int32 DayOfYear = Date.IsValid() ? Date.GetDayOfYear() : 108;
-	const double Declination = 23.44 * DegToRad * FMath::Sin(2.0 * UE_DOUBLE_PI * (284.0 + DayOfYear) / 365.0);
-	const double HourAngle = (WrapMinutes(ClockMinutes) / 60.0 - 12.0) * 15.0 * DegToRad;
-	const double Latitude = FMath::Clamp(static_cast<double>(LatitudeDeg), -89.9, 89.9) * DegToRad;
-
-	// Local east, north, up components of the direction to the sun.
-	const double East = -FMath::Cos(Declination) * FMath::Sin(HourAngle);
-	const double North = FMath::Sin(Declination) * FMath::Cos(Latitude) - FMath::Cos(Declination) * FMath::Cos(HourAngle) * FMath::Sin(Latitude);
-	const double Up = FMath::Sin(Declination) * FMath::Sin(Latitude) + FMath::Cos(Declination) * FMath::Cos(HourAngle) * FMath::Cos(Latitude);
-
-	OutElevationDeg = static_cast<float>(FMath::Asin(FMath::Clamp(Up, -1.0, 1.0)) * RadToDeg);
-	OutAzimuthDeg = Wrap360(static_cast<float>(FMath::Atan2(East, North) * RadToDeg));
-}
-
-float TNWKAtmosphere::ComputeClearSkySunLux(float ElevationDeg)
-{
-	if (ElevationDeg <= 0.f)
-	{
-		return 0.f;
-	}
-	const float SinElevation = FMath::Max(FMath::Sin(ElevationDeg * static_cast<float>(DegToRad)), 0.01f);
-	return 128000.f * FMath::Exp(-0.21f / SinElevation);
-}
-
 void TNWKAtmosphere::EvaluateCelestial(const FTNWKAtmosphereDate& Date, float ClockMinutes, float LatitudeDeg, FTNWKAtmosphereState& Out)
 {
-	float Elevation = 0.f;
-	float Azimuth = 0.f;
-	ComputeTempSunPosition(Date, ClockMinutes, LatitudeDeg, Elevation, Azimuth);
+	const FTNWKSkyPosition Sun = FTNWKSolarModel::GetSun(Date, ClockMinutes, LatitudeDeg);
+	const float SunElevation = static_cast<float>(Sun.ElevationDeg);
+	const FLinearColor AtGround = TNWKSolarLight::SunTopColour()
+		* TNWKSolarLight::GetAirTransmittance(FMath::Max(SunElevation, TNWKSolarLight::MinGroundColourElevationDeg));
 
 	Out.ClockMinutes = ClockMinutes;
-	Out.SunElevationDeg = Elevation;
-	Out.SunAzimuthDeg = FTNWKAngle(Azimuth);
-	Out.SunIlluminanceLux = ComputeClearSkySunLux(Elevation);
-	Out.SunColor = TNWKOKLab::Lerp(LowSunColour, HighSunColour, Clamp01(Elevation / 25.f));
+	Out.SunElevationDeg = SunElevation;
+	Out.SunAzimuthDeg = FTNWKAngle(static_cast<float>(Sun.AzimuthDeg));
+	Out.SkySunLux = TNWKSolarLight::SunTopLux * TNWKSolarLight::GetTwilightShare(SunElevation);
+	Out.SunClearLux = TNWKSolarLight::SunTopLux * AtGround.GetLuminance();
+	Out.SunIlluminanceLux = Out.SunClearLux * TNWKSolarLight::GetRidgeShare(SunElevation);
+	Out.SunColor = AtGround * (1.f / FMath::Max(FMath::Max3(AtGround.R, AtGround.G, AtGround.B), UE_SMALL_NUMBER));
+	Out.SunColor.A = 1.f;
 
-	// TEMP stand-in: the moon opposite the sun at full phase. US-REN-02 places it with Meeus and scales by phase.
-	const float MoonElevation = -Elevation;
-	Out.MoonElevationDeg = MoonElevation;
-	Out.MoonAzimuthDeg = FTNWKAngle(Wrap360(Azimuth + 180.f));
-	Out.MoonIlluminanceLux = MoonElevation > 0.f ? MoonZenithLux * FMath::Sin(MoonElevation * static_cast<float>(DegToRad)) : 0.f;
+	// One light plays the moon and, when there is none worth the name, a soft key from the side of the sky away from
+	// the sun. It turns toward the real moon as that climbs clear of the ridge; it casts no shadow, so the turn is
+	// not seen, and the disc appears only once the light has arrived behind it. A low light falls more thinly on the
+	// ground, so it strengthens as it dips: the yard is never darker than under the key alone.
+	const FTNWKMoon Moon = FTNWKSolarModel::GetMoon(Date, ClockMinutes, LatitudeDeg);
+	const float MoonUp = FMath::SmoothStep(10.f, 25.f, static_cast<float>(Moon.Position.ElevationDeg))
+		* FMath::SmoothStep(0.12f, 0.3f, static_cast<float>(Moon.LitFraction));
+	const float Dark = 1.f - FMath::SmoothStep(-2.f, 3.f, SunElevation);
+	const float MoonLux = TNWKSolarLight::GetMoonTopLux(Moon.ElongationDeg) * MoonUp * Dark;
+	const FVector TowardMoon = Moon.Position.ToDirection();
+	const FVector Turned = FMath::Lerp(-Sun.ToDirection(), TowardMoon, static_cast<double>(MoonUp));
+	const FTNWKSkyPosition Placed = FTNWKSkyPosition::FromDirection(Turned.IsNearlyZero(1.e-3) ? TowardMoon : Turned);
+	const float KeyHeight = FMath::Sin(FMath::DegreesToRadians(FMath::Max(-SunElevation, 0.f)));
+	const float PlacedHeight = FMath::Sin(FMath::DegreesToRadians(FMath::Max(static_cast<float>(Placed.ElevationDeg), 1.f)));
+	const float KeyLux = TNWKSolarLight::GetNightKeyLux(SunElevation) * FMath::Clamp(KeyHeight / PlacedHeight, 1.f, 2.5f);
+	const float Lux = FMath::Max(MoonLux, KeyLux);
+
+	Out.MoonElevationDeg = static_cast<float>(Placed.ElevationDeg);
+	Out.MoonAzimuthDeg = FTNWKAngle(static_cast<float>(Placed.AzimuthDeg));
+	Out.MoonColor = TNWKSolarLight::MoonColour();
+	Out.MoonIlluminanceLux = Lux / Out.MoonColor.GetLuminance(); // The colour takes some light away; the strength gives it back.
+	Out.MoonDisc = Lux > 0.f ? FMath::SmoothStep(0.8f, 1.f, MoonUp) * MoonLux / Lux : 0.f;
 }
 
 void TNWKAtmosphere::ApplyWeather(const FTNWKWeatherInput& Weather, const FTNWKSurfaceAccumulation& Surface,
@@ -86,7 +77,13 @@ void TNWKAtmosphere::ApplyWeather(const FTNWKWeatherInput& Weather, const FTNWKS
 	Out.CloudType = static_cast<int32>(Weather.CloudType);
 	Out.FogDensity = FMath::Max(Weather.FogDensity, 0.f);
 	Out.SunIlluminanceLux = Base.SunIlluminanceLux * Direct;
-	Out.MoonIlluminanceLux = Base.MoonIlluminanceLux * Direct;
+	// Cloud hides the moon but not all of its light: a covered night is dim, never black.
+	Out.MoonIlluminanceLux = Base.MoonIlluminanceLux * FMath::Max(Direct, FMath::Lerp(1.f, 0.4f, Cover));
+	Out.MoonDisc = Base.MoonDisc * (1.f - Clamp01(Cover * 1.4f));
+	// The sky goes on being lit from above under cloud; it loses its blue. Strongest by day: at dusk the grey would turn pink.
+	const float Grey = Cover * Cover * FMath::Lerp(0.3f, 1.f, Clamp01(Base.SunElevationDeg / 20.f));
+	Out.SkyTint = FMath::Lerp(FLinearColor::White, FLinearColor(2.1f, 1.2f, 0.6f, 1.f), Grey) * (1.f - 0.35f * Precip);
+	Out.SkyTint.A = 1.f;
 	Out.SkyLightIntensity = Base.SkyLightIntensity * FMath::Lerp(1.f, 0.55f, Cover);
 	Out.WeatherLUTWeight = Clamp01(Weather.LUTWeight);
 	Out.WeatherState = static_cast<int32>(Weather.State);
@@ -113,11 +110,12 @@ void TNWKAtmosphere::ApplySeason(const FTNWKSeasonValues& Values, ETNWKSeasonPro
 
 FLinearColor TNWKAtmosphere::ComputeGroundBounce(const FTNWKAtmosphereState& State)
 {
-	// Lambert: radiance = albedo * irradiance / pi. The sky's own share is about a seventh of a clear sun's.
+	// Lambert: radiance = albedo * irradiance / pi.
 	const float SunUp = FMath::Max(0.f, FMath::Sin(FMath::DegreesToRadians(State.SunElevationDeg)));
 	const float MoonUp = FMath::Max(0.f, FMath::Sin(FMath::DegreesToRadians(State.MoonElevationDeg)));
-	const float Lux = State.SunIlluminanceLux * (SunUp + 0.14f) + State.MoonIlluminanceLux * (MoonUp + 0.14f);
-	FLinearColor Bounce = State.GroundAlbedo * State.SunColor * (Lux / UE_PI);
+	const float SkyLux = TNWKSolarLight::GetSkyLux(State.SunElevationDeg) + State.MoonIlluminanceLux * (MoonUp + 0.14f);
+	const FLinearColor Light = State.SunColor * (State.SunIlluminanceLux * SunUp) + FLinearColor::White * SkyLux;
+	FLinearColor Bounce = State.GroundAlbedo * Light * (1.f / UE_PI);
 	Bounce.A = 1.f;
 	return Bounce;
 }
@@ -127,21 +125,23 @@ float TNWKAtmosphere::ComputeNightLift(float SunElevationDeg)
 	return FMath::Lerp(0.9f, 0.f, Clamp01((SunElevationDeg + 4.f) / 24.f));
 }
 
-void TNWKAtmosphere::ComputeExteriorExposure(float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100)
+void TNWKAtmosphere::ComputeExteriorExposure(const FTNWKExposureRanges& Ranges, float SunElevationDeg, float& OutMinEV100, float& OutMaxEV100)
 {
 	// The eye may open fully once the sun is under the horizon: twilight fades far faster than the old, wider ramp allowed.
 	const float Day = Clamp01((SunElevationDeg + 1.f) / 7.f);
-	OutMinEV100 = FMath::Lerp(-2.f, 9.f, Day);
-	OutMaxEV100 = FMath::Lerp(5.f, 15.f, Day);
+	OutMinEV100 = FMath::Lerp(Ranges.ExteriorNight.MinEV100, Ranges.ExteriorDay.MinEV100, Day);
+	// It must also be free to close while the dusk sky is still bright, or the afterglow burns out.
+	const float Glow = Clamp01((SunElevationDeg + 8.f) / 14.f);
+	OutMaxEV100 = FMath::Lerp(Ranges.ExteriorNight.MaxEV100, Ranges.ExteriorDay.MaxEV100, Glow);
 }
 
 // ---------------------------------------------------------------------------------------------
-// Base (TEMP_BaseLayer)
+// Base
 // ---------------------------------------------------------------------------------------------
 
 FName UTNWKAtmosphereBaseLayer::GetLayerName() const
 {
-	static const FName Name(TEXT("TEMP_BaseLayer"));
+	static const FName Name(TEXT("SolarBase"));
 	return Name;
 }
 
@@ -155,7 +155,7 @@ void UTNWKAtmosphereBaseLayer::Evaluate(const FTNWKAtmosphereLayerContext& Conte
 	const FTNWKAtmosphereInputs& Inputs = Context.Inputs;
 	Out = FTNWKAtmosphereState();
 	TNWKAtmosphere::EvaluateCelestial(Inputs.StoryDate, Inputs.ClockMinutes, Inputs.LatitudeDeg, Out);
-	TNWKAtmosphere::ComputeExteriorExposure(Out.SunElevationDeg, Out.ExposureMinEV100, Out.ExposureMaxEV100);
+	TNWKAtmosphere::ComputeExteriorExposure(ExposureOf(Inputs), Out.SunElevationDeg, Out.ExposureMinEV100, Out.ExposureMaxEV100);
 	Out.FireGlow = FMath::Max(Inputs.FireGlow, 0.f);
 }
 
@@ -260,22 +260,31 @@ void UTNWKAtmosphereWeatherLayer::Evaluate(const FTNWKAtmosphereLayerContext& Co
 FTNWKAtmosphereFieldMask UTNWKAtmosphereLocationLayer::GetDeclaredFields(const FTNWKAtmosphereInputs& Inputs) const
 {
 	// The valley is the Base exterior clamp; every other location type states its own.
-	return Inputs.Location == ETNWKAtmosphereLocation::Valley ? 0 : AF::Exposure;
+	switch (Inputs.Location)
+	{
+	case ETNWKAtmosphereLocation::Valley: return 0;
+	case ETNWKAtmosphereLocation::MercyInterior: return AF::Exposure | AF::Bit(ETNWKAtmosphereField::SkyLightShare);
+	default: return AF::Exposure;
+	}
 }
 
 void UTNWKAtmosphereLocationLayer::Evaluate(const FTNWKAtmosphereLayerContext& Context, FTNWKAtmosphereState& Out) const
 {
+	const FTNWKExposureRanges& Ranges = ExposureOf(Context.Inputs);
 	switch (Context.Inputs.Location)
 	{
 	case ETNWKAtmosphereLocation::MercyInterior:
-		// Interior lamplit, EV100 0 to 8 (US-REN-02 starting values; Mercy has no electric light).
-		Out.ExposureMinEV100 = 0.f;
-		Out.ExposureMaxEV100 = 8.f;
+		Out.ExposureMinEV100 = Ranges.InteriorLamplit.MinEV100;
+		Out.ExposureMaxEV100 = Ranges.InteriorLamplit.MaxEV100;
+		// The sky light has no walls to stop it. Indoors only the few hundredths a small window lets in may arrive,
+		// so a lamp still lights the table at dusk. A night sky is too weak to matter indoors, and the yard seen through
+		// the door must stay as bright as it is outside.
+		Out.SkyLightShare = FMath::Lerp(1.f, Ranges.InteriorSkyShare, FMath::SmoothStep(-8.f, 0.f, Context.Base.SunElevationDeg));
 		break;
 	case ETNWKAtmosphereLocation::CountySeat:
 	case ETNWKAtmosphereLocation::ContainedMap:
 	default:
-		TNWKAtmosphere::ComputeExteriorExposure(Context.Base.SunElevationDeg, Out.ExposureMinEV100, Out.ExposureMaxEV100);
+		TNWKAtmosphere::ComputeExteriorExposure(Ranges, Context.Base.SunElevationDeg, Out.ExposureMinEV100, Out.ExposureMaxEV100);
 		break;
 	}
 }
@@ -304,8 +313,7 @@ FTNWKAtmosphereFieldMask UTNWKAtmosphereMissionLockLayer::GetDeclaredFields(cons
 	{
 		if (Lock->bOverrideCloudCover)
 		{
-			Mask |= AF::Bit(ETNWKAtmosphereField::CloudCover) | AF::Bit(ETNWKAtmosphereField::SunIlluminanceLux)
-				| AF::Bit(ETNWKAtmosphereField::MoonIlluminanceLux) | AF::Bit(ETNWKAtmosphereField::SkyLightIntensity);
+			Mask |= AF::Cloud;
 		}
 		if (Lock->bOverrideDustAmount) { Mask |= AF::Bit(ETNWKAtmosphereField::DustAmount); }
 		if (Lock->bOverrideFogDensity) { Mask |= AF::Bit(ETNWKAtmosphereField::FogDensity); }
