@@ -52,6 +52,7 @@ void ATNWKOpeningDirector::SetupSmallTalk()
         FSmallTalk& Talk = SmallTalks.AddDefaulted_GetRef();
         Talk.With = FName(With);
         if (From->TryGetStringField(TEXT("after"), After)) { Talk.After = FName(After); }
+        if (FString As; From->TryGetStringField(TEXT("as"), As)) { Talk.As = FName(As); }
         for (const FString& Line : Lines) { Talk.Lines.Add(FName(Line)); }
     }
     for (const FSmallTalk& Talk : SmallTalks)
@@ -72,18 +73,32 @@ void ATNWKOpeningDirector::SetupSmallTalk()
     }
 }
 
-/** The first conversation with them that hasn't been heard and whose time has come; after those, what they say when nothing is new. */
+/** The newest conversation with them that hasn't been heard; after those, what they say when nothing is new. Old talk lapses: nobody jokes about April in a hard autumn. */
 const ATNWKOpeningDirector::FSmallTalk* ATNWKOpeningDirector::NextTalk(FName With) const
 {
-    const FStoryWorld& World = Story->GetJournalState()->World();
+    constexpr int32 Lapses = 5; // Missions.
+    const TArrayView<const FName> Told = PlayableMissions();
+    int32 Latest = INDEX_NONE;
+    for (int32 Index = 0; Index < Told.Num(); ++Index) { if (IsDone(Told[Index])) { Latest = Index; } }
     const FSmallTalk* Again = nullptr;
+    const FSmallTalk* Best = nullptr;
+    int32 BestAt = INDEX_NONE;
     for (const FSmallTalk& Talk : SmallTalks)
     {
-        if (Talk.With != With) { continue; }
-        if (Talk.After.IsNone()) { Again = &Talk; }
-        else if (!TalksHeard.Contains(Talk.Lines[0]) && World.Status(Talk.After) == EStoryMissionStatus::Complete) { return &Talk; }
+        if (Talk.With != With || Talk.As != Lead) { continue; }
+        if (Talk.After.IsNone())
+        {
+            Again = &Talk;
+            continue;
+        }
+        const int32 At = Told.Find(Talk.After);
+        if (At > BestAt && Latest - At <= Lapses && IsDone(Talk.After) && !TalksHeard.Contains(Talk.Lines[0]))
+        {
+            Best = &Talk;
+            BestAt = At;
+        }
     }
-    return Again;
+    return Best ? Best : Again;
 }
 
 /** Someone Amos has walked away from still finishes their phrase; that keeps nobody else from talking to him. */
@@ -143,7 +158,12 @@ bool ATNWKOpeningDirector::TickChat(float DeltaSeconds)
         && !Subtitles->IsChoiceOpen() && !IsStoryTalking() && AutoOption == INDEX_NONE;
     for (const TPair<FName, TObjectPtr<UTNWKFocusTargetComponent>>& Ear : Ears)
     {
-        const ATNWKGreyboxPerson* Someone = Person(Ear.Key);
+        ATNWKGreyboxPerson* Someone = Person(Ear.Key);
+        if (Someone && Ear.Value && Ear.Value->GetAttachParent() != Someone->GetRootComponent())
+        {
+            // Seven years on, somebody older answers to the name.
+            Ear.Value->AttachToComponent(Someone->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+        }
         if (Ear.Value) { Ear.Value->SetFocusEnabled(bFree && !ChatHeldBy.Contains(Ear.Key) && Someone && !Someone->IsHidden() && !Someone->IsSeated()); }
     }
     if (!bFree) { return false; }

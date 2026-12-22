@@ -12,7 +12,7 @@
 //   *(fixed line)*                            quoted from the bible; locked
 //   *(beat)*, *(to Amos)*                     performance directions, kept out of the subtitle
 //   {pm}                                      a forced phrase mark
-// docs/SMALL_TALK.md becomes one more scene, `talk`: ## <Person>, then ### <Name>, after <MISSION> or ### Again for what they
+// docs/SMALL_TALK.md becomes one more scene, `talk`: ## <Person>, then ### <Name>, after <MISSION> (", as Nell" when she is the one asking) or ### Again for what they
 // say when nothing is new. Its conversations are listed in `talks`, in the order they are heard.
 // IDs are <scene>_<speaker>_<sequence>, sequence in steps of 10 per scene and speaker (p01_nell_0010), so a writer
 // can insert lines between two IDs. This reference build assigns IDs by order; the C++ importer keeps them stable
@@ -151,11 +151,11 @@ const talks = [];
     const at = `SMALL_TALK.md line ${i + 1}`;
     const person = l.match(/^## (.+)$/);
     if (person) { who = speakerId(person[1]); talk = null; if (!known.has(who)) problems.push(`${at}: nobody called ${person[1]}`); return; }
-    const head = l.match(/^### (.+?)(?:, after (P0\d|C\d_\d{2}|E0\d))?\s*$/);
+    const head = l.match(/^### (.+?)(?:, after (P0\d|C\d_\d{2}|E0\d))?(, as Nell)?\s*$/);
     if (head && who) {
       const again = head[1] === 'Again';
       if (!again && !missions.has(head[2])) problems.push(`${at}: "${head[1]}" does not say which mission it comes after`);
-      talk = { with: who, title: head[1], ...(again ? { again: true } : { after: head[2] }), lines: [] };
+      talk = { with: who, title: head[1], ...(again ? { again: true } : { after: head[2] }), ...(head[3] ? { as: 'nell' } : {}), lines: [] };
       talks.push(talk);
       return;
     }
@@ -163,13 +163,13 @@ const talks = [];
     const from = lines.length;
     emitSegments(l, { kind: 'line' }, i + 1);
     for (const r of lines.slice(from)) {
-      if (r.speaker !== 'amos' && r.speaker !== who) problems.push(`${at}: ${r.speaker} speaks in ${who}'s conversation`);
+      if (r.speaker !== (talk.as || 'amos') && r.speaker !== who) problems.push(`${at}: ${r.speaker} speaks in ${who}'s conversation`);
       talk.lines.push(r.id);
     }
   });
   scenes.push(scene);
   for (const t of talks) if (!t.lines.length) problems.push(`SMALL_TALK.md: "${t.title}" has no lines`);
-  for (const p of new Set(talks.map(t => t.with))) if (talks.filter(t => t.with === p && t.again).length !== 1) problems.push(`SMALL_TALK.md: ${p} needs one Again line`);
+  for (const p of new Set(talks.map(t => `${t.with}${t.as ? ', as Nell' : ''}`))) if (talks.filter(t => `${t.with}${t.as ? ', as Nell' : ''}` === p && t.again).length !== 1) problems.push(`SMALL_TALK.md: ${p} needs one Again line`);
 }
 
 for (const c of choices) if (c.options.length < 2 || c.options.length > 3) problems.push(`${c.scene}: choice "${c.prompt}" has ${c.options.length} options (2 or 3 allowed)`);

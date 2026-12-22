@@ -5,7 +5,7 @@ Proposed lines, for the writers to approve. These are the conversations Amos can
 How to read this file:
 
 - A `##` heading is the person. A `###` heading is one conversation: a short name, then the mission it opens after.
-- Each conversation is heard once, in order. When a person has nothing new, they say their **Again** line.
+- Each conversation is heard once, the newest first, and lapses about five missions after it opens. When a person has nothing new, they say their **Again** line. `, as Nell` marks the ones for 1910, when she is the one asking.
 - `node tools/import-screenplay.js` turns this file into the scene `talk` in `Saved/Dialogue/lines.json`. Line IDs go by order (`talk_rosa_0010`), so add new conversations at the end of the file, or the temporary voices will no longer match.
 
 ## Rosa
@@ -451,3 +451,263 @@ How to read this file:
 **SILAS:** That's not what I meant.
 
 **AMOS:** I know what you meant.
+
+## Rosa
+
+### Mostly thread, after C2_03
+
+**ROSA:** You lost a coat at cards.
+
+**AMOS:** It's a good coat.
+
+**ROSA:** It's mostly thread. She'll be warm till the thread goes.
+
+### The lamp, after C2_05
+
+**ROSA:** She's moved her blankets over by the press.
+
+**AMOS:** I saw.
+
+**ROSA:** She took your lamp.
+
+**AMOS:** She can have the lamp.
+
+### Glass, after C3_05
+
+**ROSA:** Glass in every window.
+
+**AMOS:** You sound worried.
+
+**ROSA:** I'm working out who carried it here without breaking any. It was me.
+
+### The tally book, after C4_04
+
+**ROSA:** I've got her tally book.
+
+**AMOS:** What does it say?
+
+**ROSA:** That you owe her for nails.
+
+### A quiet yard, after C5_02
+
+**ROSA:** It's loud, a quiet yard.
+
+**AMOS:** They'll be warm where they are.
+
+**ROSA:** I know. I drove them. I'm allowed to miss the noise.
+
+## Tom
+
+### Who won, after C2_03
+
+**TOM:** Nobody's asked who won.
+
+**AMOS:** Who won?
+
+**TOM:** Nobody. That's why nobody's asked.
+
+### Her plate, after C2_05
+
+**TOM:** I put her plate at the other end.
+
+**AMOS:** That's where she'll want it.
+
+**TOM:** I left yours where it was.
+
+### The cup, after C4_04
+
+**TOM:** I set her cup out again.
+
+**AMOS:** Leave it out.
+
+**TOM:** I was going to.
+
+## Silas
+
+### The window, after C2_04
+
+**SILAS:** I'd have gone in by the window.
+
+**AMOS:** What window?
+
+**SILAS:** There's always a window.
+
+### What I am, after C3_02
+
+**SILAS:** What do I say I am, now?
+
+**AMOS:** You can ride.
+
+**SILAS:** That's a thing I do.
+
+**AMOS:** Start there.
+
+### Nearer, after C4_04
+
+**SILAS:** I keep thinking, if I'd been nearer.
+
+**AMOS:** So do I.
+
+**SILAS:** What do you do with it?
+
+**AMOS:** Split wood.
+
+## Bea
+
+### The spoon, after C3_02
+
+**BEA:** I keep reaching for the spoon.
+
+**AMOS:** To call a meeting.
+
+**BEA:** There's nobody left I'm allowed to call.
+
+## Nell
+
+### The roller, after C2_05
+
+**NELL:** The roller wants oil.
+
+**AMOS:** I'll see to it.
+
+**NELL:** I've seen to it. I was telling you so you wouldn't.
+
+### The deceased, after C3_04
+
+**NELL:** Pike writes "the deceased". I write her name next to it.
+
+**AMOS:** Ada.
+
+**NELL:** You can say it. I'd sooner you didn't say it to me.
+
+### Forty copies, after C4_05
+
+**NELL:** Forty copies. Thirty-nine went out.
+
+**AMOS:** Where's the other one?
+
+**NELL:** In the wall. Don't ask which.
+
+## Rosa
+
+### The rate, after E01, as Nell
+
+**ROSA:** I've put the rate up.
+
+**NELL:** To what?
+
+**ROSA:** Five cents a hundredweight. Four for the paper. Three if you stop printing it.
+
+### The south road, after E02, as Nell
+
+**NELL:** Do you ever take the south road?
+
+**ROSA:** It's longer.
+
+**NELL:** It's drier.
+
+**ROSA:** That isn't what it means when you say it, either.
+
+### The worse driver, after E04, as Nell
+
+**NELL:** Did he know he couldn't drive?
+
+**ROSA:** He knew. He thought I didn't.
+
+### Again, as Nell
+
+**ROSA:** If it's for the paper, I never said it.
+
+## Tom
+
+### Younger, after E01, as Nell
+
+**NELL:** What's in the pot?
+
+**TOM:** Supper.
+
+**NELL:** What was it in 1903?
+
+**TOM:** Younger.
+
+### Letters, after E02, as Nell
+
+**TOM:** You printed my recipe.
+
+**NELL:** I printed the word "stew".
+
+**TOM:** I've had letters.
+
+### Plates, after E04, as Nell
+
+**TOM:** I laid the right number of plates.
+
+**NELL:** You always do.
+
+**TOM:** I count twice. She taught me that.
+
+### Again, as Nell
+
+**TOM:** Go and sit down. I'll shout.
+
+## June
+
+### Good ink, after E01, as Nell
+
+**JUNE:** Your paper comes off on the sheets.
+
+**NELL:** It's good ink.
+
+**JUNE:** It's very good ink. That's my complaint.
+
+### Two rooms, after E03, as Nell
+
+**NELL:** Is it still two rooms and a porch?
+
+**JUNE:** Three rooms. He got one past me while I was ill.
+
+### Again, as Nell
+
+**JUNE:** If it's news, tell me while I fold.
+
+## Nathan
+
+### The tower, after E01, as Nell
+
+**NATHAN:** I've finished the tower.
+
+**NELL:** There's a tower?
+
+**NATHAN:** There's a drawing of a finished tower.
+
+### The four-ten, after E03, as Nell
+
+**NELL:** Is the four-ten late?
+
+**NATHAN:** The four-ten is never late. The clock's been wrong since Easter.
+
+### Again, as Nell
+
+**NATHAN:** Ask me about the goat. Go on.
+
+## Archie
+
+### Forty, after E01, as Nell
+
+**ARCHIE:** Do you know how many teeth a horse has?
+
+**NELL:** Forty, near enough.
+
+**ARCHIE:** I know. I was asking if you knew.
+
+### Taller, after E02, as Nell
+
+**ARCHIE:** I'm not going to be a train any more.
+
+**NELL:** What are you going to be?
+
+**ARCHIE:** Taller.
+
+### Again, as Nell
+
+**ARCHIE:** Can't stop. I've got papers to sell.

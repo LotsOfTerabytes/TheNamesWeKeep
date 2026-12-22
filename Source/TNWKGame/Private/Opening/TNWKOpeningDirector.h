@@ -251,6 +251,8 @@ private:
         FName With;
         /** The mission it opens after; none for what they say when nothing is new. */
         FName After;
+        /** Who is asking: amos, or nell in 1910. */
+        FName As = TEXT("amos");
         TArray<FName> Lines;
     };
     void SetupSmallTalk();
