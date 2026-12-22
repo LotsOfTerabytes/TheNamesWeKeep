@@ -183,8 +183,8 @@ float FTNWKMusicMind::UsualRest()
     // Free roam: 90 to 240 s, and never less than one and a half times what was just heard, so the valley is quiet
     // at least 60% of the time. In a mission the story sets the pace, so the rests are shorter.
     return bInMission
-        ? FMath::Max(Random.FRandRange(60.f, 120.f), Heard * 1.2f)
-        : FMath::Max(Random.FRandRange(90.f, 240.f), Heard * 1.55f);
+        ? FMath::Max(static_cast<float>(Random.FRandRange(60.f, 120.f)), Heard * 1.2f)
+        : FMath::Max(static_cast<float>(Random.FRandRange(90.f, 240.f)), Heard * 1.55f);
 }
 
 void FTNWKMusicMind::Start()
