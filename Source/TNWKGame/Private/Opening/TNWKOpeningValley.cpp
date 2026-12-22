@@ -210,7 +210,9 @@ void ATNWKOpeningValley::BuildGround()
         FLinearColor Colour = FMath::Lerp(FLinearColor(0.145f, 0.165f, 0.070f), FLinearColor(0.265f, 0.225f, 0.115f), Patch);
         Colour = FMath::Lerp(Colour, FLinearColor(0.085f, 0.110f, 0.055f), static_cast<float>(0.7 * FShape::Edge(At))); // Timbered slopes.
         const float Steep = static_cast<float>(ValleyStep(0.90, 0.72, Land.NormalAt(I, J).Z));
-        Colour = FMath::Lerp(Colour, TNWKGreybox::Rock, Steep);
+        // Broken rock, darker in the gullies, with scrub holding wherever it can.
+        const float Broken = static_cast<float>(FMath::Clamp(0.5 + 1.1 * ValleyNoise(At.X, At.Y, 2600.0, 14.2), 0.0, 1.0));
+        Colour = FMath::Lerp(Colour, FMath::Lerp(FLinearColor(0.115f, 0.105f, 0.080f), FLinearColor(0.205f, 0.180f, 0.145f), Broken), Steep * 0.85f);
         Colour = FMath::Lerp(FLinearColor(0.12f, 0.105f, 0.075f), Colour, static_cast<float>(ValleyStep(200.0, 1500.0, FShape::CreekDistance(At))));
         return Colour;
     };
@@ -312,7 +314,7 @@ void ATNWKOpeningValley::BuildWater()
         Part->SetMaterial(0, TNWKGreybox::Material(Colour, bWater ? TNWKGreybox::ESurface::Plain : TNWKGreybox::ESurface::Earth));
     };
     const FLinearColor Water(0.055f, 0.095f, 0.105f);
-    for (const TArray<FVector2D>& Track : FShape::Roads()) { Ribbon(Track, 210.0, 5.0, false, TNWKGreybox::Road); }
+    for (const TArray<FVector2D>& Track : FShape::Roads()) { Ribbon(Track, 165.0, 5.0, false, TNWKGreybox::Road); }
     Ribbon(FShape::Creek(), 640.0, 0.0, true, Water);
 
     ATNWKGreyboxSet* Pond = GetWorld()->SpawnActor<ATNWKGreyboxSet>();
@@ -352,12 +354,12 @@ void ATNWKOpeningValley::BuildGrowth()
     TArray<FTransform> Trunks;
     TArray<FTransform> Low;
     TArray<FTransform> High;
-    for (int32 Try = 0; Try < 14000 && Trunks.Num() < 1500; ++Try)
+    for (int32 Try = 0; Try < 20000 && Trunks.Num() < 2300; ++Try)
     {
         const FVector2D At = Somewhere();
         const double Hill = FShape::Edge(At);
         const double Stand = ValleyNoise(At.X, At.Y, 9000.0, 12.5);
-        if (Hill > 0.75 || Random.FRand() > (Hill > 0.12 ? 0.75 : Stand > 0.18 ? 0.8 : 0.02) || FShape::RoadDistance(At) < 700.0 || FShape::CreekDistance(At) < 1300.0 || !Away(At, 2600.0)) { continue; }
+        if (Hill > 0.75 || Random.FRand() > (Hill > 0.12 ? 0.95 : Stand > 0.18 ? 0.8 : 0.02) || FShape::RoadDistance(At) < 700.0 || FShape::CreekDistance(At) < 1300.0 || !Away(At, 2600.0)) { continue; }
         const double Tall = Random.FRandRange(620.0f, 1350.0f);
         const FVector Foot = Land.On(At.X, At.Y, -25.0);
         const FRotator Turn(0, Random.FRandRange(0.0f, 360.0f), 0);
@@ -389,7 +391,7 @@ void ATNWKOpeningValley::BuildGrowth()
     TArray<FTransform> Bushes;
     TArray<FTransform> Tufts;
     TArray<FTransform> Stones;
-    for (int32 Try = 0; Try < 60000 && Tufts.Num() < 7000; ++Try)
+    for (int32 Try = 0; Try < 60000 && Tufts.Num() < 12000; ++Try)
     {
         const FVector2D At = Somewhere();
         const double Road = FShape::RoadDistance(At);
@@ -399,11 +401,20 @@ void ATNWKOpeningValley::BuildGrowth()
         const FRotator Turn(Random.FRandRange(-8.0f, 8.0f), Random.FRandRange(0.0f, 360.0f), Random.FRandRange(-8.0f, 8.0f));
         if (Kind < 0.05f && Stones.Num() < 220) { Stones.Add(FTransform(Turn, Land.On(At.X, At.Y, 8.0), FVector(1.5, 1.1, 0.8) * Size)); }
         else if (Kind < 0.16f && Bushes.Num() < 700) { Bushes.Add(FTransform(Turn, Land.On(At.X, At.Y, 22.0 * Size), FVector(1.1, 0.9, 0.7) * Size)); }
-        else { Tufts.Add(FTransform(Turn, Land.On(At.X, At.Y, 14.0 * Size), FVector(0.42, 0.30, 0.36) * Size)); }
+        else
+        {
+            // A few leaning blades rather than one lump.
+            for (int32 Blade = 0; Blade < 4; ++Blade)
+            {
+                const FVector2D By = At + FVector2D(Random.FRandRange(-16.0f, 16.0f), Random.FRandRange(-16.0f, 16.0f));
+                const FRotator Lean(Random.FRandRange(-24.0f, 24.0f), Random.FRandRange(0.0f, 360.0f), Random.FRandRange(-24.0f, 24.0f));
+                Tufts.Add(FTransform(Lean, Land.On(By.X, By.Y, 15.0 * Size), FVector(0.055, 0.055, Random.FRandRange(0.32f, 0.55f)) * Size));
+            }
+        }
     }
     Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones, true, 30000.0, true);
     Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes, false, 22000.0, false);
-    Scatter(EShape::Cone, FLinearColor(0.23f, 0.23f, 0.10f), Tufts, false, 11000.0, false);
+    Scatter(EShape::Cone, FLinearColor(0.20f, 0.21f, 0.09f), Tufts, false, 7000.0, false);
 }
 
 void ATNWKOpeningValley::BuildPlaces()

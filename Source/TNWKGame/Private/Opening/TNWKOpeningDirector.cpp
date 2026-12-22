@@ -524,6 +524,7 @@ void ATNWKOpeningDirector::DebugFreeDay(FName Completed)
 void ATNWKOpeningDirector::DebugPlace(const FVector2D& At, float Yaw)
 {
     PlacePlayer(FTNWKValleyShape::Get().On(At.X, At.Y), Yaw);
+    FaceCamera();
 }
 #endif
 
