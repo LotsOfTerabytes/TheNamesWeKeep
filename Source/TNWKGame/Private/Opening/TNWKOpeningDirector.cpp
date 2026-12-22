@@ -3,6 +3,7 @@
 #include "Atmosphere/TNWKAtmosphereDirector.h"
 #include "Atmosphere/TNWKLocationVolume.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -134,7 +135,7 @@ void ATNWKOpeningDirector::BeginPlay()
     AddPerson(TEXT("nell"), LOCTEXT("Nell", "Nell"), Coat(TEXT("nell"), 0.42f), false, true, 0.95f);
     AddPerson(TEXT("bea"), LOCTEXT("Bea", "Bea"), Coat(TEXT("bea"), 0.40f), false, true, 0.97f);
     AddPerson(TEXT("rosa"), LOCTEXT("Rosa", "Rosa"), Coat(TEXT("rosa"), 0.55f), true, true, 0.96f);
-    AddPerson(TEXT("tom"), LOCTEXT("Tom", "Tom"), FLinearColor(0.20f, 0.24f, 0.17f), false, false, 1.03f);
+    AddPerson(TEXT("tom"), LOCTEXT("Tom", "Tom"), FLinearColor(0.20f, 0.24f, 0.17f), false, false, 0.95f);
     AddPerson(TEXT("silas"), LOCTEXT("Silas", "Silas"), FLinearColor(0.12f, 0.17f, 0.24f), true, false, 1.0f);
     AddPerson(TEXT("june"), LOCTEXT("June", "June"), FLinearColor(0.32f, 0.36f, 0.40f), false, true, 0.95f);
     AddPerson(TEXT("nathan"), LOCTEXT("Nathan", "Nathan"), FLinearColor(0.27f, 0.20f, 0.26f), true, false, 1.04f);
@@ -1116,6 +1117,17 @@ void ATNWKOpeningDirector::Tick(float DeltaSeconds)
     TickRoam(DeltaSeconds);
     TickLiving(DeltaSeconds);
 
+    if (TableBlock && Table && Player())
+    {
+        // Solid where it stands. While it is being carried, or with somebody still inside its edge, it lets them be.
+        const FVector Near = Table->GetActorTransform().InverseTransformPosition(PlayerLocation());
+        const bool bInside = FMath::Abs(Near.X) < 86.0 + 33.0 && FMath::Abs(Near.Y) < 36.0 + 33.0;
+        const bool bStands = !bCarrying && !Table->IsHidden() && !bInside;
+        if (bStands != (TableBlock->GetCollisionEnabled() != ECollisionEnabled::NoCollision) && (bStands || bCarrying || Table->IsHidden()))
+        {
+            TableBlock->SetCollisionEnabled(bStands ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+        }
+    }
     if (PlayerFigure)
     {
         const bool bRiding = Horse && Player() && Player()->GetHorse() == Horse;
@@ -1675,6 +1687,11 @@ void ATNWKOpeningDirector::DressForHour(int32 Hour)
     DressedHour = Hour;
     if (Lamp) { Lamp->SetActorHiddenInGame(Hour >= 6 && Hour < 18); }
     if (LampGlow) { LampGlow->SetIntensity(Hour >= 20 || Hour < 5 ? 260.0f : 420.0f); } // Lit against what is left of the daylight.
+    if (DayGlow)
+    {
+        DayGlow->SetVisibility(Hour >= 6 && Hour < 19);
+        DayGlow->SetIntensity(Hour >= 8 && Hour < 16 ? 20000.0f : Hour >= 7 && Hour < 18 ? 12000.0f : 2500.0f);
+    }
     const bool bNight = Hour >= 18 || Hour < 5;
     if (Fire && Fire->IsLit() != bNight) { Fire->SetLit(bNight); }
     if (NightLamps) { NightLamps->SetActorHiddenInGame(!bNight); }

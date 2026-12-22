@@ -349,7 +349,7 @@ What it is not:
 
 How it is tested: `TNWK.Game.Opening.WagesReturned` and `.WagesKeptAfterRestart` play it from title to ending and check stages, story flags and saves. Add `-OpeningSpeed=5` to hurry, or `-OpeningFrom=P01` to start after a mission. `TNWK.Game.OpeningKeys` and `TNWK.Game.OpeningContinue` drive the keyboard and need a window. Automated runs keep their saves in a folder of their own, `Saved/AutomationSaves/run_<process>`, and `FStorySaveFile` refuses them the player's `SaveGames` folder whatever slot they name (`FStorySaveFolder`, checked by `TNWK.Save.Isolation`). A process counts as automated if its command line runs automation or has `-unattended`, or as soon as a test starts in it. The `TNWK.Game.Saves*` tests cover free days, each mission's checkpoint, damaged and old saves, the notice, and a process killed while writing; three of them start the game a second time. Run them with `-nullrhi`, except `SavesNotice`, which needs a window or `-RenderOffscreen`. `TNWK.Game.OpeningNight` measures how bright Mercy is at night (needs a window or `-RenderOffscreen`), and `TNWK.Game.OpeningSound` records the game's own mix and checks that voices stand clear of the background (needs an audio device; don't pass `-nosound`).
 
-Last run, late morning on 22 December, in package 14, all passing: `WagesReturned`, `WagesKeptAfterRestart`, `OpeningKeys`, `OpeningContinue`, `OpeningRebind`, `OpeningLiving`, `OpeningValley`, `OpeningNight`, `OpeningSound`, `SavesFreeDay`, `SavesMission` (three), `SavesDamaged` and `SavesKilled` (four kills). Of 57 unit tests run in the package, only `TNWK.Save.Codec` failed, on its Node checksums, for the reason given below (capitals); it passes in the editor.
+Last run, afternoon of 22 December, in package 16 (the first with the new art), all passing: `WagesReturned`, `WagesKeptAfterRestart`, `OpeningSolid`, `OpeningKeys`, `OpeningContinue`, `OpeningRebind`, `OpeningLiving`, `OpeningValley`, `OpeningNight`, `SavesFreeDay`, `SavesMission` (three), `SavesDamaged` and `SavesKilled` (four kills). `OpeningSound` last ran in package 14; no sound code has changed since. Of 90 unit tests run in the package, two failed, both on capital letters in names (below): `TNWK.Save.Codec` on its Node checksums, and a horse record test on refusing upper case.
 
 **The player's own saves** are in `Saved/Packaged/Windows/TheNamesWeKeep/Saved/SaveGames`. Tests of package 13 and earlier wrote `auto_2` and `auto_3` there, newer than the owner's `auto_1`, so Continue would have loaded a test's game. They were moved to `Saved/SaveBackups/` before package 14, beside a copy of the owner's saves. From package 14 on, automated runs can't write there.
 
@@ -357,8 +357,9 @@ Frame time on the reference laptop, 1080p from 720p, mains power, runs of about 
 
 | Place | Picture: sharper (TSR) | Picture: smoother (TAA, the default) |
 |---|---|---|
-| Across the valley | 29.6 / 34.0 ms | 18.2 / 30.4 ms (package 14) |
-| Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 18.1 / 30.3 ms (package 14) |
+| Across the valley | 29.6 / 34.0 ms | 16.7 / 19.4 ms (package 16, new art) |
+| Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 16.7 / 18.9 ms (package 16, new art) |
+| Title, supper and scene changes (`OpeningContinue`) | not measured | 16.6 / 32.0 ms (package 16, new art) |
 
 TSR alone takes about 17 ms of GPU time. The owner chose smoother as the default on 22 December 2026; players coming from the first settings page get it too. Anyone can switch in Settings, and a player who turns it off keeps it off. The sharper figures are from packages 12 and 13.
 
@@ -366,7 +367,23 @@ TSR alone takes about 17 ms of GPU time. The owner chose smoother as the default
 
 ### Art overhaul, started 22 December
 
-The owner finds the graphics below their standard: everything on screen is a placeholder. `docs/ART_OVERHAUL_PLAN.md` has the plan, and the look is painterly (`AGENTS.md` D-ART-01). Step A1, the valley, is under way in `art/`. Blender 5.2.6 is unpacked in `Saved/Tools/blender`, which is not in Git.
+The owner found the graphics below their standard and chose a painterly look (`docs/ART_OVERHAUL_PLAN.md`, `AGENTS.md` D-ART-01 and 02). The opening now wears finished art: the valley, Mercy, Riggs Station, Black Creek, furniture, fifteen people, five horses, the wagon, the coach and the valley's animals.
+
+- **Made by scripts** in `art/` (start at `art/README.md`): Blender 5.2.6, unpacked in `Saved/Tools/blender` and not in Git, builds everything; `art/unreal/import_art.py` brings it into `/Game/Art`. `TNWK_ART` and `TNWK_MESH` limit an import to some of it.
+- **The grey-box is still there underneath.** `ATNWKGreyboxSet::Cover` hides the old shapes and keeps their collision; `UTNWKGreyboxFigure::WearSkin` hangs a finished person or horse on the joints the body already moves. Art that isn't made falls back to the old shapes, and `-GreyBox` shows them all.
+- **Committed art is write-protected** by Git LFS (`lockable`). The import leaves protected files alone and says so; repainting one needs a lock, which needs the owner's word.
+- **For the owner to approve:** every face, hair and skin colour, the clothes of the road men, clerk, guard and driver, the horses' coats, Meridian's gilt mark, the calendar reading "April 1903", the half-limed reading room. `docs/CHARACTER_PIPELINE_REQUIREMENTS.md` proposes a dun for Amos; he rides a bay.
+- **Not made yet:** Harker's 1891 slicker and rifle (the memory shows his 1903 coat), captured movement, moving mouths, hands that grip.
+
+### Solid things
+
+Added on 22 December, after the owner asked for it. No backlog story owned it: INT-05, US-ANI-05, US-AI-03 and US-GPL-07 each cover a part.
+
+- `TNWKSolid` gives finished things plain unseen blocks: barrels, crates, log piles, the table while it stands, the campfire, lamp posts, the depot's posts, the wagon, the coach and their teams, and trees and boulders along the ride roads. The camera ignores them.
+- **People are solid to the player.** Someone who is pushed for 0.7 seconds steps aside until the player has gone by, so nobody can shut a doorway.
+- **People walk round things** (`TNWKSolid::FindWay`, a small search made when they set off). If there is no way they go straight there, so a scene never waits. Riders keep to straight lines, and people still pass through each other.
+- `TNWK.Game.OpeningSolid` walks the player into eight things and a person with real keys, and watches everyone's rounds. It needs a window or `-RenderOffscreen`.
+- **Not hit boxes for fighting:** shots and blows (US-GPL-02) are still not in play.
 
 ### Found while building it
 

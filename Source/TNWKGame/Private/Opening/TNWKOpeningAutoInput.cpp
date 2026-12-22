@@ -5,6 +5,7 @@
 #include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "Horse/TNWKHorse.h"
 #include "Opening/TNWKOpeningDirector.h"
+#include "Opening/TNWKSolid.h"
 #include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
@@ -13,6 +14,21 @@ void UTNWKOpeningAutoInput::Setup(ATNWKOpeningDirector* InDirector, ATNWKPlayerC
 {
     Director = InDirector;
     Controller = InController;
+}
+
+FVector UTNWKOpeningAutoInput::StepTowards(const ATNWKPlayerCharacter& Amos, const FVector& Goal, float DeltaSeconds)
+{
+    const FVector Feet = Amos.GetActorLocation() - FVector(0, 0, 88);
+    SincePlan += DeltaSeconds;
+    if (Way.IsEmpty() || FVector::Dist2D(Goal, WayTo) > 40.0 || SincePlan > 1.2f)
+    {
+        // His own breadth and a little: a way too tight for him is no way.
+        Way = TNWKSolid::FindWay(*Amos.GetWorld(), Feet, FVector(Goal.X, Goal.Y, Feet.Z), 36.0);
+        WayTo = Goal;
+        SincePlan = 0.0f;
+    }
+    while (Way.Num() > 1 && FVector::Dist2D(Way[0], Feet) < 22.0) { Way.RemoveAt(0); }
+    return Way.Num() > 1 ? Way[0] : Goal;
 }
 
 void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFrame& OutFrame)
@@ -47,14 +63,15 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
         else if (Away > Goal.StopWithin)
         {
             const float CameraYaw = PC->PlayerCameraManager ? static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw) : 0.0f;
-            const FVector Local = FRotator(0, -CameraYaw, 0).RotateVector(To.GetSafeNormal2D());
+            const FVector Next = StepTowards(*Amos, Goal.MoveTo.GetValue(), DeltaSeconds) - From;
+            const FVector Local = FRotator(0, -CameraYaw, 0).RotateVector(Next.GetSafeNormal2D());
             OutFrame.Move = FVector2D(Local.Y, Local.X);
             // A sped-up run covers half a metre a frame: ease off near a waypoint instead of stepping over it.
             const double Stride = FMath::Max(1.0, 350.0 * DeltaSeconds);
-            if (Away < Stride * 2.0)
+            if (const double Near = FMath::Min(Away, Next.Size2D()); Near < Stride * 2.0)
             {
                 OutFrame.bMoveFromStick = true;
-                OutFrame.Move *= FMath::Clamp(Away / (Stride * 2.0), 0.2, 1.0);
+                OutFrame.Move *= FMath::Clamp(Near / (Stride * 2.0), 0.2, 1.0);
             }
         }
     }

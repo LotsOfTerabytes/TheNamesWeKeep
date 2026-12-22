@@ -2,7 +2,9 @@
 #include "Locomotion/TNWKBody.h"
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKOpeningSound.h"
+#include "Opening/TNWKSolid.h"
 
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -10,6 +12,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
@@ -542,6 +546,17 @@ ATNWKGreyboxPerson::ATNWKGreyboxPerson()
     RootComponent->SetMobility(EComponentMobility::Movable);
     Figure = CreateDefaultSubobject<UTNWKGreyboxFigure>(TEXT("Figure"));
     Figure->SetupAttachment(RootComponent);
+    Bulk = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Bulk"));
+    Bulk->SetupAttachment(RootComponent);
+    Bulk->InitCapsuleSize(BodyRadius, 84.0f);
+    Bulk->SetRelativeLocation(FVector(0, 0, 86));
+    Bulk->SetCollisionObjectType(ECC_Pawn);
+    Bulk->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Bulk->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+    Bulk->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Bulk->SetGenerateOverlapEvents(false);
+    Bulk->SetCanEverAffectNavigation(false);
+    Bulk->CanCharacterStepUpOn = ECB_No;
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -584,9 +599,37 @@ void ATNWKGreyboxPerson::WalkTo(const FVector& Location, float SpeedCmPerSecond)
     {
         Place(FVector(GetActorLocation().X, GetActorLocation().Y, Location.Z), GetActorRotation().Yaw);
     }
+    // Someone followed or chased asks again every frame: a small change moves the end of the way, and no more.
+    const bool bSameWay = bWalking && !Way.IsEmpty() && FVector::Dist2D(Location, Destination) < 60.0;
     Destination = Location;
     WalkSpeed = SpeedCmPerSecond;
     bWalking = true;
+    if (bSameWay) { Way.Last() = Location; }
+    else if (IsOnHorse()) { Way = { Location }; } // Riders keep to open country.
+    else { Way = TNWKSolid::FindWay(*GetWorld(), GetActorLocation(), Location, BodyRadius - 2.0); }
+}
+
+bool ATNWKGreyboxPerson::IsOnHorse() const
+{
+    return Horse && Horse->IsVisible();
+}
+
+void ATNWKGreyboxPerson::TickBody(float DeltaSeconds)
+{
+    const ACharacter* Amos = GetWorld()->GetFirstPlayerController() ? Cast<ACharacter>(GetWorld()->GetFirstPlayerController()->GetPawn()) : nullptr;
+    const double Apart = Amos ? FVector::Dist2D(Amos->GetActorLocation(), GetActorLocation()) : 1.0e6;
+    const double Touching = BodyRadius + (Amos ? Amos->GetSimpleCollisionRadius() : 0.0f) + 7.0;
+    const bool bPushing = Apart < Touching && (bWalking || !Amos->GetCharacterMovement()->GetCurrentAcceleration().IsNearlyZero());
+    Pushed = bPushing ? Pushed + DeltaSeconds : 0.0f;
+    if (Pushed > 0.7f) { bStoodAside = true; } // Long enough to feel a person there; short enough never to be shut in.
+    else if (bStoodAside && Apart > Touching + 35.0) { bStoodAside = false; }
+    const bool bSolid = !IsHidden() && !GetAttachParentActor() && !IsOnHorse() && !bStoodAside;
+    if (bSolid != (Bulk->GetCollisionEnabled() != ECollisionEnabled::NoCollision))
+    {
+        // Never close on someone already standing here: a scene may have put them so.
+        if (!bSolid || Apart > Touching - 6.0) { Bulk->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision); }
+    }
+    Bulk->SetCapsuleRadius(bSeated ? 17.0f : BodyRadius);
 }
 
 void ATNWKGreyboxPerson::SetOnHorse(bool bOnHorse)
@@ -610,6 +653,7 @@ void ATNWKGreyboxPerson::SetOnHorse(bool bOnHorse)
 void ATNWKGreyboxPerson::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    TickBody(DeltaSeconds);
     const AActor* Watched = LookTarget.Get();
     const ATNWKGreyboxPerson* WatchedPerson = Cast<ATNWKGreyboxPerson>(Watched);
     Figure->SetLookAt(!Watched || Watched == this || bWalking || FVector::Dist2D(Watched->GetActorLocation(), GetActorLocation()) > 1200.0 ? TOptional<FVector>()
@@ -618,12 +662,13 @@ void ATNWKGreyboxPerson::Tick(float DeltaSeconds)
     if (bWalking)
     {
         const FVector Here = GetActorLocation();
-        const FVector Step = Destination - Here;
+        const FVector Step = (Way.IsEmpty() ? Destination : Way[0]) - Here;
         const double Move = WalkSpeed * DeltaSeconds;
         if (Step.Size2D() <= Move)
         {
-            SetActorLocation(Destination);
-            bWalking = false;
+            SetActorLocation(Way.IsEmpty() ? Destination : Way[0]);
+            if (!Way.IsEmpty()) { Way.RemoveAt(0); }
+            bWalking = !Way.IsEmpty();
         }
         else
         {
@@ -698,6 +743,9 @@ void ATNWKGreyboxWagon::Build(bool bCoach)
             TNWKGreybox::Add(*this, Wheel, EShape::Cube, FVector::ZeroVector, FVector(8, 12, 96), PaleWood);
         }
     }
+    // The bed and its wheels, the pole, and each horse from nose to tail.
+    TNWKSolid::Box(RootComponent, FVector(5, 0, bCoach ? 115 : 88), FVector(300, 150, bCoach ? 200 : 145));
+    for (const double Y : { -48.0, 48.0 }) { TNWKSolid::Box(RootComponent, FVector(300, Y, 95), FVector(215, 52, 150)); }
     for (const double Y : { -48.0, 48.0 })
     {
         UTNWKGreyboxFigure* Horse = NewObject<UTNWKGreyboxFigure>(this);
@@ -747,6 +795,7 @@ ATNWKGreyboxFire::ATNWKGreyboxFire()
 void ATNWKGreyboxFire::Build()
 {
     using namespace TNWKGreybox;
+    TNWKSolid::Box(RootComponent, FVector(0, 0, 35), FVector(100, 100, 70)); // Nobody walks into a fire.
     const bool bArt = TNWKArt::Place(*this, RootComponent, TEXT("SM_Campfire")) != nullptr;
     for (int32 Stone = 0; Stone < 11 && !bArt; ++Stone)
     {
@@ -772,7 +821,17 @@ void ATNWKGreyboxFire::Build()
     for (const FTongue& Tongue : Tongues)
     {
         UStaticMeshComponent* Flame = Add(*this, RootComponent, EShape::Cone, Tongue.At, Tongue.Size, Rock);
-        Flame->SetMaterial(0, GlowMaterial(Tongue.Colour, Tongue.Glow));
+        UStaticMesh* const Painted = TNWKArt::Mesh(TEXT("SM_Flame"));
+        UMaterialInterface* const Burning = TNWKArt::Material(TEXT("M_Flame"));
+        if (Painted && Burning)
+        {
+            UMaterialInstanceDynamic* Fire = UMaterialInstanceDynamic::Create(Burning, this);
+            Fire->SetScalarParameterValue(TEXT("Own"), 0.37f * Flames.Num());
+            Fire->SetScalarParameterValue(TEXT("Glow"), Tongue.Glow * 0.42f);
+            Flame->SetStaticMesh(Painted);
+            Flame->SetMaterial(0, Fire);
+        }
+        else { Flame->SetMaterial(0, GlowMaterial(Tongue.Colour, Tongue.Glow)); }
         Flame->SetCastShadow(false);
         Flames.Add(Flame);
     }
@@ -811,5 +870,5 @@ void ATNWKGreyboxFire::Tick(float DeltaSeconds)
         Scale.Z = Scale.X * (Index == 0 ? 2.4 : 2.6) * Tall;
         Flames[Index]->SetRelativeScale3D(Scale);
     }
-    if (Light) { Light->SetIntensity(125.0f * /* Low for a real fire: the eye is opened for moonlight here. */ (1.0f + 0.045f * FMath::Sin(Age * 6.1f) + 0.025f * FMath::Sin(Age * 10.7f))); }
+    if (Light) { Light->SetIntensity((TNWKArt::Mesh(TEXT("SM_Campfire")) ? 78.0f : 125.0f) * /* Low for a real fire: the eye is opened for moonlight here. */ (1.0f + 0.045f * FMath::Sin(Age * 6.1f) + 0.025f * FMath::Sin(Age * 10.7f))); }
 }

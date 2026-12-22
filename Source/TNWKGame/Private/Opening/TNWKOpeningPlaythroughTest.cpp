@@ -27,6 +27,9 @@
 #include "Opening/TNWKOpeningAutoInput.h"
 #include "Opening/TNWKOpeningDirector.h"
 #include "Opening/TNWKOpeningValley.h"
+#include "GameFramework/WorldSettings.h"
+#include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKSolid.h"
 #include "FreeRoam/TNWKFreeRoamDirector.h"
 #include "Behaviour/TNWKHorseBehaviourComponent.h"
 #include "Horse/TNWKHorse.h"
@@ -1354,5 +1357,108 @@ bool FTNWKOpeningValleyTest::RunTest(const FString& Parameters)
         ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));
         ++Index;
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningSolidTest, "TNWK.Game.OpeningSolid",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/**
+ * Nobody walks through things. The player holds the forward key at a barrel, a wagon, a wall, a table and a person, and must be stopped; a
+ * person he goes on pushing steps aside; and Mercy's people walk their rounds for some minutes without passing through anything.
+ */
+bool FTNWKOpeningSolidTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+    {
+        if (ATNWKOpeningDirector* Director = FindDirector()) { Director->SetAutoPlay(0, false); Director->DebugFreeDay(TEXT("P02")); }
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+
+    // Where each stands, how near its middle a person's own middle may come, and from which way to walk at it.
+    struct FThing { const TCHAR* Name; FVector2D At; double Nearest; float Yaw; };
+    static const FThing Things[] = {
+        { TEXT("the barrel by the reading room"), FVector2D(-452, 1060), 45.0, 0.0f }, { TEXT("the log pile"), FVector2D(700, 480), 50.0, 90.0f }, { TEXT("the reading room's wall"), FVector2D(-400, 1200), 40.0, 0.0f },
+        { TEXT("a company house"), FVector2D(1400, 800), 270.0, 0.0f }, { TEXT("the trough"), FVector2D(-1900, 260), 70.0, 90.0f }, { TEXT("the wagon"), FVector2D(FTNWKOpeningPlaces::MercyWagon), 90.0, 0.0f },
+        { TEXT("the campfire"), FVector2D(FTNWKOpeningPlaces::Fire), 70.0, -90.0f }, { TEXT("the table"), FVector2D(FTNWKOpeningPlaces::TableHome), 60.0, 90.0f } };
+    for (const FThing& Thing : Things)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Thing]()
+        {
+            const FVector2D Way(FMath::Cos(FMath::DegreesToRadians(Thing.Yaw)), FMath::Sin(FMath::DegreesToRadians(Thing.Yaw)));
+            FindDirector()->DebugPlace(Thing.At - Way * (Thing.Nearest + 130.0), Thing.Yaw);
+        }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.8f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { Key(EKeys::W, true); }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.2f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Thing]()
+        {
+            Key(EKeys::W, false);
+            const FVector2D Way(FMath::Cos(FMath::DegreesToRadians(Thing.Yaw)), FMath::Sin(FMath::DegreesToRadians(Thing.Yaw)));
+            const FVector2D From(PawnLocation());
+            const double Along = FVector2D::DotProduct(Thing.At - From, Way);
+            const double Aside = FMath::Abs(FVector2D::CrossProduct(Thing.At - From, Way));
+            // Sliding round the side is fair; ending inside, or straight through to beyond, is not.
+            TestTrue(FString::Printf(TEXT("%s stops him (%.0f cm short of its middle, %.0f aside)"), Thing.Name, Along, Aside), Along > Thing.Nearest - 25.0 || Aside > Thing.Nearest * 0.6);
+            TestTrue(FString::Printf(TEXT("he did walk up to %s (%.0f cm short)"), Thing.Name, Along), Along < Thing.Nearest + 115.0);
+        }));
+    }
+
+    // A person: solid at first, and out of the way soon after.
+    const TSharedRef<FVector> Stood = MakeShared<FVector>(FVector::ZeroVector);
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Stood]()
+    {
+        ATNWKGreyboxPerson* Tom = nullptr;
+        for (TActorIterator<ATNWKGreyboxPerson> It(FindDirector()->GetWorld()); It; ++It) { if (It->GetPersonId() == TEXT("tom")) { Tom = *It; } }
+        Tom->Place(FVector(-1000, 1900, 0), 180.0f);
+        *Stood = Tom->GetActorLocation();
+        FindDirector()->DebugPlace(FVector2D(-1000 - 150, 1900), 0.0f);
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.6f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { Key(EKeys::W, true); }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.75f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Stood]()
+    {
+        const double Apart = FVector::Dist2D(PawnLocation(), *Stood);
+        TestTrue(FString::Printf(TEXT("Tom is solid (%.0f cm apart)"), Apart), Apart > 45.0 && PawnLocation().X < Stood->X);
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Stood]()
+    {
+        Key(EKeys::W, false);
+        TestTrue(FString::Printf(TEXT("Tom lets him by when he keeps on (%.0f cm past)"), PawnLocation().X - Stood->X), PawnLocation().X > Stood->X);
+        FindDirector()->DebugPlace(FVector2D(-3000, 3600), -45.0f); // Out of everyone's way.
+    }));
+
+    // Everyone's rounds, at several times the pace.
+    struct FTally { int32 Looks = 0; int32 Walking = 0; TMap<FString, int32> Through; double Until = 0.0; };
+    const TSharedRef<FTally> Tally = MakeShared<FTally>();
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Tally]()
+    {
+        FindDirector()->GetWorldSettings()->SetTimeDilation(6.0f);
+        Tally->Until = FPlatformTime::Seconds() + 32.0;
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FUntilCommand([Tally]()
+    {
+        UWorld* World = FindDirector()->GetWorld();
+        for (TActorIterator<ATNWKGreyboxPerson> It(World); It; ++It)
+        {
+            if (It->IsHidden() || !It->IsWalking() || It->IsOnHorse() || It->GetActorLocation().Y < -50000.0) { continue; }
+            ++Tally->Walking;
+            if (!TNWKSolid::IsClear(*World, It->GetActorLocation(), 9.0)) { ++Tally->Through.FindOrAdd(FString::Printf(TEXT("%s at (%.0f, %.0f)"), *It->GetPersonId().ToString(), FMath::GridSnap(It->GetActorLocation().X, 100.0), FMath::GridSnap(It->GetActorLocation().Y, 100.0))); }
+        }
+        ++Tally->Looks;
+        return FPlatformTime::Seconds() > Tally->Until;
+    }, []() { return true; }, 60.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Tally]()
+    {
+        FindDirector()->GetWorldSettings()->SetTimeDilation(1.0f);
+        TestTrue(FString::Printf(TEXT("People walked their rounds (%d sightings in %d looks)"), Tally->Walking, Tally->Looks), Tally->Walking > 200);
+        for (const TPair<FString, int32>& Each : Tally->Through) { AddError(FString::Printf(TEXT("%s walked through something solid (%d looks)"), *Each.Key, Each.Value)); }
+        for (const FString& Problem : FindDirector()->GetProblems()) { AddError(Problem); }
+    }));
     return true;
 }

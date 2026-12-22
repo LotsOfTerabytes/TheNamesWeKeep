@@ -1,0 +1,15 @@
+[
+ {
+  "mesh": "SM_Flame",
+  "kind": "static",
+  "surface": "own",
+  "material": "M_Flame",
+  "origin": "middle",
+  "size": [
+   100,
+   100,
+   100
+  ],
+  "replaces": "the campfire's cones"
+ }
+]

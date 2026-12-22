@@ -1,0 +1,17 @@
+[
+  { "mesh": "SK_Amos", "kind": "skinned", "surface": "painted", "texture": "T_Amos" },
+  { "mesh": "SK_Nell", "kind": "skinned", "surface": "painted", "texture": "T_Nell" },
+  { "mesh": "SK_Bea", "kind": "skinned", "surface": "painted", "texture": "T_Bea" },
+  { "mesh": "SK_Rosa", "kind": "skinned", "surface": "painted", "texture": "T_Rosa" },
+  { "mesh": "SK_Tom", "kind": "skinned", "surface": "painted", "texture": "T_Tom" },
+  { "mesh": "SK_Silas", "kind": "skinned", "surface": "painted", "texture": "T_Silas" },
+  { "mesh": "SK_June", "kind": "skinned", "surface": "painted", "texture": "T_June" },
+  { "mesh": "SK_Nathan", "kind": "skinned", "surface": "painted", "texture": "T_Nathan" },
+  { "mesh": "SK_Archie", "kind": "skinned", "surface": "painted", "texture": "T_Archie" },
+  { "mesh": "SK_Road_man", "kind": "skinned", "surface": "painted", "texture": "T_Road_man" },
+  { "mesh": "SK_Road_man_2", "kind": "skinned", "surface": "painted", "texture": "T_Road_man_2" },
+  { "mesh": "SK_Clerk", "kind": "skinned", "surface": "painted", "texture": "T_Clerk" },
+  { "mesh": "SK_Guard", "kind": "skinned", "surface": "painted", "texture": "T_Guard" },
+  { "mesh": "SK_Driver", "kind": "skinned", "surface": "painted", "texture": "T_Driver" },
+  { "mesh": "SK_Harker", "kind": "skinned", "surface": "painted", "texture": "T_Harker" }
+]

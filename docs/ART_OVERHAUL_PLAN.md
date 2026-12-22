@@ -63,6 +63,18 @@ Each step ends with before-and-after pictures from the same cameras, a frame-tim
 
 A1 is first because the land fills most of every outdoor picture and proves the whole pipeline. People are the hardest step and the one the owner will notice most, so A4 starts as soon as the pipeline has been proved on simpler things.
 
+## Where it stands, 22 December 2026
+
+| Step | State |
+|---|---|
+| A1 Valley | In the game. Runs no slower than the grey-box did |
+| A2 Light and air | Started: softer lamp, daylight indoors, painted flames. Clouds, haze and the colour script are not done |
+| A3 Mercy | In the game. The sawhorses, lumber stacks and rafters lying in the yard are still boxes |
+| A4 People | All fifteen in the game, waiting for the owner's approval of faces and colouring |
+| A5 Horses, wagon, coach, animals | In the game |
+| A6 Mission places | In the game, except the rails at Riggs |
+| A7 Effects and finish | Not started |
+
 ## Risks
 
 - **People and horses are the hard part.** Scripted modelling handles land, buildings and props well. Faces and natural movement may need a base body or an artist. A4 starts with one test head and body for the owner to judge before the other people are made.

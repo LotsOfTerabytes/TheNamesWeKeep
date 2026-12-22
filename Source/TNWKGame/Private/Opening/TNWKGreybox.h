@@ -9,6 +9,7 @@
 #include "GameFramework/Actor.h"
 #include "TNWKGreybox.generated.h"
 
+class UCapsuleComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInterface;
 class UPointLightComponent;
@@ -160,7 +161,10 @@ private:
     bool bFixed = false;
 };
 
-/** A named person. Moves in straight lines on flat ground; no collision, so nobody can block a doorway. */
+/**
+ * A named person. Walks round what is in the way, and is solid to the player, but gives way to anyone who keeps pushing: nobody
+ * blocks a doorway for more than a moment (US-AI-03).
+ */
 UCLASS(NotBlueprintable)
 class ATNWKGreyboxPerson : public AActor
 {
@@ -186,6 +190,9 @@ public:
     /** Just above the hat, for the HUD's name. */
     FVector GetNameLocation() const { return GetActorLocation() + FVector(0, 0, NameHeight); }
     bool IsWalking() const { return bWalking; }
+    bool IsOnHorse() const;
+    /** How close another body can come, before they give way. */
+    static constexpr float BodyRadius = 24.0f;
     bool IsSeated() const { return bSeated; }
 
 private:
@@ -201,6 +208,15 @@ private:
     float NameHeight = 198.0f;
     FName PersonId;
     TWeakObjectPtr<const AActor> LookTarget;
+    /** Solid while they are up and about, and let go when they step aside. */
+    void TickBody(float DeltaSeconds);
+
+    UPROPERTY(Transient)
+    TObjectPtr<UCapsuleComponent> Bulk;
+    float Pushed = 0.0f;
+    bool bStoodAside = false;
+    /** The corners still to turn; the last is the destination. */
+    TArray<FVector> Way;
     FVector Destination = FVector::ZeroVector;
     float WalkSpeed = 0.0f;
     bool bWalking = false;

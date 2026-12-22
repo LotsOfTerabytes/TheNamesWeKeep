@@ -21,6 +21,7 @@ class ATNWKHorse;
 class ATNWKPlayerCharacter;
 class ATNWKPlayerController;
 class ATNWKLocationVolume;
+class UBoxComponent;
 class UPointLightComponent;
 class FTNWKMissionCoverAdapter;
 class UTNWKAtmosphereDirector;
@@ -321,6 +322,12 @@ private:
     TObjectPtr<ATNWKLocationVolume> LampRoom;
     UPROPERTY(Transient)
     TObjectPtr<UPointLightComponent> LampGlow;
+    /** Solid when it stands; let go while it is carried. */
+    UPROPERTY(Transient)
+    TObjectPtr<UBoxComponent> TableBlock;
+    /** Daylight that finds its way into the reading room by the door and the gaps, now that it has a roof. */
+    UPROPERTY(Transient)
+    TObjectPtr<UPointLightComponent> DayGlow;
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxFire> Fire;
     UPROPERTY(Transient)

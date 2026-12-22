@@ -9,6 +9,7 @@
 #include "TNWKOpeningAutoInput.generated.h"
 
 class ATNWKOpeningDirector;
+class ATNWKPlayerCharacter;
 class ATNWKPlayerController;
 
 UCLASS()
@@ -26,6 +27,12 @@ public:
 private:
     TWeakObjectPtr<ATNWKOpeningDirector> Director;
     TWeakObjectPtr<ATNWKPlayerController> Controller;
+    /** On foot it walks round things, as anyone would. */
+    FVector StepTowards(const ATNWKPlayerCharacter& Amos, const FVector& Goal, float DeltaSeconds);
+    TArray<FVector> Way;
+    FVector WayTo = FVector::ZeroVector;
+    float SincePlan = 0.0f;
+
     float SinceTap = 0.0f;
     bool bHeld = false;
 };

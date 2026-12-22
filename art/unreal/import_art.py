@@ -69,7 +69,9 @@ def clothe(mesh, made):
     """A tiled piece names each of its surfaces after the texture on it; a painted one has a single texture."""
     for slot in range(len(mesh.static_materials)):
         called = str(mesh.static_materials[slot].material_slot_name)
-        if made["surface"] == "painted":
+        if made["surface"] == "own":
+            mesh.set_material(slot, unreal.load_asset("/Game/Art/Materials/" + made["material"]))
+        elif made["surface"] == "painted":
             mesh.set_material(slot, dress(made["texture"]))
         elif called.startswith("T_"):
             mesh.set_material(slot, dress(called, "MT_", "M_Surface"))
@@ -395,6 +397,28 @@ def surface():
     m.done()
 
 
+def flame():
+    """Fire in layers, as it is painted: a pale heart, gold, then deep orange at the ragged tips. Only the Fire System uses it."""
+    m = Paint("M_Flame")
+    m.material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.material.set_editor_property("two_sided", True)
+    burn = m.code(
+        "float T = Time; float H = UV.y;\n"
+        "float A = Texture2DSample(Map, MapSampler, float2(UV.x * 0.5 + Own * 3.1, H * 0.42 - T * 0.62 + Own)).a;\n"
+        "float B = Texture2DSample(Map, MapSampler, float2(UV.x * 1.0 - Own, H * 0.80 - T * 0.95)).a;\n"
+        "float Lick = A * 0.6 + B * 0.4;\n"
+        "float Face = saturate(abs(dot(normalize(Parameters.TangentToWorld[2]), Parameters.CameraVector)));\n"
+        "float Body = Face * 0.9 + (1.0 - H) * 0.55 + (Lick - 0.5) * 1.5 - H * 0.35;\n"
+        "float3 C = lerp(float3(0.95, 0.16, 0.02), float3(1.0, 0.42, 0.06), smoothstep(0.30, 0.62, Body));\n"
+        "C = lerp(C, float3(1.0, 0.80, 0.42), smoothstep(0.72, 1.12, Body));\n"
+        "return float4(C * Glow, Body - 0.02);", 4,
+        UV=m.node(unreal.MaterialExpressionTextureCoordinate), Time=m.node(unreal.MaterialExpressionTime), Map=m.picture("Map", "T_Cliff"), Own=m.scalar("Own", 0.0), Glow=m.scalar("Glow", 1.0))
+    m.out(m.part(burn, "rgb"), "EMISSIVE_COLOR")
+    m.out(m.part(burn, "a"), "OPACITY_MASK")
+    m.done()
+
+
 def crag():
     m = Paint("M_Crag", INSTANCED)
     colour = m.code(FIXED + CLIFF +
@@ -454,7 +478,7 @@ ONLY = os.environ.get("TNWK_ART", "textures materials meshes figures")
 if "textures" in ONLY:
     textures()
 if "materials" in ONLY:
-    for name, make in (("M_Plant", lambda: plant("M_Plant", "T_Plants", True)), ("M_FarTree", lambda: plant("M_FarTree", "T_FarTrees", False)), ("M_Painted", painted), ("M_Surface", surface),
+    for name, make in (("M_Plant", lambda: plant("M_Plant", "T_Plants", True)), ("M_FarTree", lambda: plant("M_FarTree", "T_FarTrees", False)), ("M_Painted", painted), ("M_Surface", surface), ("M_Flame", flame),
                        ("M_Stone", stone), ("M_Crag", crag), ("M_Valley", ground), ("M_Water", water)):
         if not kept(f"/Game/Art/Materials/{name}"):
             make()

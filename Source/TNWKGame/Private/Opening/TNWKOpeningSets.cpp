@@ -4,6 +4,7 @@
 
 #include "Atmosphere/TNWKLocationVolume.h"
 #include "Components/BrushComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
@@ -14,6 +15,7 @@
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningValley.h"
 #include "Opening/TNWKOpeningPlaces.h"
+#include "Opening/TNWKSolid.h"
 #include "PhysicsEngine/BodySetup.h"
 
 using FPlaces = FTNWKOpeningPlaces;
@@ -74,6 +76,32 @@ namespace
             const TCHAR* const ScrubNames[] = { TEXT("SM_ScrubA"), TEXT("SM_ScrubB") };
             const TCHAR* const RockNames[] = { TEXT("SM_RockA"), TEXT("SM_RockB"), TEXT("SM_RockC") };
             Deal(PineNames, Pines, true);
+            // Trunks and boulders to ride round, near enough to the road to be reached.
+            TArray<FTransform> Trunks;
+            for (const FTransform& Pine : Pines)
+            {
+                if (FMath::Abs(Pine.GetLocation().X) < 9000.0) { Trunks.Add(FTransform(FQuat::Identity, Pine.GetLocation() + FVector(0, 0, 200), FVector(0.36, 0.36, 4.5) * FVector(Pine.GetScale3D().X, Pine.GetScale3D().X, 1.0))); }
+            }
+            TArray<FTransform> Boulders;
+            for (const FTransform& Stone : Stones)
+            {
+                if (Stone.GetScale3D().X > 0.45) { Boulders.Add(FTransform(FQuat::Identity, Stone.GetLocation(), Stone.GetScale3D() * 1.5)); }
+            }
+            const auto Unseen = [&Set](EShape Shape, const TArray<FTransform>& At)
+            {
+                UInstancedStaticMeshComponent* Many = NewObject<UInstancedStaticMeshComponent>(&Set);
+                Many->SetMobility(EComponentMobility::Movable);
+                Many->SetStaticMesh(TNWKGreybox::Mesh(Shape));
+                Many->SetVisibility(false);
+                Many->SetCollisionProfileName(TEXT("BlockAll"));
+                Many->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+                Many->SetCanEverAffectNavigation(false);
+                Many->SetupAttachment(Set.GetRootComponent());
+                Many->RegisterComponent();
+                Many->AddInstances(At, false);
+            };
+            Unseen(EShape::Cylinder, Trunks);
+            Unseen(EShape::Sphere, Boulders);
             Deal(ScrubNames, Bushes, false);
             Deal(RockNames, Stones, true);
         }
@@ -178,7 +206,12 @@ void ATNWKOpeningDirector::BuildSets()
         { TEXT("SM_WoodStack"), FVector(-452, 1330, 0), 90, 1 }, { TEXT("SM_Barrel"), FVector(-452, 1060, 0), 15, 1 }, { TEXT("SM_Bucket"), FVector(-458, 995, 0), 70, 1 },
         { TEXT("SM_LogPile"), FVector(700, 480, 0), 24, 1 }, { TEXT("SM_Crate"), FVector(1108, 205, 0), 82, 1 }, { TEXT("SM_Barrel"), FVector(1105, 1010, 0), 0, 1 },
         { TEXT("SM_Coil"), FVector(-1120, -560, 0), 0, 1 }, { TEXT("SM_Crate"), FVector(-1390, -560, 0), -14, 1 }, { TEXT("SM_WoodStack"), FVector(1112, 1390, 0), 90, 1 } };
-    for (const FLeft& Each : LeftAbout) { TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), Each.Mesh, Each.At, FRotator(0, Each.Yaw, 0), FVector(Each.Size)); }
+    for (const FLeft& Each : LeftAbout)
+    {
+        UStaticMeshComponent* Thing = TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), Each.Mesh, Each.At, FRotator(0, Each.Yaw, 0), FVector(Each.Size));
+        const FString Kind(Each.Mesh);
+        if (Kind != TEXT("SM_Shelf") && Kind != TEXT("SM_Coil") && Kind != TEXT("SM_Bucket")) { TNWKSolid::Fit(Thing); } // Those are over the head or underfoot.
+    }
     CalendarMark = NewSet(FPlaces::Calendar + FVector(12, 4.6, -4));
     CalendarMark->Add(EShape::Cylinder, FVector::ZeroVector, FVector(9, 9, 1), Iron, FRotator(0, 0, 90));
     CalendarMark->SetActorHiddenInGame(true);
@@ -202,6 +235,7 @@ void ATNWKOpeningDirector::BuildSets()
         }
     }
     Table->Cover(0, TEXT("SM_Table"));
+    TableBlock = TNWKSolid::Box(Table->GetRootComponent(), FVector(0, 0, 40), FVector(172, 72, 80));
     SupperThings = NewSet(FPlaces::TableHome, 90.0f);
     SupperThings->Add(EShape::Cylinder, FVector(0, 0, 86), FVector(32, 32, 20), Iron);
     SupperThings->Cover(0, TEXT("SM_StewPot"), FVector(0, 0, 75.5));
@@ -246,16 +280,33 @@ void ATNWKOpeningDirector::BuildSets()
     UPointLightComponent* Glow = NewObject<UPointLightComponent>(Lamp);
     Glow->SetMobility(EComponentMobility::Movable);
     Glow->SetupAttachment(Lamp->GetRootComponent());
-    Glow->SetRelativeLocation(FVector(0, 0, 212));
+    // Under a real roof the light can come from higher up: hung at the lamp, it burned white whoever sat nearest.
+    const bool bHighLamp = TNWKArt::Mesh(TEXT("SM_ReadingRoomRoof")) != nullptr;
+    Glow->SetRelativeLocation(FVector(0, 0, bHighLamp ? 296 : 212));
     Glow->SetIntensityUnits(ELightUnits::Lumens);
-    Glow->SetIntensity(150.0f);
+    Glow->SetIntensity(bHighLamp ? 185.0f : 150.0f);
     LampGlow = Glow;
-    Glow->SetLightColor(FLinearColor(1.0f, 0.93f, 0.82f));
+    Glow->SetLightColor(bHighLamp ? FLinearColor(1.0f, 0.87f, 0.70f) : FLinearColor(1.0f, 0.93f, 0.82f));
     Glow->SetAttenuationRadius(1400.0f);
     Glow->SetSourceRadius(12.0f);
     Glow->SetCastShadows(false);
     Glow->RegisterComponent();
     Lamp->SetActorHiddenInGame(true);
+    if (bHighLamp)
+    {
+        // Reaches the walls and no farther, so none of it falls outside.
+        DayGlow = NewObject<UPointLightComponent>(Mercy);
+        DayGlow->SetMobility(EComponentMobility::Movable);
+        DayGlow->SetupAttachment(Mercy->GetRootComponent());
+        DayGlow->SetRelativeLocation(FVector(60, 1130, 285));
+        DayGlow->SetIntensityUnits(ELightUnits::Candelas);
+        DayGlow->SetLightColor(FLinearColor(0.93f, 0.96f, 1.0f));
+        DayGlow->SetAttenuationRadius(640.0f);
+        DayGlow->SetSourceRadius(120.0f);
+        DayGlow->SetSpecularScale(0.0f);
+        DayGlow->SetCastShadows(false);
+        DayGlow->RegisterComponent();
+    }
 
     // The yard's fire, with places to sit, and lamps where people live.
     Fire = GetWorld()->SpawnActor<ATNWKGreyboxFire>(FPlaces::Fire, FRotator::ZeroRotator);
@@ -265,6 +316,7 @@ void ATNWKOpeningDirector::BuildSets()
         const int32 Before = Mercy->Mark();
         Mercy->Add(EShape::Cylinder, Seat + FVector(0, 0, 20), FVector(36, 36, 40), DarkWood);
         Mercy->Cover(Before, TEXT("SM_LogSeat"), Seat, FRotator(0, Seat.X * 1.7, 0));
+        TNWKSolid::Box(Mercy->GetRootComponent(), Seat + FVector(0, 0, 30), FVector(30, 30, 60));
     }
     NightLamps = NewSet(FVector::ZeroVector);
     const auto Lantern = [this, Mercy](const FVector& At, float Lumens, float Radius)
@@ -301,6 +353,7 @@ void ATNWKOpeningDirector::BuildSets()
         const int32 Before = NightLamps->Mark();
         NightLamps->Add(EShape::Cylinder, Post + FVector(0, 0, 118), FVector(11, 11, 236), DarkWood);
         NightLamps->Add(EShape::Cube, Post + FVector(16, 0, 232), FVector(44, 7, 7), DarkWood);
+        TNWKSolid::Box(Mercy->GetRootComponent(), Post + FVector(0, 0, 118), FVector(13, 13, 236));
         if (NightLamps->Cover(Before, TEXT("SM_LampPost"), Post)) { TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), TEXT("SM_LampPost"), Post); } // By day as well.
         Lantern(Post + FVector(32, 0, 204), 13.0f, 1300.0f);
     }
@@ -355,7 +408,10 @@ void ATNWKOpeningDirector::BuildSets()
     From = RoadSet->Mark();
     RoadSet->Add(EShape::Cube, FVector(1100, Y + 1050, 180), FVector(700, 260, 320), Wood, FRotator::ZeroRotator, true);
     RoadSet->Add(EShape::Cube, FVector(1100, Y + 1000, 350), FVector(820, 520, 12), DarkWood);
-    RoadSet->Cover(From, TEXT("SM_Depot"), FVector(1100, Y + 1050, 20));
+    if (RoadSet->Cover(From, TEXT("SM_Depot"), FVector(1100, Y + 1050, 20)))
+    {
+        for (const double Post : { -385.0, 60.0, 385.0 }) { TNWKSolid::Box(RoadSet->GetRootComponent(), FVector(1100 + Post, Y + 760, 170), FVector(18, 18, 300)); } // The canopy's posts.
+    }
     From = RoadSet->Mark();
     RoadSet->Add(EShape::Cube, FVector(950, Y + 830, 70), FVector(260, 46, 100), PaleWood, FRotator::ZeroRotator, true); // The post counter.
     RoadSet->Cover(From, TEXT("SM_PostCounter"), FVector(950, Y + 830, 20));
@@ -436,7 +492,9 @@ void ATNWKOpeningDirector::BuildSets()
     }
     TNWKArt::Scatter(*PassSet, PassSet->GetRootComponent(), TEXT("SM_CragA"), Cliffs[0], true);
     TNWKArt::Scatter(*PassSet, PassSet->GetRootComponent(), TEXT("SM_CragB"), Cliffs[1], true);
+    From = PassSet->Mark();
     PassSet->Add(EShape::Cube, FVector(0, 300, 30), FVector(170, 130, 60), Rock, FRotator(0, 12, 0), true); // The flat rock.
+    PassSet->Cover(From, TEXT("SM_RockA"), FVector(0, 300, 14), FRotator(0, 12, 0), FVector(1.0, 1.0, 0.86));
     for (int32 Pebble = 0; Pebble < 6; ++Pebble)
     {
         PassSet->Add(EShape::Sphere, FVector(-45 + 18 * Pebble, 290 + (Pebble % 2) * 24, 63), FVector(8, 8, 6), Pebble == 5 ? Iron : Paper);
@@ -447,6 +505,7 @@ void ATNWKOpeningDirector::BuildSets()
     {
         Tree->Add(EShape::Cylinder, FVector(FMath::Cos(Branch * 2.1) * 55, FMath::Sin(Branch * 2.1) * 55, 480 + 52 * Branch), FVector(12, 12, 190), DarkWood, FRotator(48, Branch * 120.0f, 0));
     }
+    Tree->Cover(0, TEXT("SM_PineB"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(0.9));
 
     Strongbox = NewSet(FPlaces::Pass);
     Strongbox->Add(EShape::Cube, FVector(0, 0, 18), FVector(62, 40, 36), Iron);
