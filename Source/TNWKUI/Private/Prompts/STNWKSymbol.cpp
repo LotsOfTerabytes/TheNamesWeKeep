@@ -191,7 +191,8 @@ void STNWKSymbol::Construct(const FArguments& InArgs)
                 const float Px = Spec.Get().Symbol == ETNWKSymbol::KeyCap ? KeyCapLabelPx : TNWKSymbolPaint::SmallLabelPx;
                 return Visuals.IsValid() ? Visuals->Font(ETNWKCoverFace::Display, Px, ETNWKTextRole::Button) : FSlateFontInfo();
             })
-            .Visibility_Lambda([this]() { return Spec.Get().IsLabelled() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+            // Hidden, not collapsed: a box round nothing takes no width, and the drawing would run over what comes next.
+            .Visibility_Lambda([this]() { return Spec.Get().IsLabelled() ? EVisibility::HitTestInvisible : Spec.Get().Symbol == ETNWKSymbol::None ? EVisibility::Collapsed : EVisibility::Hidden; })
         ]
     ];
 }

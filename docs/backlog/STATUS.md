@@ -47,30 +47,34 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 
 ## Stories
 
+## Swarm checkpoint 22 December 2026
+
+The first pass over 26 M1 and M2 stories is merged into `us-eng-01-bootstrap` and compiles on UE 5.8.4. Their unit tests pass in the editor. That is all "in progress" means below: no acceptance criterion is signed off, nothing was measured in a 15-minute run, and most of it stands on grey-box shapes. The evidence column says what is in the early playable and what is only built and tested.
+
 | ID | Title | Department | Milestone | State | Branch | Evidence |
 |---|---|---|---|---|---|---|
 | US-ENG-01 | Project bootstrap and module architecture | engine-platform | M0 | in review | us-eng-01-bootstrap | |
 | US-ENG-02 | Scalability presets and the first-launch benchmark | engine-platform | M0 | in progress | us-eng-02-presets | Merged 21 Dec (superseded by US-ENG-03's version). Worktree harness: 4 platform tests passed in editor and package. Laptop benchmark, battery and QA evidence pending |
 | US-ENG-03 | Locked 30 fps on the laptop: pacing, upscaling, power and shader precache | engine-platform | M0 | in progress | us-eng-03-pacing | Merged 21 Dec. Worktree harness: 8 platform tests passed in editor and package. First diagnostic: TSR costs 16.8 ms against the 4.0 ms post line. XeSS, PresentMon, thermal and shader-preparation evidence pending |
 | US-ENG-04 | The M0 engine gate | engine-platform | M0 | in progress | us-eng-01-bootstrap | Started 21 Dec: `-run=TNWKGateReport` and two passing tests on synthetic captures. Gate scene, configuration matrix and laptop evidence not started. See the handoff, section 10 |
-| US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | not started | | |
+| US-ENG-05 | Input platform layer: DualShock 4, keyboard and mouse, remapping | engine-platform | M1 | in progress | `us-eng-01-bootstrap` | Compiled; input tests pass. The early playable still uses its own bindings. No DualShock 4 light, rumble or touchpad (HID) yet; not tried with a real controller |
 | US-ENG-06 | Release builds: installer, crash reporting and patches | engine-platform | M5 | not started | | |
 | US-NAR-01 | Read-only story-state interface and debug beat picker | narrative-systems | M0 | in progress | us-nar-01-story-state | Merged 21 Dec onto the US-NAR-02 journal core; the snapshot backend is retired and its export is now the parity oracle. Snapshot parity, event order and Mercy preview tests ported |
 | US-NAR-02 | World-state core in C++ with golden parity | narrative-systems | M1 | not started | | |
-| US-NAR-03 | Save system format 1 | narrative-systems | M1 | not started | | |
-| US-NAR-04 | Mission runtime | narrative-systems | M2 | not started | | |
-| US-NAR-05 | Conduct, witnesses and owed acknowledgements | narrative-systems | M2 | not started | | |
+| US-NAR-03 | Save system format 1 | narrative-systems | M1 | in progress | `us-eng-01-bootstrap` | Compiled; save tests pass. The early playable still saves through its own slots, and autosaves are not turned on |
+| US-NAR-04 | Mission runtime | narrative-systems | M2 | in progress | `us-eng-01-bootstrap` | Compiled; mission tests pass. No autosave or conduct wiring in the early playable yet |
+| US-NAR-05 | Conduct, witnesses and owed acknowledgements | narrative-systems | M2 | in progress | `us-eng-01-bootstrap` | Compiled; conduct tests pass, checked against fixtures from `world-state`. Nothing in play reports conduct yet |
 | US-WLD-01 | World Partition, HLOD and predictive streaming | world-streaming | M0 | in progress | us-wld-01-streaming | Merged 21 Dec: 3 km valley proxy, predictive streaming source, probes. HLOD, streaming budgets and laptop evidence pending |
 | US-WLD-02 | World State Director and span layers | world-streaming | M1 | not started | | |
-| US-WLD-03 | Change policy and the never-in-view guarantee | world-streaming | M1 | not started | | |
-| US-WLD-04 | State variants and mission sets | world-streaming | M1 | not started | | |
-| US-WLD-05 | Season Controller and baked seasonal foliage | world-streaming | M2 | not started | | |
-| US-WLD-06 | Weather Controller and surface accumulation | world-streaming | M1 | not started | | |
+| US-WLD-03 | Change policy and the never-in-view guarantee | world-streaming | M1 | in progress | `us-eng-01-bootstrap` | Compiled; world tests pass. Not wired into the early playable |
+| US-WLD-04 | State variants and mission sets | world-streaming | M1 | in progress | `us-eng-01-bootstrap` | Compiled; world tests pass. No finished object variants to show |
+| US-WLD-05 | Season Controller and baked seasonal foliage | world-streaming | M2 | in progress | `us-eng-01-bootstrap` | Compiled; world tests pass. No seasonal foliage exists to bake |
+| US-WLD-06 | Weather Controller and surface accumulation | world-streaming | M1 | in progress | `us-eng-01-bootstrap` | Compiled; world tests pass. Free days in the early playable now use the valley's own weather |
 | US-REN-01 | Atmosphere Director and MPC_World | rendering-lighting | M1 | not started | | |
-| US-REN-02 | Solar model, light units, exposure and the lamp library | rendering-lighting | M1 | not started | | |
+| US-REN-02 | Solar model, light units, exposure and the lamp library | rendering-lighting | M1 | in progress | `us-eng-01-bootstrap` | Compiled; render tests pass, and `TNWK.Game.OpeningNight` still passes. The lamp library is not used by the early playable yet |
 | US-REN-03 | Laptop global illumination path and sun-bounce fill | rendering-lighting | M0 | in progress | us-ren-03-laptop-gi | Merged 21 Dec. Worktree harness: 11 render tests passed in editor and package. GI candidate timings on the laptop and the US-ENG-04 comparison pending |
-| US-REN-04 | Grading stack and the look-override registry | rendering-lighting | M1 | not started | | |
-| US-REN-05 | Look-cam conformance and the colour-script report | rendering-lighting | M1 | not started | | |
+| US-REN-04 | Grading stack and the look-override registry | rendering-lighting | M1 | in progress | `us-eng-01-bootstrap` | Compiled; render tests pass. `LO_Memory1891` waits for its sign-off |
+| US-REN-05 | Look-cam conformance and the colour-script report | rendering-lighting | M1 | in progress | `us-eng-01-bootstrap` | Compiled; render tests pass. No look-cam captures compared: there is no finished art to capture |
 | US-REN-06 | Flash Governor | rendering-lighting | M3 | not started | | |
 | US-ANI-01 | Shared skeletons, retargeting and grip poses | character-animation | M1 | not started | | |
 | US-ANI-02 | Interactable data model and authoring tools | character-animation | M1 | not started | | |
@@ -81,20 +85,20 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-ANI-07 | Character detail scaling: faces, cloth and update rates | character-animation | M2 | not started | | |
 | US-ANI-08 | Small hand work: envelopes, type, cups and tabletop objects | character-animation | M2 | not started | | |
 | US-HOR-01 | Horse identity, locomotion and rider sync | horses-wagons | M2 | not started | | |
-| US-HOR-02 | Horse behaviour: bond, fear, whistle and riding in formation | horses-wagons | M2 | not started | | |
-| US-HOR-03 | Wagons, teams and seat capacity | horses-wagons | M2 | not started | | |
+| US-HOR-02 | Horse behaviour: bond, fear, whistle and riding in formation | horses-wagons | M2 | in progress | `us-eng-01-bootstrap` | Compiled; horse tests pass. In the early playable: whistle, grazing, shying at a predator. Bond is not saved |
+| US-HOR-03 | Wagons, teams and seat capacity | horses-wagons | M2 | in progress | `us-eng-01-bootstrap` | Compiled; wagon tests pass. The wagon is moved along the road, not simulated; the early playable still uses its stand-in |
 | US-AI-01 | Mercy daily life: schedules and routines on shared interactables | ai-behaviour | M2 | not started | | |
 | US-AI-02 | Combat AI, surrender and witnesses | ai-behaviour | M2 | not started | | |
-| US-AI-03 | Companions, essential characters and Archie's exclusion | ai-behaviour | M2 | not started | | |
-| US-AI-04 | Valley wildlife: animals, seasons and reactions | ai-behaviour | M2 | not started | | |
+| US-AI-03 | Companions, essential characters and Archie's exclusion | ai-behaviour | M2 | in progress | `us-eng-01-bootstrap` | Compiled; AI tests pass. Not in play. No mounted companions, navigation mesh or escape animation |
+| US-AI-04 | Valley wildlife: animals, seasons and reactions | ai-behaviour | M2 | in progress | `us-eng-01-bootstrap` | Compiled; wildlife tests pass. Animals live in the early playable's valley (`TNWK.Game.OpeningLiving`). They ignore trees. Species list waits for the writers |
 | US-GPL-01 | Mission scripting toolkit and checkpoints | gameplay-missions | M2 | not started | | |
-| US-GPL-02 | Restraint-first combat kit | gameplay-missions | M2 | not started | | |
-| US-GPL-03 | Physical allocation: envelopes, the fund and cargo | gameplay-missions | M2 | not started | | |
+| US-GPL-02 | Restraint-first combat kit | gameplay-missions | M2 | in progress | `us-eng-01-bootstrap` | Compiled; combat tests pass. Not in play yet |
+| US-GPL-03 | Physical allocation: envelopes, the fund and cargo | gameplay-missions | M2 | in progress | `us-eng-01-bootstrap` | Compiled; allocation tests pass. Not in play yet; envelope names and amounts wait for the writers |
 | US-GPL-04 | Fire System and fire light for C5_04 | gameplay-missions | M3 | not started | | |
 | US-GPL-05 | Rail corridor systems and the payroll crisis | gameplay-missions | M4 | not started | | |
 | US-GPL-06 | Craft interactions: the press, typesetting and the letter | gameplay-missions | M4 | not started | | |
 | US-GPL-07 | Player character controller and gameplay camera | gameplay-missions | M1 | not started | | |
-| US-GPL-08 | Free roam: mission starts, wayfinding, failure and retry | gameplay-missions | M2 | not started | | |
+| US-GPL-08 | Free roam: mission starts, wayfinding, failure and retry | gameplay-missions | M2 | in progress | `us-eng-01-bootstrap` | Compiled; free-roam tests pass. In play: three free days, about 20 things to do, a 1.7 km × 1.5 km grey-box valley |
 | US-GPL-09 | Chapter 1 missions: C1_02 to C1_05 | gameplay-missions | M5 | not started | | |
 | US-GPL-10 | Chapter 2 missions: C2_01 to C2_05 | gameplay-missions | M5 | not started | | |
 | US-GPL-11 | Chapter 3 missions: C3_01 to C3_05 | gameplay-missions | M5 | not started | | |
@@ -105,19 +109,19 @@ US-ENG-01 remains **in review**. The shared checkout is at `0991130`; story work
 | US-GPL-16 | Companion stories: eight optional arcs | gameplay-missions | M5 | not started | | |
 | US-GPL-17 | Free-roam activities: fishing, cards, contests, hunting, deliveries and claims | gameplay-missions | M5 | not started | | |
 | US-GPL-18 | First slice missions: P01, P02 and C1_01 | gameplay-missions | M2 | not started | us-eng-01-bootstrap | Grey-box stand-in only, 21 Dec: P01, P02 and C1_01 play from title to ending in the package with TEMP sets and simple interactions. The story itself waits on its dependencies. See the handoff, section 10 |
-| US-AUD-01 | Audio engine, voice streaming and soundscape | audio-dialogue | M1 | not started | | |
+| US-AUD-01 | Audio engine, voice streaming and soundscape | audio-dialogue | M1 | in progress | `us-eng-01-bootstrap` | Compiled; outdoor sound by place, hour, season and weather is in play, made in code. No Wwise, thunder, rooms or occlusion |
 | US-AUD-02 | Line database, screenplay import and localisation | audio-dialogue | M1 | not started | | |
 | US-AUD-03 | Conversation director: priority, interruption and resumption | audio-dialogue | M1 | not started | | |
-| US-AUD-04 | Concurrent, riding and working conversations, and barks | audio-dialogue | M2 | not started | | |
-| US-AUD-05 | Score and music director | audio-dialogue | M2 | not started | | |
+| US-AUD-04 | Concurrent, riding and working conversations, and barks | audio-dialogue | M2 | in progress | `us-eng-01-bootstrap` | Compiled; dialogue tests pass. Barks are wired for free days. No bridge lines or free-roam riding talk are written |
+| US-AUD-05 | Score and music director | audio-dialogue | M2 | in progress | `us-eng-01-bootstrap` | Compiled; music made in code is in play, with its own volume. Nobody has judged it by ear |
 | US-CIN-01 | Real-time story scenes on live world state | cinematics | M1 | not started | | |
 | US-CIN-02 | Seamless handoffs between play and scene | cinematics | M1 | not started | | |
 | US-CIN-03 | Playable scenes, variant performances and camera language | cinematics | M3 | not started | | |
-| US-UI-01 | Prompts and input-device symbols | ui-ux | M1 | not started | | |
+| US-UI-01 | Prompts and input-device symbols | ui-ux | M1 | in progress | `us-eng-01-bootstrap` | Compiled; prompt tests pass. The early playable still draws its first prompt |
 | US-UI-02 | Subtitles, captions and dialogue choices | ui-ux | M1 | not started | | |
-| US-UI-03 | Paper interfaces: journals, fund book, slate, documents and map | ui-ux | M2 | not started | | |
+| US-UI-03 | Paper interfaces: journals, fund book, slate, documents and map | ui-ux | M2 | in progress | `us-eng-01-bootstrap` | Compiled; interface tests pass. Map, notebook, fund book and papers open in play, by the real keys. No read-aloud or finished fonts |
 | US-UI-04 | Cover screens: chapter cards, fades and the continuous-sequence warning | ui-ux | M1 | not started | | |
-| US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | not started | | |
+| US-UI-05 | Front end, settings, accessibility and remapping | ui-ux | M2 | in progress | `us-eng-01-bootstrap` | Compiled; interface tests pass. The early playable still uses its first settings page. No title map, load screen or first-run flow |
 | US-TLS-01 | World-state import and editor validation | tools-pipeline | M1 | not started | | |
 | US-TLS-02 | CI, packaged builds, nightly laptop runs and content lint | tools-pipeline | M0 | in progress | us-tls-02-pipeline | Merged 21 Dec: build graph, lint commandlets, shader-cache tools; portable tests pass. CI host, nightly runs and packaged evidence pending |
 | US-QA-01 | Performance automation on the reference laptop | qa-performance | M0 | in progress | us-qa-01-laptop-performance | Merged 21 Dec: PresentMon and pacing analyzers; 12 tests pass. Real packaged captures on the laptop pending |

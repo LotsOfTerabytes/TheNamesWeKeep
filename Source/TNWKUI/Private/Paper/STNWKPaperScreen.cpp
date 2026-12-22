@@ -445,7 +445,7 @@ TSharedRef<SWidget> STNWKPaperScreen::BuildMap()
         ]
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(-18.0f, 0.0f, 0.0f, 0.0f)
         [
-            Button(LOCTEXT("PinMiddle", "Pin the middle, or take the pin out"), FSimpleDelegate::CreateSP(MapWidget.ToSharedRef(), &STNWKSurveyMap::TogglePinAtCentre))
+            Button(LOCTEXT("PinMiddle", "Pin the middle, or unpin"), FSimpleDelegate::CreateSP(MapWidget.ToSharedRef(), &STNWKSurveyMap::TogglePinAtCentre))
         ];
 
     return SNew(SHorizontalBox)
