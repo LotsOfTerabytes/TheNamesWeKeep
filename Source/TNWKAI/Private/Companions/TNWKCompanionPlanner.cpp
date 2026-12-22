@@ -112,7 +112,11 @@ void FTNWKCompanionPlanner::Yield(FName Id, bool bYield)
     FTNWKCompanion* Companion = Find(Id);
     if (Companion != nullptr && bYield != (Companion->Mode == ETNWKCompanionMode::Yielded))
     {
-        Companion->Mode = bYield ? ETNWKCompanionMode::Yielded : ETNWKCompanionMode::Follow;
+        if (bYield)
+        {
+            Companion->BeforeYield = Companion->Mode;
+        }
+        Companion->Mode = bYield ? ETNWKCompanionMode::Yielded : Companion->BeforeYield;
         Companion->Slot = INDEX_NONE;
     }
 }
@@ -238,8 +242,7 @@ FVector FTNWKCompanionPlanner::ThroughDoorways(const FTNWKCompanionLeader& Leade
         const double AcrossThere = FVector::DotProduct(There, Beside);
         if (AlongThere > 0.0)
         {
-            // Not going through. But already half way in: go back out rather than stand there.
-            continue;
+            continue; // Not going through. KeepOutOfTheWay moves anyone who stopped in it.
         }
         const double Share = Along / FMath::Max(Along - AlongThere, 1.0);
         if (FMath::Abs(FMath::Lerp(Across, AcrossThere, Share)) > Doorway.Reach)
@@ -327,7 +330,7 @@ void FTNWKCompanionPlanner::Update(float DeltaSeconds, const FTNWKCompanionLeade
     {
         // Turning on the spot moves nobody; doubling back swings them round over about a second.
         const float Want = CompYaw(Leader.Velocity);
-        Heading = FRotator::NormalizeAxis(Heading + FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading, Want), -200.0f * DeltaSeconds, 200.0f * DeltaSeconds));
+        Heading = FMath::UnwindDegrees(Heading + FMath::Clamp(FMath::FindDeltaAngleDegrees(Heading, Want), -200.0f * DeltaSeconds, 200.0f * DeltaSeconds));
     }
     const double Spacing = Leader.bMounted ? 2.1 : 1.0;
     AssignSlots(Leader, Spacing);

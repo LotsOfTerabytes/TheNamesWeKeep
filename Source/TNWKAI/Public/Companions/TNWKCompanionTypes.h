@@ -149,6 +149,8 @@ struct TNWKAI_API FTNWKCompanion
     FVector WaitAt = FVector::ZeroVector;
     float WaitYaw = 0.0f;
     float WithdrawSpeed = 380.0f;
+    /** What they go back to when a scene lets them go. */
+    ETNWKCompanionMode BeforeYield = ETNWKCompanionMode::Follow;
 
     // Kept by the planner.
     float BehindFor = 0.0f;

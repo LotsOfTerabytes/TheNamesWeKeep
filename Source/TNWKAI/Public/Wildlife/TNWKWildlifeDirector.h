@@ -71,6 +71,16 @@ public:
     /** Ground height to use where nothing has collision (the grey-box plain). */
     void SetFlatGround(TOptional<double> Height);
 
+    /**
+     * The land's own height function, used instead of traces. It returns the ground height at X, Y, or nothing where
+     * it does not apply (a set elsewhere), which is traced as before. Null returns to traces everywhere.
+     *     Wildlife->SetGroundHeight([](double X, double Y) { return TOptional<double>(Land.HeightAt(X, Y)); });
+     */
+    void SetGroundHeight(TFunction<TOptional<double>(double, double)> Height);
+
+    /** A creek or river: water areas along Line, each point's Z the surface. Call after AddArea for its pools. */
+    void AddCreek(TConstArrayView<FVector> Line, double HalfWidth);
+
     /** The player's horse, so predators near it can frighten it while it stands. */
     UFUNCTION(BlueprintCallable, Category = "TNWK|Wildlife")
     void SetPlayerHorse(AActor* Horse);

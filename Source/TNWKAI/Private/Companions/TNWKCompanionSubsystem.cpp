@@ -3,6 +3,8 @@
 #include "Companions/TNWKCompanionSubsystem.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Companions/TNWKCompanionComponent.h"
 #include "Companions/TNWKEssentialSubsystem.h"
 #include "Engine/Engine.h"
@@ -98,11 +100,12 @@ bool UTNWKCompanionSubsystem::ReadLeader(float DeltaTime)
     const ACharacter* Character = Cast<ACharacter>(Pawn);
     const FVector Feet = Pawn->GetActorLocation() - FVector(0.0, 0.0, Character != nullptr ? Character->GetDefaultHalfHeight() : 0.0f);
     const FVector Moved = Feet - Leader.Location;
-    Leader.bCut = !bHasLast || Moved.SizeSquared() > FMath::Square(6000.0);
+    // The first frame is not a cut: whoever has just joined is in view and walks over.
+    Leader.bCut = bHasLast && Moved.SizeSquared() > FMath::Square(6000.0);
     // From the ground covered, so it is right on foot, on a horse and on a wagon alike.
-    Leader.Velocity = Leader.bCut || DeltaTime < UE_KINDA_SMALL_NUMBER ? FVector::ZeroVector : FMath::VInterpTo(Leader.Velocity, Moved / DeltaTime, DeltaTime, 12.0f);
+    Leader.Velocity = !bHasLast || Leader.bCut || DeltaTime < UE_KINDA_SMALL_NUMBER ? FVector::ZeroVector : FMath::VInterpTo(Leader.Velocity, Moved / DeltaTime, DeltaTime, 12.0f);
     Leader.Location = Feet;
-    Leader.Yaw = Pawn->GetActorRotation().Yaw;
+    Leader.Yaw = static_cast<float>(Pawn->GetActorRotation().Yaw);
     Leader.bMounted = Pawn->GetAttachParentActor() != nullptr;
     Leader.ViewLocation = Camera->GetCameraLocation();
     Leader.ViewForward = Camera->GetCameraRotation().Vector();
@@ -111,6 +114,26 @@ bool UTNWKCompanionSubsystem::ReadLeader(float DeltaTime)
     Leader.bFighting = Essential != nullptr && Essential->GetSpaces().IsInside(Feet);
     bHasLast = true;
     return true;
+}
+
+void UTNWKCompanionSubsystem::HoldBack(FTNWKCompanion& Plan, const FTNWKCombatSpaces& Spaces)
+{
+    if (Plan.Id != FTNWKCombatSpaces::ChildId() || Plan.Mode == ETNWKCompanionMode::Withdraw)
+    {
+        return;
+    }
+    // Archie does not follow anyone into a fight (D-CH-15), however the player leads.
+    if (Plan.bPlace && !Spaces.MayPlace(Plan.Id, Plan.PlaceAt))
+    {
+        Plan.bPlace = false;
+    }
+    const FVector Way = Plan.Target - Plan.Location;
+    const FVector Next = Plan.Location + Way.GetClampedToMaxSize(300.0);
+    if (Plan.Speed > 0.0f && Spaces.IsInside(Next))
+    {
+        Plan.Speed = 0.0f;
+        Plan.Gait = ETNWKCompanionGait::Stand;
+    }
 }
 
 void UTNWKCompanionSubsystem::Tick(float DeltaTime)
@@ -136,7 +159,7 @@ void UTNWKCompanionSubsystem::Tick(float DeltaTime)
             continue;
         }
         Plan->Location = Companion->GetFeet();
-        Plan->Yaw = Companion->GetOwner()->GetActorRotation().Yaw;
+        Plan->Yaw = static_cast<float>(Companion->GetOwner()->GetActorRotation().Yaw);
         Plan->StuckFor = Companion->GetStuckFor();
     }
 
@@ -155,12 +178,17 @@ void UTNWKCompanionSubsystem::Tick(float DeltaTime)
         return !World->SweepSingleByObjectType(Hit, Point + FVector(0.0, 0.0, 75.0), Point + FVector(0.0, 0.0, 150.0), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(32.0f), Params);
     });
 
+    const UTNWKEssentialSubsystem* Essential = World->GetSubsystem<UTNWKEssentialSubsystem>();
     for (const TWeakObjectPtr<UTNWKCompanionComponent>& Weak : Components)
     {
         if (UTNWKCompanionComponent* Companion = Weak.Get())
         {
-            if (const FTNWKCompanion* Plan = Planner.Find(Companion->PersonId))
+            if (FTNWKCompanion* Plan = Planner.Find(Companion->PersonId))
             {
+                if (Essential != nullptr)
+                {
+                    HoldBack(*Plan, Essential->GetSpaces());
+                }
                 Companion->ApplyPlan(*Plan, DeltaTime);
             }
         }

@@ -29,6 +29,17 @@ public:
 
     virtual bool FindGround(const FVector& At, double Up, double Down, FVector& OutGround) const override
     {
+        if (Height)
+        {
+            if (const TOptional<double> Z = Height(At.X, At.Y); Z.IsSet())
+            {
+                // Steeper than a trace would accept, by the fall over a metre each way.
+                const double East = Height(At.X + 100.0, At.Y).Get(Z.GetValue()) - Z.GetValue();
+                const double North = Height(At.X, At.Y + 100.0).Get(Z.GetValue()) - Z.GetValue();
+                OutGround = FVector(At.X, At.Y, Z.GetValue());
+                return Z.GetValue() <= At.Z + Up && Z.GetValue() >= At.Z - Down && 100.0 / FMath::Sqrt(10000.0 + East * East + North * North) > 0.7;
+            }
+        }
         const UWorld* Here = World.Get();
         if (Here == nullptr)
         {
@@ -49,6 +60,7 @@ public:
     }
 
     TOptional<double> Flat;
+    TFunction<TOptional<double>(double, double)> Height;
 
 private:
     TWeakObjectPtr<UWorld> World;
@@ -197,6 +209,30 @@ void UTNWKWildlifeDirector::SetFlatGround(TOptional<double> Height)
     if (Ground.IsValid())
     {
         Ground->Flat = Height;
+    }
+}
+
+void UTNWKWildlifeDirector::SetGroundHeight(TFunction<TOptional<double>(double, double)> Height)
+{
+    if (Ground.IsValid())
+    {
+        Ground->Height = MoveTemp(Height);
+    }
+}
+
+void UTNWKWildlifeDirector::AddCreek(TConstArrayView<FVector> Line, double HalfWidth)
+{
+    // The banks reach 25 m from each piece of water, so one every 40 m leaves no gap along the line.
+    constexpr double Spacing = 4000.0;
+    double Next = 0.0;
+    for (int32 Index = 1; Index < Line.Num(); ++Index)
+    {
+        const double Length = FVector::Dist2D(Line[Index - 1], Line[Index]);
+        for (; Next < Length; Next += Spacing)
+        {
+            AddArea(ETNWKWildlifeHabitat::Creek, FMath::Lerp(Line[Index - 1], Line[Index], Next / Length), HalfWidth);
+        }
+        Next -= Length;
     }
 }
 

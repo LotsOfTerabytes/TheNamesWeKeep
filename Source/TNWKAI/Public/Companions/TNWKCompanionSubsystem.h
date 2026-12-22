@@ -12,6 +12,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "TNWKCompanionSubsystem.generated.h"
 
+class FTNWKCombatSpaces;
 class UTNWKCompanionComponent;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FTNWKOnCompanionRemark, FName /*CompanionId*/, FName /*RemarkId*/);
@@ -57,6 +58,7 @@ public:
     void SetTalking(bool bInTalking) { bTalking = bInTalking; }
 
     FTNWKCompanionPlanner& GetPlanner() { return Planner; }
+    const FTNWKCompanionPlanner& GetPlanner() const { return Planner; }
 
     FTNWKOnCompanionRemark OnRemark;
 
@@ -65,6 +67,7 @@ protected:
 
 private:
     bool ReadLeader(float DeltaTime);
+    static void HoldBack(FTNWKCompanion& Plan, const FTNWKCombatSpaces& Spaces);
 
     FTNWKCompanionPlanner Planner;
     FTNWKRemarkScheduler Remarks;

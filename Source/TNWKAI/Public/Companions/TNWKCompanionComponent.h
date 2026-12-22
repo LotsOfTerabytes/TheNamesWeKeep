@@ -10,6 +10,7 @@
 #include "CoreMinimal.h"
 #include "Companions/TNWKCompanionTypes.h"
 #include "Components/ActorComponent.h"
+#include "Misc/Optional.h"
 #include "TNWKCompanionComponent.generated.h"
 
 UCLASS(ClassGroup = (TNWK), meta = (BlueprintSpawnableComponent, DisplayName = "TNWK Companion"))
@@ -35,9 +36,13 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Companion")
     bool WaitAt(FVector Location, float FaceYaw);
 
-    /** Out of a fight, at Speed. They stay there until told otherwise. */
+    /** Out of a fight, at this speed. They stay there until told otherwise. */
     UFUNCTION(BlueprintCallable, Category = "Companion")
-    bool WithdrawTo(FVector Location, float Speed);
+    bool WithdrawTo(FVector Location, float WithdrawSpeed);
+
+    /** The fight is over: back to following, waiting or their own day, whichever it was. */
+    UFUNCTION(BlueprintCallable, Category = "Companion")
+    void EndWithdraw();
 
     /** A scene, a conversation in place or a two-person interaction (INT-11) takes over, or gives them back to follow. */
     UFUNCTION(BlueprintCallable, Category = "Companion")
@@ -68,5 +73,7 @@ private:
     float Speed = 0.0f;
     float StuckFor = 0.0f;
     int32 RoutineToken = INDEX_NONE;
+    /** The plan WithdrawTo interrupted; unset when they were not with the player. */
+    TOptional<FTNWKCompanion> BeforeWithdraw;
     bool bJoined = false;
 };

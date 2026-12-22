@@ -46,6 +46,8 @@ public:
     static constexpr double ChildNoSpawn = 15000.0;
     /** A space this near sends him to shelter; a space already reaches 60 m from anyone fighting. */
     static constexpr double ChildAlarm = 500.0;
+    /** Open ground this far outside every space will do as somewhere to go. */
+    static constexpr double ChildSafe = 800.0;
     static constexpr float EvacuateSeconds = 10.0f;
     static constexpr float ChildSpeed = 400.0f;
     static constexpr float AdultSpeed = 560.0f;

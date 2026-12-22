@@ -247,7 +247,7 @@ FTNWKEvacuation FTNWKCombatSpaces::PlanEvacuation(const FVector& Child, TConstAr
                 break; // That way lies the fight.
             }
             Nearest = Distance;
-            if (Distance > 150.0)
+            if (Distance > ChildSafe)
             {
                 Consider(Point, false);
                 break;

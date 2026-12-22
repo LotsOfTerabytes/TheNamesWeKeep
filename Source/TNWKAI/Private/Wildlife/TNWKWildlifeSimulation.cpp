@@ -1477,9 +1477,11 @@ bool FTNWKWildlifeSimulation::ChooseSpawnPoint(int32 SpeciesIndex, const FTNWKWi
 
     if (Row.IsWater())
     {
-        for (int32 Try = 0; Try < 4 && Areas.Num() > 0; ++Try)
+        // All of them, from a random one on: a long creek is many areas and only a few are near the player.
+        const int32 First = Areas.Num() > 0 ? Random.RandRange(0, Areas.Num() - 1) : 0;
+        for (int32 Try = 0; Try < Areas.Num(); ++Try)
         {
-            const int32 Index = Random.RandRange(0, Areas.Num() - 1);
+            const int32 Index = (First + Try) % Areas.Num();
             const FTNWKWildlifeArea& Area = Areas[Index];
             const bool bTaken = Groups.ContainsByPredicate([&](const FTNWKWildlifeGroup& Group) { return Group.bActive && Group.Area == Index && Group.Species == SpeciesIndex; });
             if ((static_cast<int32>(Area.Kind) & Row.Habitats) != 0 && !bTaken && Suits(Area.Centre, FMath::Min(static_cast<double>(Row.Spread), Area.Radius)))

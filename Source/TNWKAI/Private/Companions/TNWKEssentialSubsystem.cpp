@@ -3,6 +3,7 @@
 #include "Companions/TNWKEssentialSubsystem.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
 #include "Companions/TNWKCompanionComponent.h"
 #include "Companions/TNWKCompanionSubsystem.h"
 #include "DailyLife/TNWKDailyLifeAdapters.h"
@@ -15,7 +16,7 @@
 #include "TNWKLog.h"
 #include "WorldState/TNWKStorySubsystem.h"
 
-DECLARE_LOG_CATEGORY_CLASS(LogTNWKEssential, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogTNWKEssential, Log, All);
 DECLARE_CYCLE_STAT(TEXT("AI Essential Tick"), STAT_TNWKEssentialTick, STATGROUP_TNWK);
 
 UTNWKEssentialSubsystem* UTNWKEssentialSubsystem::Get(const UObject* WorldContext)
@@ -85,8 +86,7 @@ void UTNWKEssentialSubsystem::WatchChild()
     }
     if (!Spaces.HasAny())
     {
-        bEvacuating = false;
-        bRestartAsked = false;
+        EndEvacuation();
         return;
     }
     const FVector Location = Child->GetActorLocation();
@@ -94,9 +94,9 @@ void UTNWKEssentialSubsystem::WatchChild()
     {
         return;
     }
-    if (bEvacuating && !Spaces.IsInside(Location))
+    if (bEvacuating && Spaces.DistanceTo(EvacuateTo) > FTNWKCombatSpaces::ChildAlarm)
     {
-        return; // On his way, and the way is clear.
+        return; // On his way, and where he is going is still out of it.
     }
 
     TArray<FVector, TInlineAllocator<8>> Places;
@@ -118,9 +118,11 @@ void UTNWKEssentialSubsystem::WatchChild()
         OnRestart.Broadcast(ETNWKHarmOutcome::RestartLastSafe, FTNWKCombatSpaces::ChildId());
         return;
     }
-    if (!bEvacuating)
+    if (!bEvacuating || !EvacuateTo.Equals(Plan.Destination, 100.0))
     {
         bEvacuating = true;
+        EvacuateTo = Plan.Destination;
+        TheAdult = Adults[Plan.Guardian];
         if (UTNWKCompanionComponent* His = Child->FindComponentByClass<UTNWKCompanionComponent>())
         {
             His->WithdrawTo(Plan.Destination, FTNWKCombatSpaces::ChildSpeed);
@@ -133,6 +135,23 @@ void UTNWKEssentialSubsystem::WatchChild()
         }
         OnChildEvacuated.Broadcast(Plan);
     }
+}
+
+void UTNWKEssentialSubsystem::EndEvacuation()
+{
+    if (bEvacuating)
+    {
+        for (const TWeakObjectPtr<AActor>& Weak : { TheChild, TheAdult })
+        {
+            const AActor* Person = Weak.Get();
+            if (UTNWKCompanionComponent* Companion = Person != nullptr ? Person->FindComponentByClass<UTNWKCompanionComponent>() : nullptr)
+            {
+                Companion->EndWithdraw();
+            }
+        }
+    }
+    bEvacuating = false;
+    bRestartAsked = false;
 }
 
 bool UTNWKEssentialSubsystem::IsHidden(const FVector& Point) const
@@ -203,9 +222,8 @@ bool UTNWKEssentialSubsystem::CanStartCombatAt(FVector Location) const
 
 void UTNWKEssentialSubsystem::SetChild(AActor* Child)
 {
+    EndEvacuation();
     TheChild = Child;
-    bEvacuating = false;
-    bRestartAsked = false;
 }
 
 void UTNWKEssentialSubsystem::AddGuardian(AActor* Guardian)
@@ -219,6 +237,5 @@ void UTNWKEssentialSubsystem::AddGuardian(AActor* Guardian)
 void UTNWKEssentialSubsystem::ResetCombat()
 {
     Spaces.Clear();
-    bEvacuating = false;
-    bRestartAsked = false;
+    EndEvacuation();
 }

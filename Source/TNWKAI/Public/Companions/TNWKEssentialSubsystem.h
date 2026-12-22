@@ -71,6 +71,7 @@ protected:
 
 private:
     void WatchChild();
+    void EndEvacuation();
     bool IsHidden(const FVector& Point) const;
 
     FTNWKCombatSpaces Spaces;
@@ -78,6 +79,8 @@ private:
     TSharedPtr<ITNWKDailyLifeStoryView> Story;
     TWeakObjectPtr<AActor> TheChild;
     TArray<TWeakObjectPtr<AActor>> TheGuardians;
+    TWeakObjectPtr<AActor> TheAdult;
+    FVector EvacuateTo = FVector::ZeroVector;
     float WatchIn = 0.0f;
     float StoryIn = 0.0f;
     bool bEvacuating = false;

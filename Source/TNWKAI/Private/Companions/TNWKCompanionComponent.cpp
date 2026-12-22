@@ -2,6 +2,8 @@
 
 #include "Companions/TNWKCompanionComponent.h"
 
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
 #include "Companions/TNWKCompanionPlanner.h"
 #include "Companions/TNWKCompanionSubsystem.h"
 #include "DailyLife/TNWKDailyLifeSubsystem.h"
@@ -50,7 +52,7 @@ bool UTNWKCompanionComponent::Follow()
 
 bool UTNWKCompanionComponent::WaitHere()
 {
-    return GetOwner() != nullptr && WaitAt(GetFeet(), GetOwner()->GetActorRotation().Yaw);
+    return GetOwner() != nullptr && WaitAt(GetFeet(), static_cast<float>(GetOwner()->GetActorRotation().Yaw));
 }
 
 bool UTNWKCompanionComponent::WaitAt(FVector Location, float FaceYaw)
@@ -65,12 +67,45 @@ bool UTNWKCompanionComponent::WaitAt(FVector Location, float FaceYaw)
 
 bool UTNWKCompanionComponent::WithdrawTo(FVector Location, float WithdrawSpeed)
 {
+    const bool bWasWithThem = bJoined;
     if (!Join())
     {
         return false;
     }
-    UTNWKCompanionSubsystem::Get(this)->GetPlanner().Withdraw(PersonId, Location, WithdrawSpeed);
+    FTNWKCompanionPlanner& Planner = UTNWKCompanionSubsystem::Get(this)->GetPlanner();
+    const FTNWKCompanion* Plan = Planner.Find(PersonId);
+    if (Plan != nullptr && Plan->Mode != ETNWKCompanionMode::Withdraw)
+    {
+        BeforeWithdraw.Reset();
+        if (bWasWithThem)
+        {
+            BeforeWithdraw = *Plan;
+        }
+    }
+    Planner.Withdraw(PersonId, Location, WithdrawSpeed);
     return true;
+}
+
+void UTNWKCompanionComponent::EndWithdraw()
+{
+    const UTNWKCompanionSubsystem* Companions = UTNWKCompanionSubsystem::Get(this);
+    const FTNWKCompanion* Plan = bJoined && Companions != nullptr ? Companions->GetPlanner().Find(PersonId) : nullptr;
+    if (Plan == nullptr || Plan->Mode != ETNWKCompanionMode::Withdraw)
+    {
+        return; // Someone has given them something else to do since.
+    }
+    if (!BeforeWithdraw.IsSet())
+    {
+        Leave();
+    }
+    else if (BeforeWithdraw->Mode == ETNWKCompanionMode::Wait)
+    {
+        WaitAt(BeforeWithdraw->WaitAt, BeforeWithdraw->WaitYaw);
+    }
+    else
+    {
+        Follow();
+    }
 }
 
 void UTNWKCompanionComponent::SetYielded(bool bYielded)
