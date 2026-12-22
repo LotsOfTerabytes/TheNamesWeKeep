@@ -199,6 +199,57 @@ bool ATNWKHorse::Leap(float UpMetresPerSecond)
     return true;
 }
 
+void ATNWKHorse::EnterHarness()
+{
+    ClearIntents();
+    bInHarness = true;
+    Behaviour->SetHeldByScene(true);
+    GetCharacterMovement()->StopMovementImmediately();
+    GetCharacterMovement()->DisableMovement();
+    SetActorTickEnabled(false);
+}
+
+void ATNWKHorse::DriveInHarness(const FVector& Feet, float Yaw, float SpeedMetresPerSecond, float SlopePitchDegrees, float DeltaSeconds)
+{
+    if (!bInHarness)
+    {
+        return;
+    }
+    const float YawBefore = static_cast<float>(GetActorRotation().Yaw);
+    SetActorLocationAndRotation(Feet + FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), FRotator(0.0f, Yaw, 0.0f));
+
+    const float Speed = FMath::Abs(SpeedMetresPerSecond);
+    const ETNWKHorseGait Before = GaitMachine.GetGait();
+    const ETNWKHorseGait Now = Speed < 0.1f ? ETNWKHorseGait::Stand : SpeedMetresPerSecond < 0.0f ? ETNWKHorseGait::Back
+        : Speed < 2.3f ? ETNWKHorseGait::Walk : Speed < 4.6f ? ETNWKHorseGait::Trot : ETNWKHorseGait::Canter;
+    LocomotionFrame.TimeInGaitSeconds += DeltaSeconds;
+    if (Now != Before)
+    {
+        GaitMachine.Reset(Now);
+        LocomotionFrame.PreviousGait = Before;
+        LocomotionFrame.Gait = Now;
+        LocomotionFrame.TimeInGaitSeconds = 0.0f;
+        OnGaitChanged.Broadcast(Before, Now);
+    }
+    LocomotionFrame.ForwardSpeedMetresPerSecond = SpeedMetresPerSecond;
+    LocomotionFrame.YawRateDegreesPerSecond = DeltaSeconds > 0.0f ? FTNWKHorseSteering::HeadingError(YawBefore, Yaw) / DeltaSeconds : 0.0f;
+    LocomotionFrame.SlopePitchDegrees = SlopePitchDegrees;
+    YawRate = 0.0f; // Shoulder to shoulder in a pair, a horse does not lean.
+    UpdateBodyPose(DeltaSeconds);
+}
+
+void ATNWKHorse::LeaveHarness()
+{
+    if (!bInHarness)
+    {
+        return;
+    }
+    bInHarness = false;
+    GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    Behaviour->SetHeldByScene(false);
+    WakeLocomotion();
+}
+
 void ATNWKHorse::AddBond(float Amount)
 {
     RuntimeCondition.Bond += Amount;
@@ -207,7 +258,7 @@ void ATNWKHorse::AddBond(float Amount)
 
 void ATNWKHorse::WakeLocomotion()
 {
-    if (HasActorBegunPlay() && !IsActorTickEnabled())
+    if (HasActorBegunPlay() && !IsActorTickEnabled() && !bInHarness)
     {
         SetActorTickEnabled(true);
     }

@@ -186,6 +186,7 @@ private:
     ETNWKHorseTask Task = ETNWKHorseTask::Wait;
     ETNWKHorseMood Mood = ETNWKHorseMood::Settled;
     float MoodLeft = 0.0f;
+    FVector FrightFrom = FVector::ZeroVector;
     float ReactionYaw = 0.0f;
     float ReactionPace = 0.0f;
     float SincePredator = 100.0f;

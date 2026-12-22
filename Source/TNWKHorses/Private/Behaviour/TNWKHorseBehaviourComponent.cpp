@@ -264,6 +264,7 @@ void UTNWKHorseBehaviourComponent::React(ETNWKHorseMood Reaction, const FVector&
     {
         return;
     }
+    FrightFrom = From;
     const bool bRidden = Horse->GetRiderComponent() && Horse->GetRiderComponent()->HasSeatedRider();
     const bool bHeldFast = Task == ETNWKHorseTask::Tied || Task == ETNWKHorseTask::Led;
     if (bHeldFast && Reaction != ETNWKHorseMood::Alert)
@@ -432,6 +433,8 @@ void UTNWKHorseBehaviourComponent::TickComponent(float DeltaTime, ELevelTick Tic
         if (MoodLeft <= 0.0f)
         {
             const bool bRan = IsReacting();
+            // Down from a rear with nobody holding it, a frightened horse runs.
+            const bool bRunsNow = Mood == ETNWKHorseMood::Rearing && !bSomeoneUp && Task != ETNWKHorseTask::Tied && Task != ETNWKHorseTask::Led;
             if (bRan || Fright.IsOnEdge())
             {
                 SetMood(ETNWKHorseMood::Alert, TNWKHorseMind::AlertSeconds);
@@ -440,7 +443,11 @@ void UTNWKHorseBehaviourComponent::TickComponent(float DeltaTime, ELevelTick Tic
             {
                 SetMood(ETNWKHorseMood::Settled, 0.0f);
             }
-            if (bRan && Task != ETNWKHorseTask::RideWith && !bSomeoneUp)
+            if (bRunsNow)
+            {
+                React(ETNWKHorseMood::Bolting, FrightFrom);
+            }
+            else if (bRan && Task != ETNWKHorseTask::RideWith && !bSomeoneUp)
             {
                 Horse->ClearIntents();
                 Journey.Reset();

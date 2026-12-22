@@ -149,6 +149,12 @@ public:
     /** Leaves the ground with this upward speed, keeping its way. False unless it is on its feet and moving on. */
     bool Leap(float UpMetresPerSecond);
 
+    /** In the traces (US-HOR-03): the wagon moves the horse, and the horse only shows how it is going. */
+    void EnterHarness();
+    void DriveInHarness(const FVector& Feet, float Yaw, float SpeedMetresPerSecond, float SlopePitchDegrees, float DeltaSeconds);
+    void LeaveHarness();
+    bool IsInHarness() const { return bInHarness; }
+
     /** Hidden state (D-CH-10): never route it to a screen, sound, rumble or the light bar. */
     float GetBond() const { return RuntimeCondition.Bond; }
     void AddBond(float Amount);
@@ -231,4 +237,5 @@ private:
     bool bRearRequested = false;
     bool bWinded = false;
     bool bFeedingPredictiveStreaming = false;
+    bool bInHarness = false;
 };
