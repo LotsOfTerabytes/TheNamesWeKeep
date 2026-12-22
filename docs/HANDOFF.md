@@ -307,7 +307,7 @@ After M0, M1 builds two things side by side: Mercy's yard switching between P01 
 
 At the end of each working session, the team reports in `docs/backlog/STATUS.md` and in one short note to the owner: stories moved, acceptance criteria signed off with the evidence (build, laptop, numbers), budgets measured, new risks, and questions that need the owner.
 
-## 10. Current implementation checkpoint — 21 December 2026
+## 10. Current implementation checkpoint — 22 December 2026
 
 The seven M0 swarm branches are merged into `us-eng-01-bootstrap`, and the whole game compiles, packages and runs. Double-clicking the packaged game now plays the opening from a title screen to an ending: P01, P02 and C1_01, in grey-box. There is no finished art; the sound and voices are temporary. No acceptance criterion has QA sign-off, and M0 is not closed.
 
@@ -324,12 +324,24 @@ What it does:
 - **Temporary voices** for the three missions and the firesides: `Content/Audio/Voice/TEMP_<line id>`, made on this computer by open voice models. A line without one keeps its silent timing. See "Temporary voices" below.
 - Settings: mouse speed, brightness, sound and voices.
 
+- **Free days between the missions**, added on 22 December after the owner found the game hard to explore. After P01 the player has a day in Mercy; after P02 and C1_01 the whole valley is open. A mission starts only when the player takes it up. There are about 20 quiet things to do, residents walk rounds, the clock runs (48 minutes to a day) and the weather changes.
+- **A grey-box valley** of 1.7 km × 1.5 km (`TNWKOpeningValley`): roads, creek, Sunday Pool, the claim, the archive, the Black Creek ruins, the pass and a line shack, with animals.
+- **Controls reworked.** The mouse turns 0.05° per count at speed 5, about 18 cm of desk for a full turn at 1000 DPI. Before, Enhanced Input's hidden 0.07 sensitivity needed about 80 cm. Walking and riding follow the camera.
+- **Horse:** H (D-pad up) whistles. The horse comes, grazes when left, and shies at a predator. While a mission runs it is held, so it can't upset a scene.
+- **Paper:** M (D-pad right) opens the survey map with the player's position; J (Share) opens the notebook, fund book and papers. Both pause play.
+- **Music and outdoor sound made in code**, by place, hour, season and weather. Music has its own volume.
+- **People walk with planted feet**, lean, look at whoever speaks and gesture (`FTNWKBody`, US-ANI-03).
+
+The free days are staged in `TNWKOpeningRoam.cpp`; `TNWKOpeningWorld.cpp` connects the animals, horse, map, weather and sound. `TNWK.Game.OpeningValley` checks the ground at ten places. `TNWK.Game.OpeningLiving` checks the animals, whistle, map and notebook with real keys.
+
+**Built and unit-tested, but not in play yet:** combat, physical allocation, wagons with teams, companions, autosaves, conduct reports, the new input layer with remapping, the new settings screen and prompts, the lamp library, span-layer change policy and paired table carrying. `docs/backlog/STATUS.md` has a line for each.
+
 What it is not:
 
 - **Not US-GPL-18.** Its dependencies (paired carry, wagons, combat, the allocation close camera, the press) aren't built, so the opening uses simple stand-ins for them.
 - **Not played by a person yet**, with a controller or without. Menus, pause, Continue and the notice are tested with real key events; the choice panel only by the automated player.
 
-**For the writers to approve** (text the bible or draft doesn't state): the caption "[Harness bells, a long way up the pass]", the wording of the content notice, the menus, objectives and end screen, and the two fireside scenes (32 lines, marked in the draft). The draft gives three ways past the road men and the record two; the build follows the record.
+**For the writers to approve** (text the bible or draft doesn't state): the free-day objectives, activities and one-line remarks, the notebook's notes on people, the species list, the wage envelopes' names and amounts, the caption "[Harness bells, a long way up the pass]", the wording of the content notice, the menus, objectives and end screen, and the two fireside scenes (32 lines, marked in the draft). The draft gives three ways past the road men and the record two; the build follows the record.
 
 How it is tested: `TNWK.Game.Opening.WagesReturned` and `.WagesKeptAfterRestart` play it from title to ending and check stages, story flags and saves. Add `-OpeningSpeed=5` to hurry, or `-OpeningFrom=P01` to start after a mission. `TNWK.Game.OpeningKeys` and `TNWK.Game.OpeningContinue` drive the keyboard and need a window. Automated runs use save slots `auto_2` and `auto_3`, never the player's `auto_1`. `TNWK.Game.OpeningNight` measures how bright Mercy is at night (needs a window or `-RenderOffscreen`), and `TNWK.Game.OpeningSound` records the game's own mix and checks that voices stand clear of the background (needs an audio device; don't pass `-nosound`).
 

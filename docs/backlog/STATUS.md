@@ -78,9 +78,9 @@ The first pass over 26 M1 and M2 stories is merged into `us-eng-01-bootstrap` an
 | US-REN-06 | Flash Governor | rendering-lighting | M3 | not started | | |
 | US-ANI-01 | Shared skeletons, retargeting and grip poses | character-animation | M1 | not started | | |
 | US-ANI-02 | Interactable data model and authoring tools | character-animation | M1 | not started | | |
-| US-ANI-03 | Locomotion and approach: motion matching, motion warping and hand IK | character-animation | M1 | not started | | |
+| US-ANI-03 | Locomotion and approach: motion matching, motion warping and hand IK | character-animation | M1 | in progress | `us-eng-01-bootstrap` | Compiled; 9 animation tests pass. Every grey-box person in the early playable walks with it. Procedural, not motion matching; no Control Rig, no finished skeleton |
 | US-ANI-04 | Active-ragdoll balance layer | character-animation | M1 | not started | | |
-| US-ANI-05 | Paired carry, doorway fit and constraint objects | character-animation | M1 | not started | | |
+| US-ANI-05 | Paired carry, doorway fit and constraint objects | character-animation | M1 | in progress | `us-eng-01-bootstrap` | Compiled; carry tests pass. Not in play: the opening still uses its own table carry. No hinge pins, bar or assist mode |
 | US-ANI-06 | Body carry and assisted walking | character-animation | M3 | not started | | |
 | US-ANI-07 | Character detail scaling: faces, cloth and update rates | character-animation | M2 | not started | | |
 | US-ANI-08 | Small hand work: envelopes, type, cups and tabletop objects | character-animation | M2 | not started | | |
