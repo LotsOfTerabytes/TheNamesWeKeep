@@ -9,11 +9,26 @@
 
 class ATNWKHorse;
 class USceneComponent;
+class UTNWKHorseBehaviourComponent;
 class UTNWKHorseGaitSet;
 class UTNWKHorseRiderComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTNWKOnHorseGaitChanged, ETNWKHorseGait, PreviousGait, ETNWKHorseGait, NewGait);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FTNWKOnHorsePredictiveStreaming, ATNWKHorse*, Horse, bool, bFeeding);
+
+/**
+ * What the horse does of itself, over whatever its rider asks: it shies, refuses a fire, checks before a wall. Set by
+ * the behaviour component; C++ only.
+ */
+struct TNWKHORSES_API FTNWKHorseReflex
+{
+    /** Ground speed the horse will not go over; 0 stands it still, though it may still turn. */
+    float MaxSpeedMetresPerSecond = TNumericLimits<float>::Max();
+    /** The horse goes its own way: HeadingYaw and Pace01 replace the rider's for this moment. */
+    bool bTakesOver = false;
+    float HeadingYaw = 0.0f;
+    float Pace01 = 0.0f;
+};
 
 /**
  * A named horse (D-CH-09): a character, not a vehicle. The actor is a view of a
@@ -117,6 +132,27 @@ public:
     UFUNCTION(BlueprintPure, Category = "Horse")
     UTNWKHorseRiderComponent* GetRiderComponent() const { return RiderComponent; }
 
+    /** Bond, fear, whistle, waiting, following and riding beside someone (US-HOR-02). */
+    UFUNCTION(BlueprintPure, Category = "Horse")
+    UTNWKHorseBehaviourComponent* GetBehaviour() const { return Behaviour; }
+
+    // --- C++ only, for the behaviour component ---
+
+    void SetReflex(const FTNWKHorseReflex& InReflex);
+
+    /** True while someone is asking the horse to go somewhere. */
+    bool HasPaceIntent() const { return PaceIntent > 0.0f; }
+
+    /** Where the horse is being asked to go: the heading intent, or straight on. */
+    float GetWantedYaw() const;
+
+    /** Leaves the ground with this upward speed, keeping its way. False unless it is on its feet and moving on. */
+    bool Leap(float UpMetresPerSecond);
+
+    /** Hidden state (D-CH-10): never route it to a screen, sound, rumble or the light bar. */
+    float GetBond() const { return RuntimeCondition.Bond; }
+    void AddBond(float Amount);
+
     /** The gait table in use: the gait set's, or the built-in defaults. */
     const FTNWKHorseGaitTable& GetGaitTable() const { return GaitMachine.GetTable(); }
 
@@ -148,10 +184,13 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Horse")
     TObjectPtr<USceneComponent> BodyPivot;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Horse")
+    TObjectPtr<UTNWKHorseBehaviourComponent> Behaviour;
+
 private:
     void ApplyGaitToMovement(ETNWKHorseGait Gait);
     /** Turns the horse and its momentum together, so it never skates out of a turn. Returns the yaw rate used. */
-    float UpdateTurn(ETNWKHorseGait Gait, float DeltaSeconds);
+    float UpdateTurn(ETNWKHorseGait Gait, bool bToHeading, float Heading, float DeltaSeconds);
     void UpdateBodyPose(float DeltaSeconds);
     void UpdateCondition(float DeltaSeconds);
     void UpdateLocomotionFrame(float YawRateDegreesPerSecond);
@@ -179,6 +218,7 @@ private:
     FTNWKHorseLocomotionFrame LocomotionFrame;
 
     float PaceIntent = 0.0f;
+    FTNWKHorseReflex Reflex;
     float SteerIntent = 0.0f;
     float HeadingIntent = 0.0f;
     float SpeedLimit = 0.0f;

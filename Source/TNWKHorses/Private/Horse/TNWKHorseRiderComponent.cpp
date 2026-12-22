@@ -210,6 +210,27 @@ void UTNWKHorseRiderComponent::CompleteDismount()
     OnRiderDismounted.Broadcast(LeavingRider, ExitSide);
 }
 
+bool UTNWKHorseRiderComponent::ThrowRider(const FVector& Landing, ETNWKMountSide InSide)
+{
+    AActor* Thrown = Rider.Get();
+    ATNWKHorse* Horse = GetHorse();
+    if (MountState != ETNWKMountState::Mounted || !Thrown || !Horse)
+    {
+        return false;
+    }
+    Side = InSide;
+    Thrown->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+    Thrown->SetActorLocationAndRotation(Landing, FRotator(0.0, Horse->GetActorRotation().Yaw, 0.0), false, nullptr, ETeleportType::TeleportPhysics);
+    MountState = ETNWKMountState::Riderless;
+    Rider.Reset();
+    if (ITNWKHorseRider* RiderInterface = Cast<ITNWKHorseRider>(Thrown))
+    {
+        RiderInterface->OnHorseDismounted(Horse, InSide);
+    }
+    OnRiderDismounted.Broadcast(Thrown, InSide);
+    return true;
+}
+
 void UTNWKHorseRiderComponent::CancelMount()
 {
     if (MountState == ETNWKMountState::Mounting)

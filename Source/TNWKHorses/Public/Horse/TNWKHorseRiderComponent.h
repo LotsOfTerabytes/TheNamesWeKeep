@@ -109,6 +109,12 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Rider")
     void CompleteDismount();
 
+    /**
+     * Puts a seated rider on the ground at Landing at once, whatever the horse is doing (HRS-05). C++ only: the caller has
+     * already checked the landing with FTNWKThrowSafety. The rider hears of it as a dismount and plays its own fall.
+     */
+    bool ThrowRider(const FVector& Landing, ETNWKMountSide InSide);
+
     /** Abandons a mount in progress and returns to Riderless without attaching. */
     UFUNCTION(BlueprintCallable, Category = "Rider")
     void CancelMount();
