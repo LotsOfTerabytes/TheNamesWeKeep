@@ -33,7 +33,6 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningPlaces.h"
-
 #include "Opening/TNWKOpeningSound.h"
 #include "FreeRoam/TNWKFreeRoamDirector.h"
 #include "Opening/TNWKOpeningValley.h"

@@ -2,13 +2,10 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
-
 #include "FrontEnd/TNWKFrontEndSubsystem.h"
-
 #include "Opening/TNWKOpeningSettings.h"
 #include "Paper/TNWKPaperSubsystem.h"
 #include "Play/TNWKPlayHudSubsystem.h"
-
 #include "Prompts/TNWKPromptSubsystem.h"
 #include "Subtitles/TNWKSubtitleSubsystem.h"
 #include "TNWKInputSubsystem.h"
