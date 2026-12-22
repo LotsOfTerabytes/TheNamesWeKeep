@@ -2,7 +2,7 @@
 
 UnrealEditor-Cmd TheNamesWeKeep.uproject -run=pythonscript -EnablePlugins=PythonScriptPlugin -script=<this file>
 Run it again after repainting: assets are replaced in place, so nothing that uses them breaks.
-TNWK_ART=textures, materials, meshes or figures does only that part; TNWK_MESH=Pine only the meshes so named.
+TNWK_ART=textures, materials, meshes or figures does only that part; TNWK_MESH=Pine,Door only meshes so named.
 """
 import glob
 import json
@@ -28,6 +28,10 @@ def kept(path):
     if held:
         unreal.log(f"ART {path}: committed and protected, left as it is")
     return held
+
+
+def chosen(name):
+    return any(part in name for part in os.environ.get("TNWK_MESH", "").split(","))
 
 
 def bring(file, folder, name, options=None):
@@ -64,7 +68,7 @@ def textures():
 def meshes():
     names = sorted({os.path.basename(f).rsplit("_LOD", 1)[0] for f in glob.glob(os.path.join(OUT, "meshes", "*.fbx"))})
     for name in names:
-        if os.environ.get("TNWK_MESH", "") not in name:
+        if not chosen(name):
             continue
         if kept(f"/Game/Art/Meshes/{name}"):
             continue
@@ -138,7 +142,7 @@ def figures():
     bodies = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     for file in sorted(glob.glob(os.path.join(OUT, "figures", "SK_*.fbx"))):
         name = os.path.splitext(os.path.basename(file))[0]
-        if os.environ.get("TNWK_MESH", "") not in name:
+        if not chosen(name):
             continue
         if kept(f"/Game/Art/Figures/{name}"):
             continue

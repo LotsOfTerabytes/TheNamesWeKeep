@@ -145,10 +145,18 @@ void ATNWKOpeningDirector::BuildSets()
     ATNWKGreyboxSet* Mercy = NewSet(FVector::ZeroVector);
     Mercy->SetFixed();
     // Stove, coffee shelf, bedroll, Archie's crate and the calendar page.
+    int32 From = Mercy->Mark();
     Mercy->Add(EShape::Cube, FPlaces::StoveAt + FVector(0, 0, 45), FVector(70, 60, 90), Iron, FRotator::ZeroRotator, true);
+    Mercy->Cover(From, TEXT("SM_Stove"), FPlaces::StoveAt);
+    From = Mercy->Mark();
     Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(15, 0, 190), FVector(14, 14, 220), Iron);
+    Mercy->Cover(From, TEXT("SM_StovePipe"), FPlaces::StoveAt);
+    From = Mercy->Mark();
     Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(-10, 8, 101), FVector(18, 18, 22), Cloth * 0.6f);
+    Mercy->Cover(From, TEXT("SM_CoffeePot"), FPlaces::StoveAt + FVector(-10, 8, 90));
+    From = Mercy->Mark();
     Mercy->Add(EShape::Cube, FPlaces::Bedroll + FVector(0, 0, 8), FVector(80, 190, 14), Cloth);
+    Mercy->Cover(From, TEXT("SM_Bedroll"), FPlaces::Bedroll);
     Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(0, 7, 0), FVector(46, 2, 62), Paper);
     for (int32 Row = 0; Row < 4; ++Row)
     {
@@ -164,6 +172,7 @@ void ATNWKOpeningDirector::BuildSets()
     Door->Add(EShape::Cube, FVector(42, -3, 50), FVector(78, 3, 12), Wood);
     Door->Add(EShape::Cube, FVector(42, -3, 160), FVector(78, 3, 12), Wood);
     Door->Add(EShape::Sphere, FVector(76, -6, 100), FVector(7, 7, 7), Iron);
+    Door->Cover(0, TEXT("SM_Door"));
 
     // The table: 180 x 80, two dollars and forty cents, one short leg.
     Table = NewSet(FPlaces::TableStart, 90.0f);
@@ -176,22 +185,34 @@ void ATNWKOpeningDirector::BuildSets()
             Table->Add(EShape::Cube, FVector(X, Y, 35), FVector(8, 8, 70), Wood);
         }
     }
+    Table->Cover(0, TEXT("SM_Table"));
     SupperThings = NewSet(FPlaces::TableHome, 90.0f);
     SupperThings->Add(EShape::Cylinder, FVector(0, 0, 86), FVector(32, 32, 20), Iron);
+    SupperThings->Cover(0, TEXT("SM_StewPot"), FVector(0, 0, 75.5));
+    const auto Stool = [this](const FVector& At)
+    {
+        const int32 Before = SupperThings->Mark();
+        SupperThings->Add(EShape::Cylinder, At + FVector(0, 0, 21), FVector(34, 34, 42), DarkWood);
+        SupperThings->Cover(Before, TEXT("SM_Stool"), At, FRotator(0, At.X * 3.1 + At.Y, 0));
+    };
     for (int32 Place = 0; Place < 8; ++Place)
     {
         const double Along = Place < 6 ? -62.0 + 62.0 * (Place % 3) : (Place == 6 ? -80.0 : 80.0);
         const double Across = Place < 6 ? (Place < 3 ? -28.0 : 28.0) : 0.0;
+        int32 Before = SupperThings->Mark();
         SupperThings->Add(EShape::Cylinder, FVector(Along, Across, 78), FVector(18, 18, 5), Cloth);
+        SupperThings->Cover(Before, TEXT("SM_Bowl"), FVector(Along, Across, 75.5));
+        Before = SupperThings->Mark();
         SupperThings->Add(EShape::Cylinder, FVector(Along + 14, Across * 0.75, 80), FVector(7, 7, 9), Iron);
+        SupperThings->Cover(Before, TEXT("SM_Cup"), FVector(Along + 14, Across * 0.75, 75.5), FRotator(0, Place * 70.0, 0));
     }
     // Stools travel with supper.
     for (int32 Seat = 0; Seat < 6; ++Seat)
     {
-        SupperThings->Add(EShape::Cylinder, FVector(-65.0 + 65.0 * (Seat % 3), Seat < 3 ? -85.0 : 85.0, 21), FVector(34, 34, 42), DarkWood);
+        Stool(FVector(-65.0 + 65.0 * (Seat % 3), Seat < 3 ? -85.0 : 85.0, 0));
     }
-    SupperThings->Add(EShape::Cylinder, FVector(-125, 0, 21), FVector(34, 34, 42), DarkWood);
-    SupperThings->Add(EShape::Cylinder, FVector(125, 0, 21), FVector(34, 34, 42), DarkWood);
+    Stool(FVector(-125, 0, 0));
+    Stool(FVector(125, 0, 0));
     SupperThings->SetActorHiddenInGame(true);
 
     // A shaded lantern. Paler than the campfire on purpose: fire has its own colour.
@@ -215,9 +236,12 @@ void ATNWKOpeningDirector::BuildSets()
     // The yard's fire, with places to sit, and lamps where people live.
     Fire = GetWorld()->SpawnActor<ATNWKGreyboxFire>(FPlaces::Fire, FRotator::ZeroRotator);
     Fire->Build();
-    Mercy->Add(EShape::Cylinder, FPlaces::FireSeat + FVector(0, 0, 20), FVector(36, 36, 40), DarkWood);
-    Mercy->Add(EShape::Cylinder, FPlaces::Fire + FVector(-150, 85, 20), FVector(36, 36, 40), DarkWood);
-    Mercy->Add(EShape::Cylinder, FPlaces::Fire + FVector(120, 125, 20), FVector(36, 36, 40), DarkWood);
+    for (const FVector& Seat : { FPlaces::FireSeat, FPlaces::Fire + FVector(-150, 85, 0), FPlaces::Fire + FVector(120, 125, 0) })
+    {
+        const int32 Before = Mercy->Mark();
+        Mercy->Add(EShape::Cylinder, Seat + FVector(0, 0, 20), FVector(36, 36, 40), DarkWood);
+        Mercy->Cover(Before, TEXT("SM_LogSeat"), Seat, FRotator(0, Seat.X * 1.7, 0));
+    }
     NightLamps = NewSet(FVector::ZeroVector);
     const auto Lantern = [this](const FVector& At, float Lumens, float Radius)
     {
@@ -289,18 +313,28 @@ void ATNWKOpeningDirector::BuildSets()
     const double Y = FPlaces::StationY;
     RoadSet->Add(EShape::Cube, FVector(0, Y + 1500, 6), FVector(12000, 14, 14), Iron);
     RoadSet->Add(EShape::Cube, FVector(0, Y + 1650, 6), FVector(12000, 14, 14), Iron);
+    From = RoadSet->Mark();
     RoadSet->Add(EShape::Cube, FVector(900, Y + 900, 10), FVector(1500, 800, 20), PaleWood, FRotator::ZeroRotator, true);
+    RoadSet->Cover(From, TEXT("SM_Platform"), FVector(900, Y + 900, 0));
+    From = RoadSet->Mark();
     RoadSet->Add(EShape::Cube, FVector(1100, Y + 1050, 180), FVector(700, 260, 320), Wood, FRotator::ZeroRotator, true);
     RoadSet->Add(EShape::Cube, FVector(1100, Y + 1000, 350), FVector(820, 520, 12), DarkWood);
+    RoadSet->Cover(From, TEXT("SM_Depot"), FVector(1100, Y + 1050, 20));
+    From = RoadSet->Mark();
     RoadSet->Add(EShape::Cube, FVector(950, Y + 830, 70), FVector(260, 46, 100), PaleWood, FRotator::ZeroRotator, true); // The post counter.
+    RoadSet->Cover(From, TEXT("SM_PostCounter"), FVector(950, Y + 830, 20));
     RoadSet->Add(EShape::Cube, FVector(950, Y + 830, 124), FVector(20, 14, 6), Paper);
+    From = RoadSet->Mark();
     RoadSet->Add(EShape::Cylinder, FVector(-500, Y + 1100, 400), FVector(340, 340, 260), DarkWood); // Water tank.
     RoadSet->Add(EShape::Cylinder, FVector(-500, Y + 1100, 135), FVector(220, 220, 270), Wood, FRotator::ZeroRotator, true);
+    RoadSet->Cover(From, TEXT("SM_WaterTank"), FVector(-500, Y + 1100, 0));
 
     Log = NewSet(FPlaces::Road + FVector(0, FPlaces::LogY, 0));
     Log->Add(EShape::Cylinder, FVector(0, 0, 27), FVector(54, 54, 640), DarkWood, FRotator(90, 0, 0), true);
+    Log->Cover(0, TEXT("SM_FallenLog"));
     Sack = NewSet(FPlaces::Road + FVector(650, Y + 720, 20));
     Sack->Add(EShape::Sphere, FVector(0, 0, 22), FVector(48, 70, 46), Cloth);
+    Sack->Cover(0, TEXT("SM_FlourSack"));
 
     // ---- Black Creek, 1891 ----
     ATNWKGreyboxSet* Creek = NewSet(FPlaces::Bunkhouse);

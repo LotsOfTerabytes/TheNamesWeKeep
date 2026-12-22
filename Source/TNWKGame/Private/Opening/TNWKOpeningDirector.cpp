@@ -369,6 +369,28 @@ void ATNWKOpeningDirector::DressLevel()
             continue;
         }
         const FVector Size = It->GetActorScale3D() * 100.0;
+        const FVector At = It->GetActorLocation();
+        // Finished buildings stand over the map's grey ones, which stay unseen for the walls they are.
+        const bool bRoom = Size.X <= 5000.0 && FMath::Abs(At.X) < 460.0 && FMath::Abs(At.Y - 1200.0) < 380.0;
+        const bool bHouse = Size.X >= 500.0 && Size.X <= 5000.0 && Size.Y >= 500.0;
+        if (bRoom && TNWKArt::Mesh(TEXT("SM_ReadingRoom")))
+        {
+            Part->SetVisibility(false);
+            if (!bRoomDressed)
+            {
+                bRoomDressed = true;
+                ATNWKGreyboxSet* Room = NewSet(FVector(0, 1200, 0));
+                for (const TCHAR* Piece : { TEXT("SM_ReadingRoom"), TEXT("SM_ReadingRoomFloor"), TEXT("SM_ReadingRoomRoof") }) { Room->Cover(0, Piece); }
+                Room->Cover(0, TEXT("SM_ChalkPress"), FVector(0, 100, 0));
+            }
+            continue;
+        }
+        if (bHouse && TNWKArt::Mesh(TEXT("SM_CompanyHouse")))
+        {
+            Part->SetVisibility(false);
+            NewSet(FVector(At.X, At.Y, 0))->Cover(0, TEXT("SM_CompanyHouse"));
+            continue;
+        }
         FLinearColor Colour = Wood;
         if (Size.X > 5000.0) { Colour = Earth; }
         else if (Size.X >= 500.0 && Size.Y >= 500.0) { Colour = Cloth * 0.8f; }  // Houses.

@@ -651,7 +651,7 @@ void ATNWKOpeningValley::BuildPlaces()
         Set->SetFixed();
         return Set;
     };
-    const auto Cabin = [&NewSet](double X, double Y, float Yaw, const FVector& Size, const FLinearColor& Walls)
+    const auto Cabin = [&NewSet](double X, double Y, float Yaw, const FVector& Size, const FLinearColor& Walls, const TCHAR* Finished)
     {
         ATNWKGreyboxSet* Set = NewSet(X, Y, Yaw);
         Set->Add(EShape::Cube, FVector(0, 0, Size.Z * 0.5 - 40), FVector(Size.X, Size.Y, Size.Z + 80), Walls, FRotator::ZeroRotator, true);
@@ -664,6 +664,7 @@ void ATNWKOpeningValley::BuildPlaces()
         Set->Add(EShape::Cube, FVector(Size.X * 0.18, -Size.Y * 0.5 - 2, 100), FVector(92, 8, 205), DarkWood);
         Set->Add(EShape::Cube, FVector(-Size.X * 0.22, -Size.Y * 0.5 - 2, 150), FVector(90, 6, 80), Iron);
         Set->Add(EShape::Cube, FVector(Size.X * 0.36, Size.Y * 0.2, Size.Z + Slope * 0.75), FVector(70, 70, Slope + 120), Rock);
+        Set->Cover(0, Finished);
         return Set;
     };
     const auto Sign = [&NewSet](double X, double Y, float Yaw, const TArray<TPair<FText, float>>& Boards)
@@ -736,8 +737,8 @@ void ATNWKOpeningValley::BuildPlaces()
         Yard->Add(EShape::Cylinder, FVector(3000, 3000, 650), FVector(430, 430, 300), Wood);
         Yard->Add(EShape::Cone, FVector(3000, 3000, 860), FVector(480, 480, 130), DarkWood);
     }
-    Cabin(-2700, 2500, 180.0f, FVector(1100, 560, 270), Wood); // Bunkhouse.
-    Cabin(2700, -1700, 90.0f, FVector(760, 520, 260), PaleWood); // Cookhouse.
+    Cabin(-2700, 2500, 180.0f, FVector(1100, 560, 270), Wood, TEXT("SM_Bunkhouse"));
+    Cabin(2700, -1700, 90.0f, FVector(760, 520, 260), PaleWood, TEXT("SM_Cookhouse"));
 
     // Sunday Pool: a log to sit on, and flat stones by the water.
     {
@@ -748,7 +749,7 @@ void ATNWKOpeningValley::BuildPlaces()
     }
 
     // The Lindqvist claim: a cabin, a turned field and a fence going up.
-    Cabin(31500, 35900, 135.0f, FVector(720, 500, 250), Wood);
+    Cabin(31500, 35900, 135.0f, FVector(720, 500, 250), Wood, TEXT("SM_ClaimCabin"));
     {
         ATNWKGreyboxSet* Field = NewSet(33200, 38200, 45.0f);
         for (int32 Row = 0; Row < 9; ++Row)
@@ -770,8 +771,8 @@ void ATNWKOpeningValley::BuildPlaces()
     // Black Creek: the brick archive still stands; the settlement below it is chimneys and footings.
     {
         const FLinearColor Brick(0.24f, 0.135f, 0.105f);
-        ATNWKGreyboxSet* Archive = Cabin(-23100, 73900, 180.0f, FVector(1500, 900, 460), Brick);
-        for (int32 Window = -1; Window <= 1; ++Window) { Archive->Add(EShape::Cube, FVector(Window * 420.0, 454, 260), FVector(110, 8, 150), DarkWood); }
+        ATNWKGreyboxSet* Archive = Cabin(-23100, 73900, 180.0f, FVector(1500, 900, 460), Brick, TEXT("SM_Archive"));
+        for (int32 Window = -1; Window <= 1; ++Window) { if (!TNWKArt::Mesh(TEXT("SM_Archive"))) { Archive->Add(EShape::Cube, FVector(Window * 420.0, 454, 260), FVector(110, 8, 150), DarkWood); } }
         const FVector2D Spots[] = { FVector2D(-65100, 69300), FVector2D(-66900, 71000), FVector2D(-63700, 71600), FVector2D(-67200, 68000) };
         for (int32 Index = 0; Index < UE_ARRAY_COUNT(Spots); ++Index)
         {
@@ -784,7 +785,7 @@ void ATNWKOpeningValley::BuildPlaces()
     }
 
     // The line shack below Hollow Pass.
-    Cabin(66500, -23500, -35.0f, FVector(480, 380, 230), DarkWood * 2.0f);
+    Cabin(66500, -23500, -35.0f, FVector(480, 380, 230), DarkWood * 2.0f, TEXT("SM_LineShack"));
 
     // Where each road leaves the valley: a rail across, so the edge is a thing in the world rather than a wall of air.
     for (const TArray<FVector2D>& Track : FShape::Roads())

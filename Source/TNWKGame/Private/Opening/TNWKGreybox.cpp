@@ -510,7 +510,14 @@ ATNWKGreyboxSet::ATNWKGreyboxSet()
 UStaticMeshComponent* ATNWKGreyboxSet::Add(EShape Shape, const FVector& Location, const FVector& Size, const FLinearColor& Colour,
     const FRotator& Rotation, bool bCollide)
 {
-    return TNWKGreybox::Add(*this, RootComponent, Shape, Location, Size, Colour, Rotation, bCollide, TNWKGreybox::SurfaceFor(Colour), !bFixed);
+    return Pieces.Add_GetRef(TNWKGreybox::Add(*this, RootComponent, Shape, Location, Size, Colour, Rotation, bCollide, TNWKGreybox::SurfaceFor(Colour), !bFixed));
+}
+
+UStaticMeshComponent* ATNWKGreyboxSet::Cover(int32 From, const TCHAR* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale)
+{
+    UStaticMeshComponent* Finished = TNWKArt::Place(*this, RootComponent, Mesh, Location, Rotation, Scale);
+    for (int32 Index = From; Finished && Index < Pieces.Num(); ++Index) { Pieces[Index]->SetVisibility(false); }
+    return Finished;
 }
 
 void ATNWKGreyboxSet::Scatter(EShape Shape, const FLinearColor& Colour, const TArray<FTransform>& Transforms)

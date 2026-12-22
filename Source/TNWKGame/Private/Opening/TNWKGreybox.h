@@ -142,12 +142,21 @@ public:
 
     UStaticMeshComponent* Add(TNWKGreybox::EShape Shape, const FVector& Location, const FVector& Size, const FLinearColor& Colour,
         const FRotator& Rotation = FRotator::ZeroRotator, bool bCollide = false);
+    /** How many pieces the set has so far: a mark to give Cover. */
+    int32 Mark() const { return Pieces.Num(); }
+    /**
+     * Puts a finished thing in place of every piece added since Mark. They stay, unseen, for what they stop and hold up.
+     * Does nothing when that art isn't made.
+     */
+    UStaticMeshComponent* Cover(int32 Mark, const TCHAR* Mesh, const FVector& Location = FVector::ZeroVector, const FRotator& Rotation = FRotator::ZeroRotator, const FVector& Scale = FVector::OneVector);
     /** Many copies of one shape, no collision (scrub, stones, fence posts). */
     void Scatter(TNWKGreybox::EShape Shape, const FLinearColor& Colour, const TArray<FTransform>& Transforms);
     /** Never moves: its grain is laid out in the world, so neighbouring pieces match. Set before adding shapes. */
     void SetFixed() { bFixed = true; }
 
 private:
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
     bool bFixed = false;
 };
 

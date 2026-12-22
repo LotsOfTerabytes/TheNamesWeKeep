@@ -343,6 +343,7 @@ private:
     TObjectPtr<UTNWKOpeningSound> Sound;
     TArray<FVector> Markers;
     TSet<TWeakObjectPtr<AActor>> Dressed;
+    bool bRoomDressed = false;
 
     TWeakObjectPtr<UTNWKFreeRoamDirector> Roam;
     FDelegateHandle RoamHandle;
