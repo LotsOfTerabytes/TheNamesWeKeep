@@ -39,7 +39,7 @@ void TNWKAtmosphere::EvaluateCelestial(const FTNWKAtmosphereDate& Date, float Cl
 	Out.SkySunLux = TNWKSolarLight::SunTopLux * TNWKSolarLight::GetTwilightShare(SunElevation);
 	Out.SunClearLux = TNWKSolarLight::SunTopLux * AtGround.GetLuminance();
 	Out.SunIlluminanceLux = Out.SunClearLux * TNWKSolarLight::GetRidgeShare(SunElevation);
-	Out.SunColor = AtGround * (1.f / FMath::Max(AtGround.GetMax(), UE_SMALL_NUMBER));
+	Out.SunColor = AtGround * (1.f / FMath::Max(FMath::Max3(AtGround.R, AtGround.G, AtGround.B), UE_SMALL_NUMBER));
 	Out.SunColor.A = 1.f;
 
 	// One light plays the moon and, when there is none worth the name, a soft key from the side of the sky away from

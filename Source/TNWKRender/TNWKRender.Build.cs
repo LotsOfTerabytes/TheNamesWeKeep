@@ -14,6 +14,7 @@ public class TNWKRender : ModuleRules
         });
         PrivateDependencyModuleNames.AddRange(new[]
         {
+            "ImageCore",
             "TNWKCore",
             "TNWKPlatform"
         });
