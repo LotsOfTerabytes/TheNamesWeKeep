@@ -242,6 +242,10 @@ FTNWKCoverToken UTNWKCoverSubsystem::ShowNotice(const FTNWKNoticeRequest& Reques
 
     const FTNWKCoverToken Token = BeginCover(ETNWKCoverReason::Notice, Card, Options);
     ActiveNotice->Token = Token;
+    if (Stack.GetPhase() == ETNWKCoverPhase::Covered)
+    {
+        ActiveNotice->CoveredAt = NowSeconds(); // Covered already, so no Covered event will come to say so: it would never take an answer.
+    }
     // The notice was built before its token was known; build it again now.
     ShownRevision = MAX_uint32;
     return Token;
