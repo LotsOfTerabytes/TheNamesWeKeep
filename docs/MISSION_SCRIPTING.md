@@ -35,7 +35,7 @@ The early playable tells the whole story in simple staging: one C++ file per cha
 - `bGunAllowed = true` lets Amos draw in this stage. `bHoldSaves = true` while something can't be saved halfway. Both reset with the steps.
 - Who is played comes from the record: in Nell's missions the player is Nell already. Don't `ShowPerson` the lead.
 
-- `Fight->Gunfight(objective, foes, rules)` is several armed people at once (`TNWKOpeningFight.h`: `FTNWKFoe`, `FTNWKGunfightRules`); `Fight->RoadFight` is hands only.
+- `Fight->Gunfight(objective, foes, rules)` is several armed people at once (`TNWKOpeningFight.h`: `FTNWKGunman`, `FTNWKGunfightRules`); `Fight->RoadFight` is hands only.
 - `Blaze` is the burning bunkhouse of 1891 and stays there. Another fire is `ATNWKGreyboxFire` (a campfire) or your own `ATNWKOpeningBlaze`.
 
 ## Art being made

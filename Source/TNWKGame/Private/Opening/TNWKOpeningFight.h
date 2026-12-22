@@ -24,7 +24,7 @@ struct FTNWKOpeningStep;
 enum class ETNWKInputAction : uint8;
 
 /** One armed person against Amos. */
-struct FTNWKFoe
+struct FTNWKGunman
 {
     FName Who;
     FVector At = FVector::ZeroVector;
@@ -71,7 +71,7 @@ public:
      * Several armed people at once, for the few missions that have it. Warning, wounding, taking a gun away and leaving them be
      * all end it; nobody has to die. Lets Amos draw by itself. An automated run wins it.
      */
-    FTNWKOpeningStep Gunfight(const FText& Objective, TArray<FTNWKFoe> Foes, FTNWKGunfightRules Rules = FTNWKGunfightRules());
+    FTNWKOpeningStep Gunfight(const FText& Objective, TArray<FTNWKGunman> Foes, FTNWKGunfightRules Rules = FTNWKGunfightRules());
     /** What the restart's cover says: this fight's own line if the fight was lost. */
     FText RestartLine(const FText& Otherwise);
 

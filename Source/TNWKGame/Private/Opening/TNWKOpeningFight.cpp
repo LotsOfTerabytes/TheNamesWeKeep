@@ -359,7 +359,7 @@ void ATNWKOpeningFight::Lose(FName Mission)
 }
 
 // Not staged yet: a few seconds, and they give it up.
-FTNWKOpeningStep ATNWKOpeningFight::Gunfight(const FText& Objective, TArray<FTNWKFoe>, FTNWKGunfightRules)
+FTNWKOpeningStep ATNWKOpeningFight::Gunfight(const FText& Objective, TArray<FTNWKGunman>, FTNWKGunfightRules)
 {
     FTNWKOpeningStep Step;
     Step.Objective = Objective;
