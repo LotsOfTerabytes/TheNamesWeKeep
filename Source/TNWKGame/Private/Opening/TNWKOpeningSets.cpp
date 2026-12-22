@@ -65,6 +65,7 @@ namespace
             {
                 const FVector2D At(Wild.FRandRange(-24000.0f, 24000.0f), Wild.FRandRange(-9000.0f, static_cast<float>(Length + 12000.0)));
                 const double Off = FMath::Abs(At.X);
+                if (Off < 3400.0 && At.Y > Length - 900.0 && At.Y < Length + 2600.0) { continue; } // Clear of whatever stands at the road's end.
                 const double Group = FMath::PerlinNoise2D(FVector2D(At.X / 2600.0 + Seed, At.Y / 3400.0));
                 if (Off < 1700.0 || Wild.FRand() > FMath::GetMappedRangeValueClamped(FVector2D(1700.0, 16000.0), FVector2D(0.05, 0.75), Off) + Group) { continue; }
                 Pines.Add(FTransform(FRotator(0, Wild.FRandRange(0.0f, 360.0f), 0), FVector(At.X, At.Y, -25.0), FVector(Wild.FRandRange(0.6f, 1.4f))));
@@ -95,6 +96,27 @@ namespace
             Hills.Add(FTransform(FRotator(0, Random.FRandRange(0.0f, 360.0f), 0),
                 FVector(Centre.X + FMath::Cos(Angle) * Radius, Centre.Y + FMath::Sin(Angle) * Radius, -200.0),
                 FVector(Wide, Wide * 0.7, Random.FRandRange(22.0f, 62.0f))));
+        }
+        if (TNWKArt::Mesh(TEXT("SM_CragA")))
+        {
+            // Two broken ridges, the farther one higher, so the skyline has peaks and gaps.
+            TArray<FTransform> Kinds[2];
+            for (int32 Index = 0; Index < 64; ++Index)
+            {
+                const double Angle = 2.0 * PI * (Index + Random.FRandRange(-0.35f, 0.35f)) / 64.0;
+                const bool bFar = Index % 2 == 1;
+                const double Out = Radius * (bFar ? 1.35 : 1.0) * Random.FRandRange(0.94f, 1.08f);
+                const double Wide = Random.FRandRange(9.0f, 15.0f) * (bFar ? 1.5 : 1.0);
+                const double High = Random.FRandRange(4.0f, 8.5f) * (bFar ? 1.7 : 1.0);
+                const FVector At = Set.GetActorLocation() + FVector(Centre.X + FMath::Cos(Angle) * Out, Centre.Y + FMath::Sin(Angle) * Out, 0);
+                // The two ride maps lie end to end: the far ridge of one must not come down on the road of the other.
+                if (bFar && FMath::Abs(At.X - FPlaces::Road.X) < 17000.0 && At.Y > -6000.0 && At.Y < 100000.0) { continue; }
+                Kinds[(Index / 2) % 2].Add(FTransform(FRotator(Random.FRandRange(-6.0f, 6.0f), Random.FRandRange(0.0f, 360.0f), Random.FRandRange(-6.0f, 6.0f)),
+                    FVector(Centre.X + FMath::Cos(Angle) * Out, Centre.Y + FMath::Sin(Angle) * Out, -120.0 * High), FVector(Wide, Wide, High)));
+            }
+            TNWKArt::Scatter(Set, Set.GetRootComponent(), TEXT("SM_CragA"), Kinds[0], false);
+            TNWKArt::Scatter(Set, Set.GetRootComponent(), TEXT("SM_CragB"), Kinds[1], false);
+            return;
         }
         Set.Scatter(EShape::Sphere, TNWKGreybox::Rock * 0.8f, Hills);
     }
@@ -319,14 +341,28 @@ void ATNWKOpeningDirector::BuildSets()
     DressRoadside(*PassSet, 26000.0, 31);
     AddHills(*PassSet, FVector2D(0, 13000), 32000.0, 13);
     FRandomStream Random(32);
+    const bool bCrags = TNWKArt::Mesh(TEXT("SM_CragA")) != nullptr;
+    FRandomStream Broken(33); // Its own numbers: the walls stay where they were.
+    TArray<FTransform> Cliffs[2];
     for (double Along = 6000.0; Along < 25000.0; Along += 900.0) // The walls of the pass.
     {
         for (const double Side : { -1.0, 1.0 })
         {
             const double High = Random.FRandRange(500.0f, 1300.0f);
-            PassSet->Add(EShape::Cube, FVector(Side * Random.FRandRange(1700.0f, 2300.0f), Along, High * 0.4), FVector(1000, 1100, High), Rock * Random.FRandRange(0.8f, 1.15f), FRotator(Random.FRandRange(-6.0f, 6.0f), Random.FRandRange(-25.0f, 25.0f), 0), true);
+            UStaticMeshComponent* Wall = PassSet->Add(EShape::Cube, FVector(Side * Random.FRandRange(1700.0f, 2300.0f), Along, High * 0.4), FVector(1000, 1100, High), Rock * Random.FRandRange(0.8f, 1.15f), FRotator(Random.FRandRange(-6.0f, 6.0f), Random.FRandRange(-25.0f, 25.0f), 0), true);
+            if (bCrags)
+            {
+                // The block stays, unseen, as something to ride into. Rock stands over it, and higher rock behind.
+                Wall->SetVisibility(false);
+                const FVector At = Wall->GetRelativeLocation() * FVector(1, 1, 0);
+                Cliffs[Broken.RandRange(0, 1)].Add(FTransform(FRotator(Broken.FRandRange(-7.0f, 7.0f), Broken.FRandRange(0.0f, 360.0f), 0), At - FVector(0, 0, 90), FVector(1.55, 1.55, High / 480.0)));
+                Cliffs[Broken.RandRange(0, 1)].Add(FTransform(FRotator(Broken.FRandRange(-7.0f, 7.0f), Broken.FRandRange(0.0f, 360.0f), 0),
+                    At + FVector(Side * Broken.FRandRange(900.0f, 1700.0f), Broken.FRandRange(-400.0f, 400.0f), -120), FVector(2.3, 2.3, High / 480.0 * Broken.FRandRange(1.4f, 2.4f))));
+            }
         }
     }
+    TNWKArt::Scatter(*PassSet, PassSet->GetRootComponent(), TEXT("SM_CragA"), Cliffs[0], true);
+    TNWKArt::Scatter(*PassSet, PassSet->GetRootComponent(), TEXT("SM_CragB"), Cliffs[1], true);
     PassSet->Add(EShape::Cube, FVector(0, 300, 30), FVector(170, 130, 60), Rock, FRotator(0, 12, 0), true); // The flat rock.
     for (int32 Pebble = 0; Pebble < 6; ++Pebble)
     {
