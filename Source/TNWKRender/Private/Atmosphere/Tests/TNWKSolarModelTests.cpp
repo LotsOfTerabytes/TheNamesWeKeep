@@ -118,6 +118,25 @@ bool FTNWKSolarLightTest::RunTest(const FString& Parameters)
 		0.25f * FMath::Sin(FMath::DegreesToRadians(-Night.SunElevationDeg)), 0.002f);
 	TestEqual(TEXT("There is no moon in that sky"), Night.MoonDisc, 0.f);
 
+	// Whatever the moon does, no night of the story gives the ground less light than that key did.
+	float Least = 10.f;
+	for (int32 Offset = 0; Offset < 300; ++Offset)
+	{
+		const FTNWKAtmosphereDate Date = FTNWKAtmosphereDate::FromDayNumber(Day.ToDayNumber() + Offset);
+		for (int32 Hour = 19; Hour < 29; ++Hour)
+		{
+			FTNWKAtmosphereState Now;
+			TNWKAtmosphere::EvaluateCelestial(Date, static_cast<float>(Hour % 24 * 60), 40.f, Now);
+			if (Now.SunElevationDeg < -6.f)
+			{
+				const float Height = FMath::Sin(FMath::DegreesToRadians(-Now.SunElevationDeg));
+				const float Falls = Now.MoonIlluminanceLux * Now.MoonColor.GetLuminance() * FMath::Sin(FMath::DegreesToRadians(Now.MoonElevationDeg));
+				Least = FMath::Min(Least, Falls / (0.25f * Height * Height));
+			}
+		}
+	}
+	TestTrue(*FString::Printf(TEXT("No night is darker than the approved one (least %.2f of it)"), Least), Least > 0.97f);
+
 	FTNWKAtmosphereState Memory;
 	TNWKAtmosphere::EvaluateCelestial(FTNWKAtmosphereDate(1891, 1, 24), 1380.f, 40.f, Memory);
 	TestTrue(TEXT("The 1891 night has its moon"), Memory.MoonDisc > 0.9f && Memory.MoonElevationDeg > 50.f);

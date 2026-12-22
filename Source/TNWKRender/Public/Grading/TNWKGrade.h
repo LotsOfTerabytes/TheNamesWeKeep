@@ -33,7 +33,7 @@ struct TNWKRENDER_API FTNWKGradeValues
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grade")
 	FLinearColor HighlightTint = FLinearColor(1.f, 1.f, 1.f, 1.f);
 
-	static FTNWKGradeValues Make(float WhiteTemp, float Saturation, float Contrast, const FLinearColor& Shadow, const FLinearColor& Highlight);
+	static FTNWKGradeValues Make(float InWhiteTemp, float InSaturation, float InContrast, const FLinearColor& Shadow, const FLinearColor& Highlight);
 	static FTNWKGradeValues Lerp(const FTNWKGradeValues& A, const FTNWKGradeValues& B, float Alpha);
 
 	/** This grade on top of Under: temperatures and tints add, saturation and contrast multiply. */

@@ -44,17 +44,20 @@ void TNWKAtmosphere::EvaluateCelestial(const FTNWKAtmosphereDate& Date, float Cl
 
 	// One light plays the moon and, when there is none worth the name, a soft key from the side of the sky away from
 	// the sun. It turns toward the real moon as that climbs clear of the ridge; it casts no shadow, so the turn is
-	// not seen, and the disc appears only once the light has arrived behind it.
+	// not seen, and the disc appears only once the light has arrived behind it. A low light falls more thinly on the
+	// ground, so it strengthens as it dips: the yard is never darker than under the key alone.
 	const FTNWKMoon Moon = FTNWKSolarModel::GetMoon(Date, ClockMinutes, LatitudeDeg);
-	const float MoonUp = FMath::SmoothStep(2.f, 10.f, static_cast<float>(Moon.Position.ElevationDeg))
+	const float MoonUp = FMath::SmoothStep(10.f, 25.f, static_cast<float>(Moon.Position.ElevationDeg))
 		* FMath::SmoothStep(0.12f, 0.3f, static_cast<float>(Moon.LitFraction));
 	const float Dark = 1.f - FMath::SmoothStep(-2.f, 3.f, SunElevation);
 	const float MoonLux = TNWKSolarLight::GetMoonTopLux(Moon.ElongationDeg) * MoonUp * Dark;
-	const float KeyLux = TNWKSolarLight::GetNightKeyLux(SunElevation);
-	const float Lux = FMath::Max(MoonLux, KeyLux);
 	const FVector TowardMoon = Moon.Position.ToDirection();
 	const FVector Turned = FMath::Lerp(-Sun.ToDirection(), TowardMoon, static_cast<double>(MoonUp));
 	const FTNWKSkyPosition Placed = FTNWKSkyPosition::FromDirection(Turned.IsNearlyZero(1.e-3) ? TowardMoon : Turned);
+	const float KeyHeight = FMath::Sin(FMath::DegreesToRadians(FMath::Max(-SunElevation, 0.f)));
+	const float PlacedHeight = FMath::Sin(FMath::DegreesToRadians(FMath::Max(static_cast<float>(Placed.ElevationDeg), 1.f)));
+	const float KeyLux = TNWKSolarLight::GetNightKeyLux(SunElevation) * FMath::Clamp(KeyHeight / PlacedHeight, 1.f, 2.5f);
+	const float Lux = FMath::Max(MoonLux, KeyLux);
 
 	Out.MoonElevationDeg = static_cast<float>(Placed.ElevationDeg);
 	Out.MoonAzimuthDeg = FTNWKAngle(static_cast<float>(Placed.AzimuthDeg));
@@ -75,7 +78,7 @@ void TNWKAtmosphere::ApplyWeather(const FTNWKWeatherInput& Weather, const FTNWKS
 	Out.FogDensity = FMath::Max(Weather.FogDensity, 0.f);
 	Out.SunIlluminanceLux = Base.SunIlluminanceLux * Direct;
 	// Cloud hides the moon but not all of its light: a covered night is dim, never black.
-	Out.MoonIlluminanceLux = Base.MoonIlluminanceLux * FMath::Lerp(1.f, 0.4f, Cover);
+	Out.MoonIlluminanceLux = Base.MoonIlluminanceLux * FMath::Max(Direct, FMath::Lerp(1.f, 0.4f, Cover));
 	Out.MoonDisc = Base.MoonDisc * (1.f - Clamp01(Cover * 1.4f));
 	// The sky goes on being lit from above under cloud; it loses its blue. Strongest by day: at dusk the grey would turn pink.
 	const float Grey = Cover * Cover * FMath::Lerp(0.3f, 1.f, Clamp01(Base.SunElevationDeg / 20.f));
@@ -274,8 +277,9 @@ void UTNWKAtmosphereLocationLayer::Evaluate(const FTNWKAtmosphereLayerContext& C
 		Out.ExposureMinEV100 = Ranges.InteriorLamplit.MinEV100;
 		Out.ExposureMaxEV100 = Ranges.InteriorLamplit.MaxEV100;
 		// The sky light has no walls to stop it. Indoors only the few hundredths a small window lets in may arrive,
-		// so a lamp still lights the table at dusk.
-		Out.SkyLightShare = Ranges.InteriorSkyShare;
+		// so a lamp still lights the table at dusk. A night sky is too weak to matter indoors, and the yard seen through
+		// the door must stay as bright as it is outside.
+		Out.SkyLightShare = FMath::Lerp(1.f, Ranges.InteriorSkyShare, FMath::SmoothStep(-8.f, 0.f, Context.Base.SunElevationDeg));
 		break;
 	case ETNWKAtmosphereLocation::CountySeat:
 	case ETNWKAtmosphereLocation::ContainedMap:

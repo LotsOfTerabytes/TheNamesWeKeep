@@ -91,6 +91,7 @@ bool FTNWKGradeTasteTest::RunTest(const FString& Parameters)
 {
 	// Across every hour, weather and mission: the grade tints and never relights, and no grey becomes a colour.
 	float WorstLight = 0.f;
+	float WorstNight = 0.f;
 	float WorstGrey = 0.f;
 	for (float Sun = -30.f; Sun <= 70.f; Sun += 5.f)
 	{
@@ -106,13 +107,16 @@ bool FTNWKGradeTasteTest::RunTest(const FString& Parameters)
 				{
 					const FLinearColor Out = Blender.Get().Apply(FLinearColor(Level, Level, Level, 1.f));
 					const FVector3f Lab = TNWKOKLab::FromLinear(Out);
-					WorstLight = FMath::Max(WorstLight, FMath::Abs(Out.GetLuminance() / Level - 1.f));
+					const float Change = Out.GetLuminance() / Level - 1.f;
+					WorstLight = FMath::Max(WorstLight, FMath::Abs(Change));
+					WorstNight = Sun < 0.f && Level < 0.5f ? FMath::Max(WorstNight, -Change) : WorstNight;
 					WorstGrey = FMath::Max(WorstGrey, FMath::Sqrt(Lab.Y * Lab.Y + Lab.Z * Lab.Z));
 				}
 			}
 		}
 	}
 	TestTrue(*FString::Printf(TEXT("Brightness is left to exposure (worst %.3f)"), WorstLight), WorstLight < 0.12f);
+	TestTrue(*FString::Printf(TEXT("No grade darkens the night (worst %.3f)"), WorstNight), WorstNight < 0.03f);
 	TestTrue(*FString::Printf(TEXT("Greys stay nearly grey (worst chroma %.3f)"), WorstGrey), WorstGrey < 0.05f);
 
 	const FTNWKGradeValues Neutral;

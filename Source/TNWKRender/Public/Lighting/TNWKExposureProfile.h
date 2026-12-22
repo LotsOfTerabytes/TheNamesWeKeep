@@ -36,7 +36,7 @@ struct TNWKRENDER_API FTNWKExposureRanges
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Exposure")
 	FTNWKExposureRange InteriorLamplit = FTNWKExposureRange(0.f, 8.f);
 
-	/** The part of the open sky's light that reaches a lamplit room: a couple of hundredths, as with a small window. */
+	/** The part of the day's sky light that reaches a lamplit room: a couple of hundredths, as with a small window. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Exposure", meta = (ClampMin = "0", ClampMax = "1"))
 	float InteriorSkyShare = 0.02f;
 

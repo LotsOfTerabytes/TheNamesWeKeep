@@ -68,12 +68,12 @@ namespace TNWKGradeMaths
 	}
 }
 
-FTNWKGradeValues FTNWKGradeValues::Make(float WhiteTemp, float Saturation, float Contrast, const FLinearColor& Shadow, const FLinearColor& Highlight)
+FTNWKGradeValues FTNWKGradeValues::Make(float InWhiteTemp, float InSaturation, float InContrast, const FLinearColor& Shadow, const FLinearColor& Highlight)
 {
 	FTNWKGradeValues Grade;
-	Grade.WhiteTemp = WhiteTemp;
-	Grade.Saturation = Saturation;
-	Grade.Contrast = Contrast;
+	Grade.WhiteTemp = InWhiteTemp;
+	Grade.Saturation = InSaturation;
+	Grade.Contrast = InContrast;
 	Grade.ShadowTint = TNWKGradeMaths::Balance(Shadow);
 	Grade.HighlightTint = TNWKGradeMaths::Balance(Highlight);
 	return Grade;
@@ -179,7 +179,7 @@ FTNWKGradeValues TNWKGrades::GetWeather(ETNWKAtmosphereWeather Weather)
 		/* Mist         */ FTNWKGradeValues::Make(6300.f, 0.86f, 0.96f, Tint(0.98f, 1.f, 1.03f), Plain),
 		/* Drizzle      */ FTNWKGradeValues::Make(6350.f, 0.85f, 0.98f, Tint(0.98f, 1.f, 1.03f), Plain),
 		/* Rain         */ FTNWKGradeValues::Make(6350.f, 0.78f, 0.98f, Tint(0.98f, 1.f, 1.03f), Plain),
-		/* Thunderstorm */ FTNWKGradeValues::Make(6300.f, 0.80f, 1.03f, Tint(0.97f, 1.f, 1.04f), Plain),
+		/* Thunderstorm */ FTNWKGradeValues::Make(6300.f, 0.80f, 1.f, Tint(0.97f, 1.f, 1.04f), Plain),
 		/* LightSnow    */ FTNWKGradeValues::Make(6300.f, 0.90f, 0.99f, Tint(0.97f, 1.f, 1.05f), Plain),
 		/* HeavySnow    */ FTNWKGradeValues::Make(6250.f, 0.82f, 0.97f, Tint(0.97f, 1.f, 1.05f), Plain) };
 	return Grades[FMath::Clamp(static_cast<int32>(Weather), 0, TNWKAtmosphereWeatherCount - 1)];
