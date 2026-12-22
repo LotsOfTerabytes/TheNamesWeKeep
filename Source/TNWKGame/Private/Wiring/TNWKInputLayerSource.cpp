@@ -54,6 +54,12 @@ void UTNWKInputLayerSource::Translate(const FTNWKInputSnapshot& From, FTNWKPlaye
     To.bMountPressed = From.Button(EAction::Mount).bPressed;
     To.bMountDown = From.Button(EAction::Mount).bDown;
     To.bJumpPressed = From.Button(EAction::Jump).bPressed;
+    To.bFirePressed = From.Button(EAction::Fire).bPressed;
+    To.bFireDown = From.Button(EAction::Fire).bDown;
+    To.bHandsPressed = From.Button(EAction::Hands).bPressed;
+    To.bHandsDown = From.Button(EAction::Hands).bDown;
+    To.bWarnPressed = From.Button(EAction::Warn).bPressed;
+    To.bDrawPressed = From.Button(EAction::Draw).bPressed;
 
     To.bPausePressed = From.Button(EAction::Pause).bPressed;
     To.bMapPressed = From.Button(EAction::Map).bPressed;

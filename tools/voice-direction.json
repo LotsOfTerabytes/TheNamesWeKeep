@@ -1,7 +1,10 @@
 {
   "note": "Direction for the early playable's temporary voices (tools/perform-voices.py). Each voice is invented from its description, never copied from a real person. A cast records the real ones. 'passage' is the performance that fixes the voice; every line is then spoken in that voice.",
   "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign invents each voice and Qwen3-TTS-12Hz-0.6B-Base speaks the lines in it (both Apache 2.0)",
-  "say": { "Bea": "Bee", "Riggs": "Rigs" },
+  "say": {
+    "Bea": "Bee",
+    "Riggs": "Rigs"
+  },
   "speakers": {
     "amos": {
       "voice": "A 43-year-old American man, a carpenter from the rural West. Low, dry, weathered baritone with a little gravel. Unhurried and understated, talking quietly to someone standing next to him. Natural conversational speech with small hesitations and uneven pacing, not an announcer, not a narrator, no theatrical drawl.",
@@ -51,6 +54,14 @@
     "guard": {
       "voice": "A 28-year-old American man, frightened and trying not to show it. Breathless, tight, quiet voice. Natural speech.",
       "passage": "All right. All right, I'm sitting. They'll ask, though... they always ask. I've only had this job since March."
+    },
+    "pike": {
+      "voice": "A 41-year-old American woman, an independent small-town lawyer. Clear, precise, medium-low voice with dry patience. Educated but plain, thinks before she speaks and does not waste words. Natural office conversation, quiet, not a presenter, not theatrical.",
+      "passage": "This one is a receipt. That one is a deed. People mix them up, usually just after they've paid. Sit down, please... and tell me who took the money."
+    },
+    "dane": {
+      "voice": "A 48-year-old American man, a county sheriff. Tired, level, slightly rough baritone. Straight and procedural, never raises his voice, sounds as if he has slept badly for ten years. Natural close conversation, no drawl put on, not a narrator.",
+      "passage": "I'll ask you once, and I'll write down what you say. I don't trade favours. If there's a warrant, I'll bring it to the door myself, in daylight... and you can read it."
     }
   }
 }

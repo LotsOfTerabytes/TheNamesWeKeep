@@ -215,6 +215,25 @@ struct TNWKGAME_API FTNWKPlayerInputFrame
     UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bJumpPressed = false;
 
+    /** A shot with a weapon raised; without one, the same as Hands (US-GPL-02). */
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bFirePressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bFireDown = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bHandsPressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bHandsDown = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bWarnPressed = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bDrawPressed = false;
+
     UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bPausePressed = false;
 

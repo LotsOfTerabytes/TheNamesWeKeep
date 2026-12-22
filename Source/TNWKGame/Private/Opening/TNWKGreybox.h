@@ -75,6 +75,15 @@ public:
     void SetPose(ETNWKGreyPose InPose) { Pose = InPose; }
     void SetSpeaking(bool bInSpeaking) { bSpeaking = bInSpeaking; }
     bool IsSpeaking() const { return bSpeaking; }
+    /** A person's palms on two places in the world, left and right; unset lets them hang and swing. */
+    void SetHands(const TOptional<FVector>& Left, const TOptional<FVector>& Right)
+    {
+        Hands[0] = Left;
+        Hands[1] = Right;
+    }
+    /** What a thing in the hand hangs from: the forearm runs down its -Z, the palm 28 cm along. Null for a horse. */
+    USceneComponent* GetForearm(int32 Side) const { return bHorse || !Elbows.IsValidIndex(Side) ? nullptr : Elbows[Side].Get(); }
+    USceneComponent* GetTrunk() const { return Spine; }
     /** Eyes on a place in the world; unset looks about. */
     void SetLookAt(const TOptional<FVector>& Where) { LookAt = Where; }
 
@@ -106,6 +115,7 @@ private:
 
     TSharedPtr<FTNWKBody> Body;
     TOptional<FVector> LookAt;
+    TOptional<FVector> Hands[2];
 
     /** Hips and knees: two for a person, four for a horse (front pair first). */
     UPROPERTY(Transient)
@@ -174,7 +184,7 @@ public:
     ATNWKGreyboxPerson();
     virtual void Tick(float DeltaSeconds) override;
 
-    void Setup(FName InId, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale = 1.0f);
+    void Setup(FName InId, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale = 1.0f, const FString& Art = FString());
 
     FName GetPersonId() const { return PersonId; }
     UTNWKGreyboxFigure* GetFigure() const { return Figure; }

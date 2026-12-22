@@ -36,4 +36,19 @@ struct FTNWKOpeningPlaces
     static constexpr double TreeY = 15600.0;
     static constexpr double CoachStartY = 27000.0;
     static constexpr double CoachGoneY = 11800.0;
+
+    // Chapter One: a cottage by the road at Riggs, one street of Blackwater, and two rooms in it that are places of their own.
+    static inline const FVector Cottage = FVector(298650, 29700, 0);
+    static inline const FVector CountySeat = FVector(300000, -110000, 0);
+    static inline const FVector PikeRoom = FVector(300000, -52000, 0);
+    static inline const FVector DaneRoom = FVector(300000, -46000, 0); // On the road's own line, where no grass grows.
+    /** Where Nell chalked it out; the type case stands by the north wall. */
+    static inline const FVector Press = FVector(0, 1300, 0);
+    static inline const FVector TypeCase = FVector(-30, 1448, 0);
+    /** A dead wagon by the rusted spur, good for parts. */
+    static inline const FVector OldWagon = FVector(-2560, 820, 0);
+    /** Bea's table, carried out for company. */
+    static inline const FVector YardTable = FVector(-60, 330, 0);
+    /** A word apart, by the corner of the reading room. The draft has it at the water tower: too long a walk for a short talk. */
+    static inline const FVector Apart = FVector(650, 640, 0);
 };

@@ -360,6 +360,12 @@ void UTNWKGreyboxFigure::TickPerson(float DeltaTime)
             In.HoldAt[Side] = GetComponentTransform().TransformPosition(FVector(38.0, Side == 0 ? -24.0 : 24.0, 82.0));
         }
     }
+    for (int32 Side = 0; Side < 2; ++Side)
+    {
+        if (!Hands[Side].IsSet()) { continue; }
+        In.bHold[Side] = true;
+        In.HoldAt[Side] = Hands[Side].GetValue();
+    }
     const FTNWKBodyOutput& Now = Body->Tick(In);
 
     FTNWKFigureJoints Joints;
@@ -566,12 +572,12 @@ ATNWKGreyboxPerson::ATNWKGreyboxPerson()
     CookedShapes = { Cube.Object, Cylinder.Object, Sphere.Object, Cone.Object, Plane.Object, Base.Object };
 }
 
-void ATNWKGreyboxPerson::Setup(FName InId, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale)
+void ATNWKGreyboxPerson::Setup(FName InId, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale, const FString& Art)
 {
     PersonId = InId;
     DisplayName = Name;
     const FString Id = InId.ToString();
-    Figure->BuildPerson(Coat, bHat, bSkirt, HeightScale, Id.Left(1).ToUpper() + Id.Mid(1).ToLower());
+    Figure->BuildPerson(Coat, bHat, bSkirt, HeightScale, Art.IsEmpty() ? Id.Left(1).ToUpper() + Id.Mid(1).ToLower() : Art);
 }
 
 void ATNWKGreyboxPerson::Place(const FVector& Location, float Yaw)

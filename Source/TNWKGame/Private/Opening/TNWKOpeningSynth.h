@@ -16,6 +16,10 @@ enum class ETNWKSynthSound : uint8
     Paper,
     Bell,
     Whistle,
+    /** A pistol, out of doors: a crack, a push and what comes back off the hills. */
+    Shot,
+    /** A hammer on nothing, or a round going in. */
+    Click,
     Count
 };
 

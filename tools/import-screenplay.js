@@ -75,7 +75,7 @@ const phraseMarks = raw => {
   out = out.trim();
   const re = /[.,;:?!—](?=\s|$)/g;
   let m;
-  while ((m = re.exec(out))) marks.push(m.index + 1);
+  while ((m = re.exec(out))) if (!(m[0] === '.' && /\b(?:Mr|Mrs|Dr|St)$/.test(out.slice(0, m.index)))) marks.push(m.index + 1); // "Mr." does not end a phrase.
   return { text: out, marks: [...new Set(marks)].sort((a, b) => a - b) };
 };
 

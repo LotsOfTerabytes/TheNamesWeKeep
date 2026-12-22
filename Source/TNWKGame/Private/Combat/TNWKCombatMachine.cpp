@@ -16,6 +16,8 @@ namespace TNWKCombatPrivate
     constexpr float FloorSeconds = 4.0f;
     /** A man disarmed gives up sooner than an armed one. */
     constexpr float UnarmedGivesUp = 0.3f;
+    /** Hands have to have been up this long before a shove at him is a shove at a man who gave up, not the last of the fight. */
+    constexpr float SeenSeconds = 0.9f;
 }
 
 bool FTNWKCombatTarget::IsProtected() const
@@ -95,6 +97,12 @@ bool FTNWKCombatMachine::SetPosture(int32 Id, ETNWKPosture Posture)
     return true;
 }
 
+void FTNWKCombatMachine::Shake(int32 Id, float Amount)
+{
+    FTNWKCombatTarget* Target = FindTarget(Id);
+    if (Target && !Target->IsProtected() && Target->IsFighting()) { Unnerve(*Target, Amount); }
+}
+
 void FTNWKCombatMachine::Reset(bool bHasWeapon, int32 LoadedRounds, int32 SpareRounds)
 {
     const FTNWKCombatSettings Kept = Settings;
@@ -142,7 +150,7 @@ bool FTNWKCombatMachine::Accepts(ETNWKCombatMove Wanted, const FTNWKCombatTarget
     const bool bUp = Now == ETNWKPosture::Standing || Now == ETNWKPosture::Staggered;
     switch (Wanted)
     {
-    case ETNWKCombatMove::Shove: return bUp || Now == ETNWKPosture::HandsUp;
+    case ETNWKCombatMove::Shove: return bUp || (Now == ETNWKPosture::HandsUp && Target.PostureSeconds > TNWKCombatPrivate::SeenSeconds);
     case ETNWKCombatMove::Grapple: return bUp;
     case ETNWKCombatMove::Tackle: return bUp;
     case ETNWKCombatMove::Disarm: return Target.bArmed && (bUp || Now == ETNWKPosture::Held || Now == ETNWKPosture::HandsUp || Now == ETNWKPosture::Down);
@@ -158,7 +166,7 @@ int32 FTNWKCombatMachine::FindFor(ETNWKCombatMove Wanted, const FVector& Player,
     const FVector Ahead = Forward.GetSafeNormal2D();
     const double Narrowest = FMath::Cos(FMath::DegreesToRadians(static_cast<double>(Spec.HalfAngle)));
     int32 Best = INDEX_NONE;
-    double BestScore = -1.0;
+    double BestScore = -10.0;
     for (const FTNWKCombatTarget& Each : Targets)
     {
         if (!Accepts(Wanted, Each)) { continue; }
@@ -167,7 +175,7 @@ int32 FTNWKCombatMachine::FindFor(ETNWKCombatMove Wanted, const FVector& Player,
         if (Away > Spec.Range || FMath::Abs(To.Z) > 160.0) { continue; }
         const double Facing = Away < 30.0 ? 1.0 : FVector::DotProduct(Ahead, To.GetSafeNormal2D());
         if (Facing < Narrowest) { continue; }
-        const double Score = Facing + 1.0 - Away / FMath::Max(Spec.Range, 1.0f);
+        const double Score = Facing + 1.0 - Away / FMath::Max(Spec.Range, 1.0f) - (Wanted == ETNWKCombatMove::Shove && Each.HasGivenUp() ? 1.9 : 0.0); // Whoever is still fighting comes first.
         if (Score > BestScore)
         {
             BestScore = Score;
@@ -237,6 +245,7 @@ void FTNWKCombatMachine::Unnerve(FTNWKCombatTarget& Target, float Amount)
 
 void FTNWKCombatMachine::Step(const FTNWKCombatInput& Input)
 {
+    LastAimedAt = Input.AimedAt;
     SinceShot += Input.DeltaSeconds;
     SinceWarned += Input.DeltaSeconds;
     StepTargets(Input.DeltaSeconds);

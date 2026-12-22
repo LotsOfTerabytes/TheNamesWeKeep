@@ -7,7 +7,6 @@
 #include "FreeRoam/TNWKFreeRoamDirector.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/WorldSettings.h"
-#include "InputCoreTypes.h"
 #include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
@@ -37,7 +36,7 @@ UTNWKCombatTargetComponent::UTNWKCombatTargetComponent()
 FVector UTNWKCombatTargetComponent::GetFeet() const
 {
     const AActor* Body = GetOwner();
-    return Body ? Body->GetActorLocation() - FVector(0.0, 0.0, Body->GetSimpleCollisionHalfHeight()) : FVector::ZeroVector;
+    return Body ? Body->GetActorLocation() - FVector(0.0, 0.0, bOriginAtFeet ? 0.0f : Body->GetSimpleCollisionHalfHeight()) : FVector::ZeroVector;
 }
 
 void UTNWKCombatTargetComponent::OnRegister()
@@ -118,6 +117,8 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
         if (!FindPerson(Id)) { Machine.RemoveTarget(Id); }
     }
 
+    // Whoever stands between the lens and the player is beside him, not in front of the weapon.
+    const double PastPlayer = FVector::DotProduct(Player + FVector(0.0, 0.0, 130.0) - Eye, Look) - 10.0;
     double Nearest = TNWKCombatComponentPrivate::ShotRange;
     for (const TWeakObjectPtr<UTNWKCombatTargetComponent>& Each : Registry->People)
     {
@@ -135,6 +136,11 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
         }
         FTNWKCombatTarget* Target = Machine.FindTarget(Person->CombatId);
         if (!Target) { continue; }
+        if (!Person->GetOwner() || Person->GetOwner()->IsHidden())
+        {
+            Target->Location = FVector(1.0e8); // Not in this scene: nobody to fight, and no child to mind.
+            continue;
+        }
         Target->Location = Person->GetFeet();
         const double Away = FVector::Dist(Target->Location, Player);
         if (!Target->IsProtected() && Target->Posture != ETNWKPosture::Dead && Away < WakeRange) { bAwake = true; }
@@ -142,7 +148,7 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
 
         double Along = 0.0;
         const bool bUpright = Target->Posture != ETNWKPosture::Down;
-        if (FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, bUpright, Along) != ETNWKHitZone::None && Along < Nearest)
+        if (FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, bUpright, Along) != ETNWKHitZone::None && Along < Nearest && Along > PastPlayer)
         {
             Nearest = Along;
             AimedAt = Target->Id;
@@ -171,24 +177,27 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
 void UTNWKCombatComponent::ReadButtons(const ATNWKPlayerController& PlayerController, FTNWKCombatInput& Input) const
 {
     const FTNWKPlayerInputFrame& Frame = PlayerController.GetLastInputFrame();
-    const bool bRaised = Frame.bAimActive;
-    const bool bMouse = PlayerController.WasInputKeyJustPressed(EKeys::LeftMouseButton);
+    const bool bRaised = Frame.bAimActive && bMayDraw;
     Input.bAim = bRaised;
     Input.bRunning = Frame.bRunActive && !Frame.Move.IsNearlyZero();
-    Input.bFirePressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_RightTrigger) || (bRaised && bMouse);
-    Input.bHandsPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder) || (!bRaised && bMouse);
-    Input.bHandsDown = PlayerController.IsInputKeyDown(EKeys::Gamepad_RightShoulder) || PlayerController.IsInputKeyDown(EKeys::LeftMouseButton);
-    Input.bWarnPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) || PlayerController.WasInputKeyJustPressed(EKeys::T);
+    Input.bFirePressed = bRaised && Frame.bFirePressed && !(bHoldFireAtProtected && IsOnProtected());
+    Input.bHandsPressed = Frame.bHandsPressed || (!bRaised && Frame.bFirePressed);
+    Input.bHandsDown = Frame.bHandsDown || Frame.bFireDown;
+    Input.bWarnPressed = Frame.bWarnPressed;
     // Raising draws. Back puts it away while it is lowered; on the pad, Back while it is raised lets it go.
     const bool bOut = Machine.GetStance() == ETNWKWeaponStance::Lowered || Machine.GetStance() == ETNWKWeaponStance::Aimed;
-    Input.bDrawPressed = PlayerController.WasInputKeyJustPressed(EKeys::X) || (Frame.bBackPressed && bOut && !bRaised);
-    Input.bDropPressed = PlayerController.WasInputKeyJustPressed(EKeys::G) || (bRaised && PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right));
+    Input.bDrawPressed = (Frame.bDrawPressed && bMayDraw) || (Frame.bBackPressed && bOut && !bRaised);
+    Input.bDropPressed = bMayDrop && bRaised && Frame.bBackPressed;
     // One button, two uses: the man in reach first, the empty chambers otherwise.
     const bool bTakeIt = Machine.FindFor(ETNWKCombatMove::Disarm, Input.Player, Input.Forward) != INDEX_NONE;
     Input.bDisarmPressed = Frame.bAdjustPressed && bTakeIt;
     Input.bReloadPressed = Frame.bAdjustPressed && !bTakeIt;
-    Input.bRestrainPressed = Frame.bPrimaryPressed;
-    Input.bRestrainDown = Frame.bPrimaryDown;
+    // The same for the primary button: a prompt already up for something else has it.
+    const UGameInstance* Game = PlayerController.GetGameInstance();
+    const UTNWKPlayHudSubsystem* Hud = Game ? Game->GetSubsystem<UTNWKPlayHudSubsystem>() : nullptr;
+    const bool bTaken = Hud && Hud->GetPrompt().IsSet() && Hud->GetPrompt()->Button == ETNWKPromptButton::Primary && !(bMyPrompt && Hud->GetPrompt()->Verb.EqualTo(MyVerb));
+    Input.bRestrainPressed = bMayTie && !bTaken && Frame.bPrimaryPressed;
+    Input.bRestrainDown = bMayTie && !bTaken && Frame.bPrimaryDown;
 }
 
 void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -209,7 +218,7 @@ void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
     const FVector Feet = Character->GetActorLocation() - FVector(0.0, 0.0, Character->GetSimpleCollisionHalfHeight());
     SyncPeople(Feet, Eye, Look);
 
-    const bool bCanAct = bEnabled && bAwake && PlayerController->HasGameplayControl() && !Character->IsMounted();
+    const bool bCanAct = bEnabled && (bAwake || bWithoutFight) && PlayerController->HasGameplayControl() && !Character->IsMounted();
 
     FTNWKCombatInput Input;
     Input.DeltaSeconds = DeltaTime;
@@ -217,7 +226,7 @@ void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
     Input.Forward = Look;
     Input.AimedAt = AimedAt;
     if (bCanAct) { ReadButtons(*PlayerController, Input); }
-    else if (Machine.GetStance() != ETNWKWeaponStance::Holstered) { Input.bDrawPressed = true; } // The weapon goes away with the fight.
+    if ((!bCanAct || !bMayDraw) && Machine.GetStance() != ETNWKWeaponStance::Holstered) { Input.bDrawPressed = true; } // The weapon goes away with the fight.
 
     const FTNWKHoldSettings Hold = Character->GetHoldSettings();
     Machine.Settings.HoldSeconds = Hold.HoldSeconds;
@@ -351,7 +360,7 @@ void UTNWKCombatComponent::ShowPrompt(const FVector& Player, const FVector& Look
     if (bAwake && bEnabled)
     {
         const bool bTying = Machine.GetMove() == ETNWKCombatMove::Restrain && Machine.GetPhase() == ETNWKMovePhase::Anticipation;
-        if (bTying || (Machine.FindFor(ETNWKCombatMove::Restrain, Player, Look) != INDEX_NONE))
+        if (bMayTie && (bTying || Machine.FindFor(ETNWKCombatMove::Restrain, Player, Look) != INDEX_NONE))
         {
             Next.Verb = LOCTEXT("TieHands", "Tie his hands");
             Next.Button = ETNWKPromptButton::Primary;
@@ -380,7 +389,8 @@ void UTNWKCombatComponent::CheckTime()
     UWorld* World = GetWorld();
     AWorldSettings* Settings = World ? World->GetWorldSettings() : nullptr;
     const AActor* Body = GetOwner();
-    if (!Settings || !Body || FTNWKTimeGuard::IsRealTime(Settings->TimeDilation, Body->CustomTimeDilation)) { return; }
+    // Faster than life is only ever a test in a hurry; slower is what the game never does.
+    if (!Settings || !Body || FTNWKTimeGuard::IsRealTime(FMath::Min(Settings->TimeDilation, 1.0f), FMath::Min(Body->CustomTimeDilation, 1.0f))) { return; }
 #if UE_BUILD_SHIPPING
     Settings->SetTimeDilation(1.0f);
     GetOwner()->CustomTimeDilation = 1.0f;

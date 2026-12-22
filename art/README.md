@@ -11,6 +11,10 @@ The plan is `docs/ART_OVERHAUL_PLAN.md`; the look is painterly (`AGENTS.md` D-AR
 | `blender/sculpt.py` | Sculpting by formula: blended shapes to a skinned, painted mesh |
 | `blender/people.py`, `horse.py` | The cast and the horses |
 | `blender/look.py` | Turnaround pictures of a finished figure |
+| `blender/buildings.py`, `props.py`, `look_buildings.py` | Mercy, Riggs and the valley's buildings and things, and pictures of them |
+| `blender/county.py` | The county seat's street, its two office interiors, the rented cottage, and their paints (`T_PaintGrey`, `T_PaintDark`, `T_Plaster`, `T_Office`) |
+| `blender/press.py` | The hand press, whole and in parts, and office and press-room furniture (`T_PropsC`, `T_PropsD`) |
+| `blender/look_county.py` | Pictures of what those two made, to `Saved/Art/look-county/` |
 | `unreal/import_art.py` | Brings it all into `/Game/Art` |
 
 ## Hand-over to Unreal
@@ -26,4 +30,5 @@ Each script lists what it makes in `manifest/<topic>.json`:
 
 - `surface: "painted"`: the mesh has its own place on a painted texture. Light and wear are in the paint.
 - `surface: "tiled"`: UV0 repeats a tiling texture such as `T_Planks`, 1 UV unit to a repeat. Vertex colour named `Light`: R is light reaching the point (0 to 1), B the piece's own shade (0.5 is neutral).
+- `parts` (on `SM_PressWhole`): where each loose piece sits, from the origin of the first, in Unreal's axes with no turn.
 - Units are centimetres, z up, x forward. Unreal turns y over: a thing on the figure's left has positive y in Blender.

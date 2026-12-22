@@ -17,7 +17,7 @@ scene = bpy.context.scene
 scene.unit_settings.scale_length = 0.01  # One unit is a centimetre, as in buildings.py.
 SHEETS = {}  # mesh: painted sheet, read from the manifest
 import json
-for topic in ("buildings", "props"):
+for topic in ("buildings", "props", "county"):
     file = os.path.join(paint.ROOT, "art", "manifest", topic + ".json")
     if os.path.exists(file):
         for e in json.load(open(file, encoding="utf8")):

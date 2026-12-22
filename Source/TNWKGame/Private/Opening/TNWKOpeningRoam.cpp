@@ -21,6 +21,7 @@
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
 #include "Weather/TNWKWeatherController.h"
+#include "WorldState/StoryJournalState.h"
 #include "WorldState/TNWKStorySubsystem.h"
 
 #define LOCTEXT_NAMESPACE "TNWKOpeningRoam"
@@ -147,11 +148,14 @@ void ATNWKOpeningDirector::HandleRoamEvent(const FTNWKRoamEvent& Event)
 void ATNWKOpeningDirector::StageDay()
 {
     if (bPlayerSeated) { bPlayerSeated = false; }
+    if (Player() && Player()->IsMounted()) { GetOffAtOnce(); } // The last errand may have ended in the saddle.
     StageMercy(true, true);
+    const bool bPricesGone = Story->GetJournalState()->World().Status(TEXT("C1_02")) == EStoryMissionStatus::Complete; // They live by Riggs now.
+    static const TSet<FName> PricesAre = { FName(TEXT("nathan")), FName(TEXT("june")), FName(TEXT("archie")) };
     for (const FRound& Round : Rounds())
     {
         ATNWKGreyboxPerson* Someone = Person(Round.Who);
-        if (!Someone) { continue; }
+        if (!Someone || (bPricesGone && PricesAre.Contains(FName(Round.Who)))) { continue; }
         Someone->SetActorHiddenInGame(false);
         const FVector Next = Round.Stops[1 % Round.Stops.Num()];
         Someone->Place(Round.Stops[0], static_cast<float>((Next - Round.Stops[0]).Rotation().Yaw));
@@ -203,7 +207,7 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
     if (const TOptional<FTNWKPlayPrompt>& Up = Hud->GetPrompt(); Up.IsSet() && Up->Verb.EqualTo(MountVerb)) { Hud->ClearPrompt(); }
     ClearChatPrompt();
     TickChat(DeltaSeconds); // Before the things to do: with somebody in front of you, the button is for them.
-    if (ChatWith.IsNone()) { Roam->TickForPlayer(*PC, DeltaSeconds, !RunningMission.IsNone()); } // One thing at a time: nothing else is offered while they talk.
+    if (ChatWith.IsNone() && ChatRest <= 0.0f) { Roam->TickForPlayer(*PC, DeltaSeconds, !RunningMission.IsNone()); } // One thing at a time: nothing else is offered while they talk.
     if (!bRoaming) { return; } // Taking up an offer ends the day.
 
     const bool bBusy = !Roam->GetActiveActivity().IsNone();
@@ -221,10 +225,16 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
     {
         const FRound& Round = Rounds()[Index];
         if (ChatWith == Round.Who) { DayWaits[Index] = FMath::Max(DayWaits[Index], 3.0f); }
+        if (ATNWKGreyboxPerson* Near = Person(Round.Who); Near && !Near->IsHidden() && !Amos->GetHorse() && FVector::Dist2D(Near->GetActorLocation(), Amos->GetActorLocation()) < 260.0)
+        {
+            // Walked up to, people stop and see what he wants. Archie would be across the yard otherwise.
+            if (Near->IsWalking()) { Near->StandStill(); }
+            DayWaits[Index] = FMath::Max(DayWaits[Index], 1.5f);
+        }
         if ((DayWaits[Index] -= DeltaSeconds) > 0.0f) { continue; }
         DayWaits[Index] = Round.Stay * FMath::FRandRange(0.8f, 1.35f);
         DayStops[Index] = (DayStops[Index] + 1) % Round.Stops.Num();
-        if (ATNWKGreyboxPerson* Someone = Person(Round.Who)) { Someone->WalkTo(Round.Stops[DayStops[Index]], Round.Speed); }
+        if (ATNWKGreyboxPerson* Someone = Person(Round.Who); Someone && !Someone->IsHidden()) { Someone->WalkTo(Round.Stops[DayStops[Index]], Round.Speed); }
     }
 
     // Lamps and the fire follow the hour, but are lit and put out only when nobody is watching.
@@ -248,13 +258,16 @@ void ATNWKOpeningDirector::TickRoam(float DeltaSeconds)
 void ATNWKOpeningDirector::AddFreeDay(FName Completed)
 {
     const bool bFirst = Completed == FName(TEXT("P01"));
-    const bool bLast = Completed == FName(TEXT("C1_01"));
+    const FName Errands[] = { FName(TEXT("C1_02")), FName(TEXT("C1_03")), FName(TEXT("C1_04")) };
+    const bool bErrand = MakeArrayView(Errands).Contains(Completed);
+    const bool bSecond = Completed == FName(TEXT("P02"));
     FTNWKCoverCard Card;
     Card.Kind = ETNWKCoverCardKind::Dated;
-    Card.Title = bFirst ? LOCTEXT("DayOneTitle", "Morning") : bLast ? LOCTEXT("DayThreeTitle", "The Day After") : LOCTEXT("DayTwoTitle", "A Clear Day");
+    Card.Title = bFirst ? LOCTEXT("DayOneTitle", "Morning") : bSecond ? LOCTEXT("DayTwoTitle", "A Clear Day") : bErrand ? LOCTEXT("DayWeekTitle", "A Week On") : LOCTEXT("DayThreeTitle", "The Day After");
     Card.Line = LOCTEXT("DayLine", "Mercy");
-    Add(Cover(Card, [this]()
+    Add(Cover(Card, [this, bErrand]()
     {
+        if (bErrand) { PassErrandDays(); }
         StageDay();
         KeepPlace(EStoryAutosaveReason::Sleep);
     }));
@@ -263,51 +276,19 @@ void ATNWKOpeningDirector::AddFreeDay(FName Completed)
 
 void ATNWKOpeningDirector::AddAfterMorning(FName Completed)
 {
-    ChatHeldBy = Completed == FName(TEXT("P02")) ? FName(TEXT("bea")) : NAME_None;
-    if (Completed == FName(TEXT("C1_01")))
+    if (Completed != FName(TEXT("P01")))
     {
-        Add(Until(LOCTEXT("DayLast", "Nothing has to be done today. The valley is open."), [](float) { return false; }));
+        AddOffers(Completed);
         return;
     }
+    ChatHeldBy.Reset();
     AddSetOut(Completed);
-    if (Completed == FName(TEXT("P01")))
-    {
-        AddNotice();
-        return;
-    }
-    const auto SetOut = [this]() { RequestMission(TEXT("C1_01")); };
-    if (AutoOption != INDEX_NONE)
-    {
-        Add(Do(SetOut)); // An automated run has nothing to say to Bea.
-        return;
-    }
-    Add(Choose({ LOCTEXT("BeaReady", "I'm ready to ride to the pass."), LOCTEXT("BeaChat", "Not yet. Just passing the time.") }, [this, Completed, SetOut](int32 Option)
-    {
-        if (Option == 0)
-        {
-            Add(Do(SetOut));
-            return;
-        }
-        FTNWKOpeningStep Chat;
-        Chat.Begin = [this]() { StartChat(TEXT("bea")); };
-        Chat.Tick = [this](float) { return ChatWith != FName(TEXT("bea")); };
-        Add(MoveTemp(Chat));
-        AddAfterMorning(Completed);
-    }));
+    AddNotice();
 }
 
-void ATNWKOpeningDirector::AddSetOut(FName Completed)
+void ATNWKOpeningDirector::AddSetOut(FName)
 {
-    const bool bFirst = Completed == FName(TEXT("P01"));
-    if (bFirst)
-    {
-        Add(UseOn(LOCTEXT("DayOne", "The day is yours. When you are ready to ride for the mail, go to Rosa's wagon"), Wagon, FVector(0, 0, 100), LOCTEXT("RideOut", "Set out with Rosa"), 320.0f, 95.0));
-    }
-    else
-    {
-        // Over Bea herself, wherever her morning has taken her.
-        Add(UseOn(LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"), Person(TEXT("bea")), FVector(0, 0, 100), LOCTEXT("TalkBea", "Talk to Bea"), 320.0f, 125.0));
-    }
+    Add(UseOn(LOCTEXT("DayOne", "The day is yours. When you are ready to ride for the mail, go to Rosa's wagon"), Wagon, FVector(0, 0, 100), LOCTEXT("RideOut", "Set out with Rosa"), 320.0f, 95.0));
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -82,6 +82,15 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
         const float Turn = FMath::FindDeltaAngleDegrees(static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw), Want);
         OutFrame.LookMouseDegrees.X = FMath::Clamp(Turn, -200.0f * DeltaSeconds, 200.0f * DeltaSeconds);
     }
+    if (Goal.LookAt.IsSet() && PC->PlayerCameraManager)
+    {
+        const FRotator Now = PC->PlayerCameraManager->GetCameraRotation();
+        const FRotator Want = (Goal.LookAt.GetValue() - PC->PlayerCameraManager->GetCameraLocation()).Rotation();
+        const float Most = 200.0f * DeltaSeconds;
+        OutFrame.LookMouseDegrees.X = FMath::Clamp(FMath::FindDeltaAngleDegrees(static_cast<float>(Now.Yaw), static_cast<float>(Want.Yaw)), -Most, Most);
+        OutFrame.LookMouseDegrees.Y = FMath::Clamp(FMath::FindDeltaAngleDegrees(static_cast<float>(Now.Pitch), static_cast<float>(Want.Pitch)), -Most, Most);
+    }
+    OutFrame.bAimActive = Goal.bAim;
     SinceTap += DeltaSeconds;
     const bool bMayTap = SinceTap > 0.6f;
     const UGameInstance* Game = Director->GetGameInstance();
@@ -106,6 +115,14 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
         SinceTap = 0.0f;
     }
     bHeld = Goal.bHoldPrimary;
+    if (bMayTap && (Goal.bTapFire || Goal.bTapHands || Goal.bTapWarn || Goal.bTapAdjust))
+    {
+        OutFrame.bFirePressed = Goal.bTapFire;
+        OutFrame.bHandsPressed = OutFrame.bHandsDown = Goal.bTapHands;
+        OutFrame.bWarnPressed = Goal.bTapWarn;
+        OutFrame.bAdjustPressed = Goal.bTapAdjust;
+        SinceTap = 0.0f;
+    }
     if (Goal.bTapMount && bMayTap)
     {
         OutFrame.bMountPressed = OutFrame.bMountDown = true;

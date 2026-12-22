@@ -383,3 +383,71 @@ How to read this file:
 ### Again
 
 **ARCHIE:** I can't talk. I'm hiding.
+
+## Rosa
+
+### Quiet, after C1_02
+
+**ROSA:** It's quiet with Nathan gone.
+
+**AMOS:** You said he talked too much.
+
+**ROSA:** I did say it. I never said stop.
+
+### Clean boots, after C1_05
+
+**ROSA:** That Harker has clean boots.
+
+**AMOS:** I noticed.
+
+**ROSA:** Nobody who walks anywhere has clean boots.
+
+## Tom
+
+### Nine plates, after C1_02
+
+**TOM:** I laid nine plates.
+
+**AMOS:** There's six of us now.
+
+**TOM:** I know how many there are. I can count.
+
+## Bea
+
+### The jar, after C1_03
+
+**BEA:** I keep the receipt in the jar now.
+
+**AMOS:** With the money?
+
+**BEA:** With the buttons. It's worth about the same.
+
+## Nell
+
+### Ink, after C1_04
+
+**NELL:** Have I got ink behind my ear?
+
+**AMOS:** Both ears.
+
+**NELL:** One's an accident. Two's a printer.
+
+## Silas
+
+### In print, after C1_04
+
+**SILAS:** She put my name in print.
+
+**AMOS:** She put it after "return the book."
+
+**SILAS:** It's still my name.
+
+### Seventy-five days, after C1_05
+
+**SILAS:** Seventy-five days. We could do a lot in seventy-five days.
+
+**AMOS:** We could mend the roof.
+
+**SILAS:** That's not what I meant.
+
+**AMOS:** I know what you meant.

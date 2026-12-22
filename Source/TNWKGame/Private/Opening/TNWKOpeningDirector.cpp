@@ -35,6 +35,7 @@
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningBlaze.h"
+#include "Opening/TNWKOpeningFight.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSound.h"
 #include "FreeRoam/TNWKFreeRoamDirector.h"
@@ -75,7 +76,7 @@ namespace
     const FName MissionP01(TEXT("P01"));
     const FName MissionP02(TEXT("P02"));
     const FName MissionC101(TEXT("C1_01"));
-    const FName Missions3[] = { MissionP01, MissionP02, MissionC101 };
+    const FName AllMissions[] = { MissionP01, MissionP02, MissionC101, FName(TEXT("C1_02")), FName(TEXT("C1_03")), FName(TEXT("C1_04")), FName(TEXT("C1_05")) };
 
     constexpr double PlayerHalfHeight = 88.0;
 
@@ -98,6 +99,8 @@ namespace
         return FName(FString::Join(Name, TEXT("_")));
     }
 }
+
+TArrayView<const FName> ATNWKOpeningDirector::PlayableMissions() { return MakeArrayView(AllMissions); }
 
 ATNWKOpeningDirector::ATNWKOpeningDirector()
 {
@@ -147,7 +150,12 @@ void ATNWKOpeningDirector::BeginPlay()
     AddPerson(TEXT("guard"), LOCTEXT("Guard", "Guard"), Coat(TEXT("harker"), 0.30f), true, false, 1.02f);
     AddPerson(TEXT("driver"), LOCTEXT("Driver", "Driver"), FLinearColor(0.24f, 0.20f, 0.15f), true, false, 1.0f);
     AddPerson(TEXT("harker"), LOCTEXT("Harker", "Harker"), Coat(TEXT("harker"), 0.42f), true, false, 1.03f);
+    if (TNWKArt::Figure(TEXT("Foreman"))) { AddPerson(TEXT("foreman"), LOCTEXT("Harker", "Harker"), Coat(TEXT("harker"), 0.42f), true, false, 1.03f); } // Harker in 1891.
+    AddPerson(TEXT("pike"), LOCTEXT("Pike", "Harriet Pike"), FLinearColor(0.16f, 0.17f, 0.20f), false, true, 0.97f);
+    AddPerson(TEXT("dane"), LOCTEXT("Dane", "Sheriff Dane"), FLinearColor(0.24f, 0.21f, 0.17f), true, false, 1.02f);
+    for (const TCHAR* Escort_ : { TEXT("suit"), TEXT("suit_2"), TEXT("suit_3"), TEXT("suit_4") }) { AddPerson(Escort_, LOCTEXT("Suit", "Meridian man"), FLinearColor(0.10f, 0.11f, 0.13f), true, false, 1.0f, TEXT("Suit")); }
     BuildSets();
+    BuildChapterSets();
     SetupRoam();
     SetupSmallTalk();
     SetupLiving();
@@ -165,7 +173,8 @@ void ATNWKOpeningDirector::BeginPlay()
         Girl->SetupAttachment(Amos->GetRootComponent());
         Girl->SetRelativeLocationAndRotation(FVector(30, 44, -28), FRotator(38, 90, 0));
         Girl->RegisterComponent();
-        Girl->BuildPerson(FLinearColor(0.30f, 0.30f, 0.28f), false, true, 0.66f, TEXT("Nell"));
+        const bool bDrawn = TNWKArt::Figure(TEXT("Girl")) != nullptr; // Until she is, the grown Nell made small.
+        Girl->BuildPerson(FLinearColor(0.30f, 0.30f, 0.28f), false, true, bDrawn ? 0.77f : 0.66f, bDrawn ? TEXT("Girl") : TEXT("Nell"));
         Girl->SetPose(ETNWKGreyPose::Sit);
         Girl->SetVisibility(false, true);
         TInlineComponentArray<UStaticMeshComponent*> Parts(Amos);
@@ -177,6 +186,8 @@ void ATNWKOpeningDirector::BeginPlay()
     }
     Sound = NewObject<UTNWKOpeningSound>(this);
     Sound->RegisterComponent();
+    Fight = World->SpawnActor<ATNWKOpeningFight>();
+    Fight->Setup(*this);
     FrontEnd->OnSettingsChanged.AddUObject(this, &ATNWKOpeningDirector::ApplySettings);
     ApplySettings(FrontEnd->GetSettings());
     DressLevel();
@@ -300,7 +311,7 @@ void ATNWKOpeningDirector::RegisterScripts()
     // One script per record, straight from the record's stages: each completes on "<mission>.<stage>", which this
     // director fires when that stage's steps are done. Choices are physical acts here, so code commits them.
     const FStoryContent& Content = Story->GetJournalState()->World().Content();
-    for (const FName MissionId : Missions3)
+    for (const FName MissionId : AllMissions)
     {
         const FStoryMissionDef* Record = Content.FindMission(MissionId);
         if (!Record)
@@ -320,21 +331,24 @@ void ATNWKOpeningDirector::RegisterScripts()
             Objective.ObjectiveId = Stage.Id;
             Objective.CompleteWhen = Done;
         }
-        if (MissionId == MissionC101)
+        struct FMade { const TCHAR* Mission; const TCHAR* Flag; const TCHAR* Stage; };
+        for (const FMade& Made : { FMade{ TEXT("C1_01"), TEXT("c1_01.wage_packets"), TEXT("allocate") }, FMade{ TEXT("C1_02"), TEXT("c1_02.wagon_lent"), TEXT("load") },
+            FMade{ TEXT("C1_02"), TEXT("c1_02.farewell"), TEXT("load") }, FMade{ TEXT("C1_03"), TEXT("c1_03.dane_answer"), TEXT("dane") } })
         {
+            if (MissionId != FName(Made.Mission)) { continue; }
             FTNWKChoiceBinding& Choice = Script->Choices.AddDefaulted_GetRef();
-            Choice.Flag = TEXT("c1_01.wage_packets");
-            Choice.StageId = TEXT("allocate");
+            Choice.Flag = Made.Flag;
+            Choice.StageId = Made.Stage;
             Choice.bCommittedByCode = true;
         }
         Missions->RegisterScript(Script);
     }
 }
 
-void ATNWKOpeningDirector::AddPerson(FName Id, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale)
+void ATNWKOpeningDirector::AddPerson(FName Id, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale, const FString& Art)
 {
     ATNWKGreyboxPerson* Someone = GetWorld()->SpawnActor<ATNWKGreyboxPerson>();
-    Someone->Setup(Id, Name, Coat, bHat, bSkirt, HeightScale);
+    Someone->Setup(Id, Name, Coat, bHat, bSkirt, HeightScale, Art);
     Someone->SetOnHorse(false);
     Someone->SetActorHiddenInGame(true);
     People.Add(Id, Someone);
@@ -537,11 +551,12 @@ void ATNWKOpeningDirector::DebugFreeDay(FName Completed)
 
 void ATNWKOpeningDirector::DebugStartMission(FName Mission)
 {
-    const int32 Index = MakeArrayView(Missions3).Find(Mission);
+    const int32 Index = PlayableMissions().Find(Mission);
+    if (Index == INDEX_NONE) { return; }
     if (Index == 0) { StartNewGame(); return; }
     Missions->Forget();
     FString Error;
-    if (!Story->DebugSetBeat(Missions3[Index - 1], EStoryBeatPhase::After, Error)) { Problem(Error); return; }
+    if (!Story->DebugSetBeat(AllMissions[Index - 1], EStoryBeatPhase::After, Error)) { Problem(Error); return; }
     if (Hud->IsMenuOpen()) { Hud->CloseMenu(); }
     RequestMission(Mission);
     ReleaseTitleCover();
@@ -573,11 +588,14 @@ void ATNWKOpeningDirector::ShowEnd()
     HoldTitleCover();
     const bool bReturned = Story->GetJournalState()->World().Flag(TEXT("c1_01.wage_packets")).ToJsString() == TEXT("returned");
     FTNWKPlayMenu Menu;
-    Menu.Title = LOCTEXT("EndTitle", "Forty-one dollars, named");
+    Menu.Title = LOCTEXT("EndTitle", "Seventy-five days");
     Menu.Line = bReturned
         ? LOCTEXT("EndReturned", "The packets went back to the camp clerk. Mercy ate beans.")
         : LOCTEXT("EndKept", "The packets stayed in the jar. Mercy ate meat.");
-    Menu.Body.Add(LOCTEXT("EndBody", "Mercy will remember what you did with the wages."));
+    const FStoryWorld& World = Story->GetJournalState()->World();
+    Menu.Body.Add(World.Flag(TEXT("c1_02.farewell")).ToJsString() == TEXT("honoured") ? LOCTEXT("EndNathan", "Nathan has a wage that comes on Fridays, and your wagon.") : LOCTEXT("EndNathanAsked", "Nathan has a wage that comes on Fridays. You asked him not to take it."));
+    Menu.Body.Add(World.Flag(TEXT("c1_04.press_promise")).ToJsString() == TEXT("kept") ? LOCTEXT("EndPress", "Nell has a press, and you were there on the day you said.") : LOCTEXT("EndPressLate", "Nell has a press. She started it without you."));
+    Menu.Body.Add(LOCTEXT("EndBody", "Nobody knows yet what Harker offered you."));
     Menu.Buttons.Add(LOCTEXT("EndStay", "Stay in the valley"));
     Menu.Buttons.Add(LOCTEXT("EndTitleButton", "Back to the title"));
     Menu.Buttons.Add(LOCTEXT("EndQuit", "Quit"));
@@ -588,7 +606,7 @@ void ATNWKOpeningDirector::ShowEnd()
         {
             bAtEnd = false;
             ClearSteps();
-            AddFreeDay(MissionC101);
+            AddFreeDay(TEXT("C1_05"));
             ReleaseTitleCover();
         }
         else if (Button == 1) { OpenTitle(); }
@@ -633,6 +651,12 @@ void ATNWKOpeningDirector::OpenControls(TFunction<void()> Back)
         Both(EAction::Primary, LOCTEXT("CtlUse", "Use what is in front of you"));
         Both(EAction::Back, LOCTEXT("CtlSetDown", "Set down, or get up"));
         Both(EAction::Mount, LOCTEXT("CtlMount", "Mount, or get down"));
+        Both(EAction::Aim, LOCTEXT("CtlAim", "Aim the revolver, or raise your guard"));
+        Both(EAction::Fire, LOCTEXT("CtlFire", "Fire, when aiming"));
+        Line({ Key(EAction::Fire), Key(EAction::Hands) }, { Button(EAction::Hands) }, LOCTEXT("CtlHands", "Shove, or hold to take hold"));
+        Both(EAction::Warn, LOCTEXT("CtlWarn", "Warn someone to stop"));
+        Both(EAction::Adjust, LOCTEXT("CtlReload", "Reload, or take his gun"));
+        Line({ Key(EAction::Draw) }, { Button(EAction::Back) }, LOCTEXT("CtlDraw", "Put the revolver away"));
         Both(EAction::Whistle, LOCTEXT("CtlWhistle", "Whistle for the horse"));
         Both(EAction::Map, LOCTEXT("CtlMap", "Map"));
         Both(EAction::Journal, LOCTEXT("CtlNotebook", "Notebook"));
@@ -838,7 +862,8 @@ FTNWKCoverCard ATNWKOpeningDirector::CardFor(FName Reason) const
     if (Reason == TEXT("MissionRestart"))
     {
         Card.Kind = ETNWKCoverCardKind::Restart;
-        Card.Line = LOCTEXT("CoachGone", "The coach got through. Back to the pass, before it came.");
+        Card.Line = RunningMission == MissionC101 ? LOCTEXT("CoachGone", "The coach got through. Back to the pass, before it came.") : LOCTEXT("AgainLine", "Back to where it was going well.");
+        if (Fight) { Card.Line = Fight->RestartLine(Card.Line); }
     }
     else if (Reason == TEXT("MissionStart") && PendingMission == MissionP01)
     {
@@ -859,6 +884,14 @@ FTNWKCoverCard ATNWKOpeningDirector::CardFor(FName Reason) const
         Card.NumberLine = LOCTEXT("C1Number", "Chapter One");
         Card.Title = LOCTEXT("C1Title", "Buying a Tomorrow");
         Card.Line = LOCTEXT("C1Date", "Other Men's Wages. A dry pass, May 1903");
+    }
+    else if (Reason == TEXT("MissionStart"))
+    {
+        Card.Kind = ETNWKCoverCardKind::Dated;
+        Card.Title = PendingMission == FName(TEXT("C1_02")) ? LOCTEXT("C102Title", "The Price Cottage") : PendingMission == FName(TEXT("C1_03")) ? LOCTEXT("C103Title", "A Receipt Is Not a Deed")
+            : PendingMission == FName(TEXT("C1_04")) ? LOCTEXT("C104Title", "The Work We Promised") : LOCTEXT("C105Title", "A Polite Eviction");
+        Card.Line = PendingMission == FName(TEXT("C1_02")) ? LOCTEXT("C102Date", "Mercy, moving day, May 1903") : PendingMission == FName(TEXT("C1_03")) ? LOCTEXT("C103Date", "The road to Blackwater, May 1903")
+            : PendingMission == FName(TEXT("C1_04")) ? LOCTEXT("C104Date", "The reading room, May 1903") : LOCTEXT("C105Date", "Mercy at noon, June 1903");
     }
     return Card;
 }
@@ -920,7 +953,11 @@ void ATNWKOpeningDirector::StageReached(FName Mission, FName Stage)
     AfterSteps = [this, Mission, Stage]() { Missions->FireNamedTrigger(StageTrigger(Mission, Stage)); };
     if (Mission == MissionP01) { BuildP01(Stage); }
     else if (Mission == MissionP02) { BuildP02(Stage); }
-    else { BuildC1_01(Stage); }
+    else if (Mission == MissionC101) { BuildC1_01(Stage); }
+    else if (Mission == FName(TEXT("C1_02"))) { BuildC1_02(Stage); }
+    else if (Mission == FName(TEXT("C1_03"))) { BuildC1_03(Stage); }
+    else if (Mission == FName(TEXT("C1_04"))) { BuildC1_04(Stage); }
+    else { BuildC1_05(Stage); }
 
     // The place to come back to: the mission's start, then each stage its record marks as a checkpoint.
     PlayPhase = ETNWKOpeningPhase::Mission;
@@ -947,11 +984,12 @@ void ATNWKOpeningDirector::PlayInterlude(FName Completed, bool bFromSave)
     ClearSteps();
     StopRoaming();
     PlayPhase = ETNWKOpeningPhase::Evening;
-    if (Completed == MissionC101)
+    if (Completed != MissionP01 && Completed != MissionP02)
     {
-        // The end of the story so far; coming back to a finished save goes straight to the open valley.
-        if (bFromSave) { StageMercy(true, true); PlacePlayer(FVector(0, 690, 0), -90.0f); AddFreeDay(Completed); }
-        else { Add(Cover(FTNWKCoverCard(), [this]() { ShowEnd(); })); }
+        // Chapter One goes from one day to the next. Its last mission ends the story so far, once; a finished save goes straight on.
+        if (bFromSave) { StageMercy(true, true); PlacePlayer(FVector(0, 690, 0), -90.0f); }
+        if (OpenMissions().IsEmpty() && !bFromSave) { Add(Cover(FTNWKCoverCard(), [this]() { ShowEnd(); })); }
+        else { AddFreeDay(Completed); }
         return;
     }
     if (bFromSave)
@@ -1142,6 +1180,7 @@ void ATNWKOpeningDirector::Tick(float DeltaSeconds)
     TickSteps(DeltaSeconds);
     TickRoam(DeltaSeconds);
     TickLiving(DeltaSeconds);
+    if (Fight) { Fight->Follow(DeltaSeconds); }
 
     if (TableBlock && Table && Player())
     {
@@ -1660,7 +1699,9 @@ void ATNWKOpeningDirector::Caption(const FText& Text, float Seconds)
 
 ATNWKGreyboxPerson* ATNWKOpeningDirector::Person(FName Id) const
 {
-    const TObjectPtr<ATNWKGreyboxPerson>* Found = People.Find(Id);
+    // In 1891 Harker is the foreman, in another coat.
+    const TObjectPtr<ATNWKGreyboxPerson>* Found = Id == FName(TEXT("harker")) && RunningMission == MissionP02 && RunningStage == FName(TEXT("memory")) ? People.Find(TEXT("foreman")) : nullptr;
+    if (!Found) { Found = People.Find(Id); }
     return Found ? Found->Get() : nullptr;
 }
 

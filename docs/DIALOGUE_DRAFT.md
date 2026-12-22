@@ -345,6 +345,26 @@ How to read this draft:
 
 > **Variant, pressure:** **NATHAN:** Amos, I— **JUNE:** He starts Monday. *(to Amos)* You can ask him again and I'll answer again.
 
+*On the road to Riggs. AMOS rides beside the wagon.*
+
+**NATHAN:** That's the Riggs line. Every train on it goes past our porch. I've checked.
+
+**JUNE:** At four in the morning.
+
+**NATHAN:** The four-ten. You'll set your clock by it.
+
+**JUNE:** I'll set something by it.
+
+**ARCHIE:** Can Amos live at our house?
+
+**JUNE:** Amos has a house.
+
+**AMOS:** I've got a bedroll, and a door I keep meaning to hang.
+
+**NATHAN:** You could have the tower.
+
+> **Note:** The ride's talk is new (22 December 2026), for the writers to approve. It adds no fact.
+
 *At the cottage. AMOS sets down the washtub. He starts to say something.*
 
 **AMOS:** You were good to have in the—
@@ -354,6 +374,22 @@ How to read this draft:
 > **Variant, farewell honoured:** **ARCHIE:** *(holding up a crayon drawing)* That's Mercy. That's you. You're the tall one. **AMOS:** I'm not that tall. **ARCHIE:** You are from down here.
 
 ### C1_03 A Receipt Is Not a Deed
+
+*The road into Blackwater. BEA, NELL and AMOS, riding.*
+
+**BEA:** Six hundred dollars. I counted it twice and he counted it once. I ought to have noticed that.
+
+**NELL:** Did he give you anything besides the receipt?
+
+**BEA:** He gave me his hat to hold.
+
+**AMOS:** Let the lawyer look at it.
+
+**BEA:** You think it's bad.
+
+**AMOS:** I think we're paying somebody to tell us.
+
+> **Note:** The ride's talk is new (22 December 2026), for the writers to approve. It uses the six hundred dollars and the seller from the scene below.
 
 *Blackwater. HARRIET PIKE's office: stacks, ledgers, a busy clerk. PIKE holds Bea's receipt by its corner.*
 

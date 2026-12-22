@@ -638,7 +638,13 @@ def flat_mesh(name, faces):
     return mesh
 
 
-def paint_sheet(letter, colours):
+# Things that hang or are fitted to others: no floor under them to shade their feet.
+HUNG = {"SM_CalendarPage", "SM_Shelf", "SM_HangingLamp", "SM_HangingLampGlass", "SM_Lantern", "SM_LanternGlass"}
+
+
+def paint_sheet(letter, colours, topic="props"):
+    """Paints and writes one sheet. A name that starts with _ is painted but not written: it is a piece of something put together
+    later from what this returns, {(name, detail): its kit, wearing the sheet}."""
     props = SHEETS[letter]
     texture = "T_Props" + letter
     buildings.fresh()
@@ -650,7 +656,7 @@ def paint_sheet(letter, colours):
                 keep = [i for i in range(len(pts)) if np.linalg.norm(pts[i] - pts[i - 1]) > 0.02]
                 kit.faces[k] = (pts[keep], ns[keep], uv[keep], mat, sh[keep])
             kit.faces = [f for f in kit.faces if len(f[0]) > 2]
-            hung = name in ("SM_CalendarPage", "SM_Shelf", "SM_HangingLamp", "SM_HangingLampGlass", "SM_Lantern", "SM_LanternGlass")
+            hung = name in HUNG
             size = max(f[0].max() for f in kit.faces) - min(f[0].min() for f in kit.faces)
             parts.append((name, d, kit, buildings.light(kit, rays=20, reach=float(np.clip(size * 0.45, 7, 45)), ground=not hung, dark=0.25)))
     # One unwrap for the whole sheet, the farther levels at half and a fifth of the size.
@@ -734,6 +740,9 @@ def paint_sheet(letter, colours):
     counts = {}
     for name, d, kit, lit in parts:
         kit.faces = [(pts, ns, own, texture, sh) for (pts, ns, _t, _m, sh), own in zip(kit.faces, laid[(name, d)])]
+        kit.lit = lit
+        if name.startswith("_"):
+            continue
         count, low, high = buildings.write(name, d, kit, lit, [texture])
         counts.setdefault(name, []).append(count)
         if d == 0:
@@ -741,7 +750,8 @@ def paint_sheet(letter, colours):
             entries.append({"mesh": name, "kind": "static", "surface": "painted", "texture": texture, "origin": origin, "size": size, "replaces": replaces, "min": [round(float(v), 1) for v in low], "max": [round(float(v), 1) for v in high], "triangles": counts[name]})
     for e in entries:
         print("built", e["mesh"], e["triangles"], e["min"], e["max"])
-    buildings.record("props", entries)
+    buildings.record(topic, entries)
+    return {(name, d): kit for name, d, kit, _ in parts}
 
 
 def plain(names):

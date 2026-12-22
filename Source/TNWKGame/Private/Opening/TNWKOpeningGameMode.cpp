@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Opening/TNWKOpeningDirector.h"
+#include "Opening/TNWKOpeningFight.h"
 
 ATNWKOpeningGameMode::ATNWKOpeningGameMode(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
@@ -14,7 +15,11 @@ ATNWKOpeningGameMode::ATNWKOpeningGameMode(const FObjectInitializer& ObjectIniti
 void ATNWKOpeningHud::DrawHUD()
 {
     Super::DrawHUD();
-    if (Opening && Canvas) { Opening->DrawLabels(*this, Canvas->ClipY); }
+    if (Opening && Canvas)
+    {
+        Opening->DrawLabels(*this, Canvas->ClipY);
+        if (const ATNWKOpeningFight* Fight = Opening->GetFight()) { Fight->DrawSights(*this, Canvas->ClipX, Canvas->ClipY); }
+    }
 }
 
 void ATNWKOpeningGameMode::BeginPlay()

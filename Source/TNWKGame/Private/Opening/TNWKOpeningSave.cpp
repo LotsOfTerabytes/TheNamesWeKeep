@@ -389,7 +389,7 @@ void ATNWKOpeningDirector::GoOn()
     const FStoryWorld& World = Story->GetJournalState()->World();
     const FName Active = World.State().Active;
     FName Completed;
-    for (const FName Mission : { FName(TEXT("P01")), FName(TEXT("P02")), FName(TEXT("C1_01")) })
+    for (const FName Mission : PlayableMissions())
     {
         if (World.Status(Mission) == EStoryMissionStatus::Complete) { Completed = Mission; }
     }
@@ -421,7 +421,7 @@ void ATNWKOpeningDirector::GoOn()
     else
     {
         // Saved as the mission ended: its evening, with the talk by the fire if that is still to come.
-        const bool bTalkToCome = Place.Phase == ETNWKOpeningPhase::Evening && !FiresidesHeard.Contains(Completed) && Completed != TEXT("C1_01");
+        const bool bTalkToCome = Place.Phase == ETNWKOpeningPhase::Evening && !FiresidesHeard.Contains(Completed) && (Completed == TEXT("P01") || Completed == TEXT("P02"));
         PlayInterlude(Completed, !bTalkToCome);
     }
     ReleaseTitleCover();

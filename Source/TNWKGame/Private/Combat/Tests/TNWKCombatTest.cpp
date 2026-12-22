@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Combat/TNWKCombatFoes.h"
 #include "Combat/TNWKCombatMachine.h"
 #include "Misc/AutomationTest.h"
 
@@ -300,6 +301,116 @@ bool FTNWKCombatTimeTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Not yet"), Fight.PostureOf(Man) == ETNWKPosture::Staggered);
     Fight.Run(0.3f);
     TestTrue(TEXT("On time"), Fight.PostureOf(Man) == ETNWKPosture::Standing);
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKCombatFoesTest, "TNWK.Combat.Foes", TNWKCombatTests::Flags)
+
+bool FTNWKCombatFoesTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKCombatTests;
+    struct FBout
+    {
+        FCombatHarness Fight;
+        FTNWKCombatFoes Foes;
+        FTNWKFoeInput Input;
+        TArray<FTNWKFoeEvent> Seen;
+
+        void Run(float Seconds)
+        {
+            for (float Done = 0.0f; Done < Seconds; Done += 0.05f)
+            {
+                Fight.Run(0.04f);
+                Input.DeltaSeconds = 0.05f;
+                Input.Player = Fight.Input.Player;
+                Foes.Step(Fight.Machine, Input);
+                Seen.Append(Foes.Events);
+                Foes.Events.Reset();
+            }
+        }
+        int32 Count(ETNWKFoeEventKind Kind) const
+        {
+            int32 Total = 0;
+            for (const FTNWKFoeEvent& Each : Seen) { Total += Each.Kind == Kind ? 1 : 0; }
+            return Total;
+        }
+        int32 AddFists(const FVector& Where)
+        {
+            const int32 Id = Fight.Add(TEXT("hostile"), Where, 0.6f);
+            Fight.Machine.FindTarget(Id)->bArmed = false;
+            Foes.Add(Id, ETNWKFoeKind::Fists);
+            return Id;
+        }
+    };
+
+    // Doing nothing loses, but not at once.
+    FBout Idle;
+    Idle.AddFists(FVector(100, 0, 0));
+    Idle.AddFists(FVector(80, 60, 0));
+    Idle.Run(8.0f);
+    TestFalse(TEXT("Eight seconds of it is not the end"), Idle.Foes.IsPlayerDown());
+    Idle.Run(40.0f);
+    TestTrue(TEXT("Standing there loses"), Idle.Foes.IsPlayerDown());
+    TestEqual(TEXT("Down is said once"), Idle.Count(ETNWKFoeEventKind::PlayerDown), 1);
+
+    // A guard, held, is enough to lose nothing and win slowly; from behind it is no help.
+    FBout Guarded;
+    const int32 One = Guarded.AddFists(FVector(100, 0, 0));
+    Guarded.Input.bGuardUp = true;
+    Guarded.Run(30.0f);
+    TestEqual(TEXT("Nothing lands on a raised guard"), Guarded.Count(ETNWKFoeEventKind::BlowLanded), 0);
+    TestTrue(TEXT("And he tires of it"), Guarded.Fight.PostureOf(One) == ETNWKPosture::HandsUp);
+    FBout Behind;
+    Behind.AddFists(FVector(-100, 0, 0));
+    Behind.Input.bGuardUp = true;
+    Behind.Run(5.0f);
+    TestTrue(TEXT("A guard covers the front"), Behind.Count(ETNWKFoeEventKind::BlowLanded) > 0);
+
+    // Nothing but the shove button, one press a second, beats the two of them.
+    FBout Shoving;
+    const int32 Two[] = { Shoving.AddFists(FVector(100, 20, 0)), Shoving.AddFists(FVector(100, -20, 0)) };
+    for (int32 Second = 0; Second < 25; ++Second)
+    {
+        if (Shoving.Fight.PostureOf(Two[0]) == ETNWKPosture::HandsUp && Shoving.Fight.PostureOf(Two[1]) == ETNWKPosture::HandsUp) { break; }
+        Shoving.Fight.Input.bHandsPressed = true;
+        Shoving.Fight.Input.bHandsDown = true;
+        Shoving.Run(0.05f);
+        Shoving.Fight.Input.bHandsDown = false;
+        Shoving.Run(0.95f);
+    }
+    TestTrue(TEXT("One button is enough"), Shoving.Fight.PostureOf(Two[0]) == ETNWKPosture::HandsUp && Shoving.Fight.PostureOf(Two[1]) == ETNWKPosture::HandsUp);
+    TestFalse(TEXT("And Amos is on his feet"), Shoving.Foes.IsPlayerDown());
+    FBout Early;
+    const int32 Swinging = Early.AddFists(FVector(100, 0, 0));
+    while (Early.Foes.Find(Swinging)->Act != ETNWKFoeAct::WindUp) { Early.Run(0.05f); }
+    Early.Fight.Input.bHandsPressed = true;
+    Early.Run(0.9f);
+    TestEqual(TEXT("A shove stops a blow that was coming"), Early.Count(ETNWKFoeEventKind::BlowBroken), 1);
+    TestEqual(TEXT("And it never lands"), Early.Count(ETNWKFoeEventKind::BlowLanded), 0);
+    TestEqual(TEXT("None of it is a crime"), Shoving.Fight.Count(ETNWKCombatEventKind::Conduct), 0);
+
+    // The long gun: seen coming for seconds, wide once, then true.
+    FBout Coach;
+    const int32 Guard = Coach.Fight.Add(TEXT("security"), FVector(500, 0, 0), 0.6f);
+    Coach.Foes.Add(Guard, ETNWKFoeKind::LongGun);
+    Coach.Run(5.0f);
+    TestEqual(TEXT("Five seconds without a shot"), Coach.Count(ETNWKFoeEventKind::ShotWide), 0);
+    Coach.Run(1.5f);
+    TestEqual(TEXT("The first goes wide"), Coach.Count(ETNWKFoeEventKind::ShotWide), 1);
+    TestFalse(TEXT("And hurts nobody"), Coach.Foes.IsPlayerDown());
+    Coach.Run(3.0f);
+    TestTrue(TEXT("The second does not"), Coach.Foes.IsPlayerDown());
+
+    // At gunpoint he stops where he is, and gives it up.
+    FBout Held;
+    const int32 Still = Held.Fight.Add(TEXT("security"), FVector(500, 0, 0), 0.6f);
+    Held.Foes.Add(Still, ETNWKFoeKind::LongGun);
+    Held.Run(2.5f);
+    Held.Fight.Input.bAim = true;
+    Held.Fight.Input.AimedAt = Still;
+    Held.Run(9.0f);
+    TestTrue(TEXT("He gives up"), Held.Fight.PostureOf(Still) == ETNWKPosture::HandsUp);
+    TestEqual(TEXT("Without a shot from anyone"), Held.Count(ETNWKFoeEventKind::ShotWide) + Held.Fight.Count(ETNWKCombatEventKind::ShotFired), 0);
     return !HasAnyErrors();
 }
 

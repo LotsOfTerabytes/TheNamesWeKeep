@@ -74,6 +74,9 @@ A1 is first because the land fills most of every outdoor picture and proves the 
 | A5 Horses, wagon, coach, animals | In the game |
 | A6 Mission places | In the game, except the rails at Riggs |
 | A7 Effects and finish | Not started |
+| The county seat (C1_03) | Made, in the game: law office, sheriff's office, two shop fronts, courthouse, boardwalk, Pike's and Dane's rooms with their desks. **A proposal: the look waits for the owner's approval** |
+| The Prices' cottage and the press (C1_02, C1_04) | Made, in the game: cottage, trunk, washtub, rolled plan; the hand press whole and in five parts, type case, first printed sheet. **A proposal, as above** |
+| Pike, Dane, one of Harker's escort, Nell at ten and Harker as foreman in 1891 | Made, in the game. Faces, colouring and clothes the visual requirements don't state are new details. **A proposal, as above** |
 
 ## Risks
 

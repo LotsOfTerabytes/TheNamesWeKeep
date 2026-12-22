@@ -10,6 +10,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningBlaze.h"
+#include "Opening/TNWKOpeningFight.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSound.h"
 #include "Play/TNWKPlayHudSubsystem.h"
@@ -56,6 +57,7 @@ void ATNWKOpeningDirector::QuietBlackCreek()
 void ATNWKOpeningDirector::StageMercy(bool bDoorOff, bool bTableInside)
 {
     QuietBlackCreek();
+    ShowChapterThings();
     // Everyone who is not in this scene waits out of sight; each builder shows who it needs.
     for (const TPair<FName, TObjectPtr<ATNWKGreyboxPerson>>& Each : People)
     {
@@ -229,61 +231,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::RideTo(const FText& Objective, const FVec
 
 FTNWKOpeningStep ATNWKOpeningDirector::Scuffle(const FText& Objective)
 {
-    // Two men, two shoves each, no weapon and no meter. A shove lands or it does not; tapping faster changes nothing.
-    FTNWKOpeningStep Step;
-    Step.Objective = Objective;
-    struct FFight { int32 Shoved[2] = { 0, 0 }; float Reel[2] = { 0, 0 }; float Ready = 0.0f; };
-    const TSharedRef<FFight> Fight = MakeShared<FFight>();
-    Step.Begin = [this]() { bScuffling = true; };
-    Step.Tick = [this, Fight](float DeltaSeconds)
-    {
-        const FName Names[2] = { TEXT("road_man"), TEXT("road_man_2") };
-        Fight->Ready -= DeltaSeconds;
-        int32 Nearest = INDEX_NONE;
-        double Best = 1.0e9;
-        for (int32 Index = 0; Index < 2; ++Index)
-        {
-            ATNWKGreyboxPerson* Man = Person(Names[Index]);
-            if (Fight->Shoved[Index] >= 2) { continue; }
-            Fight->Reel[Index] -= DeltaSeconds;
-            const FVector To = PlayerLocation() - Man->GetActorLocation();
-            if (Fight->Reel[Index] <= 0.0f && To.Size2D() > 130.0)
-            {
-                Man->WalkTo(FVector(PlayerLocation().X, PlayerLocation().Y, 0) - To.GetSafeNormal2D() * 110.0, 95.0f);
-            }
-            if (To.Size2D() < Best) { Best = To.Size2D(); Nearest = Index; }
-        }
-        if (Nearest == INDEX_NONE)
-        {
-            bScuffling = false;
-            Hud->ClearPrompt();
-            return true;
-        }
-        ATNWKGreyboxPerson* Man = Person(Names[Nearest]);
-        Goal.MoveTo = Man->GetActorLocation();
-        Goal.StopWithin = 130.0f;
-        const bool bClose = Best < 190.0 && Fight->Ready <= 0.0f && Fight->Reel[Nearest] <= 0.0f;
-        if (!bClose)
-        {
-            Hud->ClearPrompt();
-            return false;
-        }
-        FTNWKPlayPrompt Prompt;
-        Prompt.Verb = LOCTEXT("Shove", "Shove");
-        Hud->SetPrompt(Prompt);
-        Goal.bTapPrimary = true;
-        if (Input().bPrimaryPressed)
-        {
-            Fight->Ready = 0.5f;
-            Fight->Reel[Nearest] = 1.1f;
-            const FVector Away = (Man->GetActorLocation() - PlayerLocation()).GetSafeNormal2D();
-            const bool bBeaten = ++Fight->Shoved[Nearest] >= 2;
-            const FVector To = Man->GetActorLocation() + Away * (bBeaten ? 5000.0 : 190.0);
-            Man->WalkTo(FVector(To.X, To.Y, 0), bBeaten ? 460.0f : 420.0f);
-        }
-        return false;
-    };
-    return Step;
+    return Fight->RoadFight(Objective); // The combat kit's hands (US-GPL-02), against two men who give up and run.
 }
 
 FTNWKOpeningStep ATNWKOpeningDirector::StopCoachAtTree()
@@ -879,6 +827,7 @@ void ATNWKOpeningDirector::BuildC1_01(FName Stage)
         }));
         Add(Say({ TEXT("c1_01_amos_0010"), TEXT("c1_01_guard_0010"), TEXT("c1_01_amos_0020") }));
         Add(GetDown(LOCTEXT("DownCoach", "Get down and see to the strongbox")));
+        Add(Fight->FaceGuard(LOCTEXT("FaceGuard", "The guard has a shotgun. Hold him at gunpoint, or take it off him")));
         FTNWKOpeningStep Take = Until(FText(), nullptr);
         const TSharedRef<TOptional<FTNWKOpeningStep>> Inner = MakeShared<TOptional<FTNWKOpeningStep>>();
         Take.Begin = [this, Inner]()

@@ -29,9 +29,9 @@ namespace TNWKInputBindingListPrivate
 TConstArrayView<ETNWKInputAction> FTNWKInputBindingList::Listed()
 {
     using enum ETNWKInputAction;
-    // Turn or adjust, and Look closer, have nothing behind them yet: add them here with the system that reads them.
+    // Look closer has nothing behind it yet: add it here with the system that reads it.
     static const ETNWKInputAction Actions[] = { MoveForward, MoveBack, MoveLeft, MoveRight, Look, Run, WalkToggle, Jump, Primary, Back, Mount, Whistle,
-        Map, Journal, Objective, Aim, Camera, Zoom, Pause };
+        Map, Journal, Objective, Aim, Fire, Hands, Warn, Adjust, Draw, Camera, Zoom, Pause };
     return Actions;
 }
 

@@ -82,6 +82,27 @@ CAST = {
     "harker": dict(build=0.99, age=0.60, skin=(214, 172, 148), hair=(112, 106, 102), grey=0.55, cut="short", vol=0.32, eyes=(116, 128, 136), shadow=0.05,
                    face_w=0.93, jaw=1.02, chin_w=1.0, chin_long=0.6, chin_out=0.3, nose=0.92, nose_out=0.35, bump=0.40, tip=-0.05, brow=1.10, hood=0.55, bags=0.35, lean=0.65, lips=0.66, mouth=1.02, smile=-0.10, cheek=1.2, brow_thick=0.34, flush=0.5, temple=0.6, hairline=0.3, sideburn=1.8,
                    hat="bowler", hat_colour=(28, 31, 37), band_colour=(20, 22, 27), hat_back=-3.0, outer="frock", outer_colour=(31, 42, 56), collar=(24, 32, 44), open=1.35, shirt=(244, 241, 234), collarband=(248, 246, 240), tie="cravat", tie_colour=(44, 56, 72), vest=(40, 52, 68), chain=True, legs=(58, 64, 72), scarf=None, neckband=150.0, boots=(24, 23, 24), dust=0.0),
+    # The county seat, Harker's escort, and two people as they were in 1891. All proposals for the owner to approve.
+    # 41, the residents' lawyer. Narrow; tailored walking suit in ink blue*, white collar*, straw boater*, spectacles*.
+    "pike": dict(woman=True, build=0.90, age=0.42, skin=(214, 170, 142), hair=(96, 70, 52), grey=0.16, cut="low", vol=0.75, eyes=(92, 104, 112),
+                 face_w=0.93, jaw=0.98, chin_w=0.90, chin_long=0.45, chin_out=0.15, nose=0.98, nose_out=0.35, bump=0.20, tip=-0.05, brow=0.78, eye=1.00, tilt=0.03, lips=0.82, mouth=0.98, smile=-0.02, cheek=1.15, lean=0.35, bags=0.25, brow_thick=0.32, brow_slant=0.04, flush=0.8, glasses=True,
+                 hat="boater", hat_colour=(204, 184, 138), band_colour=(38, 50, 74), hat_back=-3.0, hat_tilt=3.0, hat_seat=(-0.3, 0.2, 22.8), outer="suit", outer_colour=(42, 54, 80), collar=(33, 43, 64), open=0.30, arm=0.96, puff=0.0, shirt=(244, 243, 239), collarband=(247, 246, 242), tie="bow", tie_colour=(40, 46, 60), legs=(40, 51, 76), bottom="skirt", neckband=150.4, boots=(34, 31, 32), dust=0.12),
+    # 48, county sheriff. Heavy, tired; plain brown wool* town coat, charcoal*, a tin* badge and nothing else to say so.
+    "dane": dict(build=1.18, belly=0.42, arms_out=5.0, age=0.74, skin=(202, 154, 126), hair=(92, 78, 66), grey=0.45, cut="short", vol=0.42, beard="moustache", beard_size=1.25, beard_colour=(112, 96, 82), shadow=0.16, eyes=(98, 104, 92),
+                 face_w=1.08, jaw=1.12, chin_w=1.12, full=0.42, jowl=0.45, nose=1.18, nose_out=0.10, bump=0.10, tip=-0.10, brow=1.12, hood=0.75, bags=1.0, lips=0.82, mouth=1.04, smile=-0.12, cheek=0.95, brow_thick=0.52, brow_slant=-0.06, temple=0.6, hairline=0.3, flush=1.2,
+                 hat="flat", hat_colour=(84, 70, 58), band_colour=(48, 42, 38), hat_back=-4.0, outer="sack", outer_colour=(106, 84, 64), collar=(88, 70, 54), open=0.95, vest=(60, 56, 53), shirt=(214, 207, 190), collarband=(222, 216, 201), tie="cravat", tie_colour=(52, 47, 45), legs=(62, 58, 55), scarf=None, badge="tin", boots=(48, 40, 35), worn=0.22, dust=0.30),
+    # One of Harker's escort: a town man paid to stand near him. Meridian blue-black*, pressed, no gun showing.
+    "suit": dict(build=1.06, arms_out=2.6, age=0.26, skin=(220, 172, 144), hair=(66, 50, 40), cut="short", vol=0.30, beard="moustache", beard_size=0.85, beard_colour=(70, 52, 42), shadow=0.08, eyes=(88, 92, 90),
+                 face_w=1.02, jaw=1.14, chin_w=1.12, chin_long=0.15, nose=1.04, nose_out=0.05, bump=0.25, brow=1.08, hood=0.35, lean=0.2, lips=0.85, mouth=0.98, smile=-0.06, cheek=1.0, brow_thick=0.42, sideburn=0.4, flush=0.8,
+                 hat="bowler", hat_colour=(38, 40, 45), band_colour=(26, 28, 33), hat_back=-2.0, outer="sack", outer_colour=(34, 45, 59), collar=(27, 36, 48), open=0.45, vest=(44, 54, 68), shirt=(240, 237, 230), collarband=(246, 244, 238), tie="cravat", tie_colour=(74, 78, 84), legs=(44, 51, 62), scarf=None, neckband=150.0, gloves=(66, 64, 64), boots=(26, 25, 26), dust=0.06),
+    # Nell at ten, the night of the fire: a plain nightdress let down once, bare feet, her hair plaited for bed. The same colouring as the woman.
+    "girl": dict(child=True, big_head=0.86, build=0.90, age=0.0, skin=(204, 158, 125), hair=(52, 36, 28), cut="braid", vol=0.65, eyes=(84, 56, 36),
+                 face_w=1.02, jaw=0.90, chin_w=0.80, chin_long=0.0, full=0.14, nose=0.74, nose_out=-0.45, tip=0.25, brow=0.32, eye=1.22, tilt=0.10, lips=1.02, mouth=0.88, smile=-0.02, cheek=0.95, brow_thick=0.28, flush=1.2, brow_lift=0.15,
+                 outer="gown", outer_colour=(208, 203, 190), shirt=(208, 203, 190), collarband=(216, 211, 198), legs=(208, 203, 190), bottom="bare", ribbon=(150, 146, 134), scarf=None, arm=0.96, puff=0.9, boots=(204, 158, 125), dust=0.22, neckband=149.4),
+    # Harker at 40, the company's foreman: the same long bones before the money. A brown oilcloth slicker*, a hat that has been rained on.
+    "foreman": dict(build=1.04, arms_out=3.0, age=0.40, skin=(200, 150, 120), hair=(88, 76, 66), grey=0.08, cut="short", vol=0.45, eyes=(116, 128, 136), shadow=0.34,
+                    face_w=0.93, jaw=1.04, chin_w=1.0, chin_long=0.6, chin_out=0.3, nose=0.92, nose_out=0.35, bump=0.40, tip=-0.05, brow=1.12, hood=0.42, bags=0.45, lean=0.70, lips=0.66, mouth=1.02, smile=-0.12, cheek=1.2, brow_thick=0.40, flush=1.5, temple=0.35, hairline=0.1, sideburn=1.2,
+                    hat="slouch", hat_colour=(66, 56, 48), band_colour=(42, 36, 32), hat_back=-2.0, outer="oilskin", outer_colour=(94, 76, 54), collar=(70, 57, 43), open=0.75, flare=0.96, stiff=0.6, shirt=(138, 128, 110), vest=(74, 64, 54), legs=(70, 66, 62), scarf=(98, 94, 86), knot="kerchief", gloves=(92, 68, 48), boots=(50, 40, 33), leather=(54, 40, 32), worn=0.55, dust=0.80),
 }
 
 
@@ -102,7 +123,7 @@ def face_of(c):
 
 
 def head_size(c):
-    return BIG_HEAD if c.get("child") else 0.94 if c.get("woman") else 0.96  # A shade large, to read from a few metres off.
+    return c.get("big_head", BIG_HEAD) if c.get("child") else 0.94 if c.get("woman") else 0.96  # A shade large, to read from a few metres off.
 
 
 def in_head(p, c):
@@ -384,6 +405,15 @@ def hat_parts(c, h):
         band = lambda p: loft(local(p), [(0.2, 9.2, 11.05, 0), (2.3, 9.25, 11.1, 0)], 2.05, 0.2)
         badge = lambda p: ball(local(p), (10.6, 0, 4.2), (0.65, 1.5, 1.5))
         return [("hat", wall, "hat"), ("peak", peak, "band"), ("hatband", band, "gilt"), ("badge", badge, "gilt")]
+    if kind == "boater":  # Stiff straw: a flat crown, a flat brim, a ribbon.
+        def straw(p):
+            q = local(p)
+            crown = loft(q, [(-0.4, 8.7, 10.5, 0), (7.6, 8.6, 10.4, 0)], 2.05, 0.5)
+            return blend(crown, brim(q, 15.6, 0.0, 0.0, 0.42), 0.35) + 0.05 * np.cos(np.hypot(q[..., 0], q[..., 1]) * 4.6) * (np.abs(q[..., 2]) < 1.2)
+
+        def ribbon(p):
+            return loft(local(p), [(0.6, 9.15, 10.95, 0), (4.4, 9.12, 10.9, 0)], 2.05, 0.15)
+        return [("hat", straw, "hat"), ("band", ribbon, "band")]
     if kind == "bowler":
         def hard(p):
             q = local(p)
@@ -400,7 +430,7 @@ def hat_parts(c, h):
 # --- body ----------------------------------------------------------------------------------------------------------------
 
 LONG = {"longcoat": 34.0, "oilskin": 18.0, "duster": 30.0, "frock": 50.0}  # Hems that hang past the hips.
-SHORT = {"jacket": 86.0, "sack": 76.0, "tunic": 76.0}
+SHORT = {"jacket": 86.0, "sack": 76.0, "tunic": 76.0, "suit": 78.0}
 
 
 def arm_space(q):
@@ -534,6 +564,26 @@ def body_parts(c):
             return np.minimum(d, np.minimum(sole, box(q, (-4.6, 9.7, 1.4), (3.2, 3.6 * wide, 1.6), 0.6)))
         return both(p, one)
 
+    def bare(p):
+        """Bare shins and feet, under a nightdress."""
+        def one(q):
+            d = chain(q, [(0.2, 9.2, 60), (0.0, 9.4, 45), (-1.6, 9.6, 30), (-2.0, 9.6, 14), (-2.0, 9.6, 6.5)], [6.0, 5.0, 4.8, 3.7, 3.6], 3.0)
+            d = blend(d, chain(q, [(-3.8, 9.6, 3.4), (2.0, 9.8, 4.6), (9.0, 10.2, 2.4)], [3.2, 3.3, 2.5], 2.0), 3.4)
+            for y, x, r in ((7.6, 13.4, 1.55), (9.9, 13.8, 1.15), (11.7, 13.0, 1.05), (13.2, 11.8, 0.95)):
+                d = blend(d, limb(q, (8.4, 9.9 + (y - 9.9) * 0.75, 2.2), (x, y, 1.45), r * 1.1, r), 0.5)
+            return np.maximum(d, -(q[..., 2] - 0.2))
+        return both(p, one)
+
+    def gown(p):
+        """A nightdress: gathered at a yoke, hanging straight, longer behind."""
+        hem = 17.0 + 0.10 * p[..., 0]
+        d = loft(p, [(10.0, 21.5, 18.0, -1.2), (45, 20.0, 16.4, -0.6), (90, 18.0, 14.6, 0.2), (112, 17.2, 13.6, 0.5), (127, 17.6, 12.4, 0.0), (135, 16.9, 10.6, -0.6), (141, 11.4, 8.4, -1.4), (148, 7.2, 7.0, -2.0)], 2.2, 0.8)
+        round_ = np.arctan2(p[..., 1], p[..., 0])
+        d = d + step(124, 60, p[..., 2]) * (0.85 * np.cos(round_ * 12 + 1.6 * noise(p, 26.0, 14)) + 0.5 * noise(p, (6, 6, 22), 15)) + 0.3 * noise(p, (7, 7, 4), 13)
+        d = d - 0.45 * np.exp(-((p[..., 2] - 125.0) / 0.9) ** 2)  # The seam under the yoke.
+        d = d - 0.40 * step(1.6, 0.6, np.abs(p[..., 2] - hem - 5.0))  # Where the hem was let down.
+        return np.maximum(blend(d, sleeve(p, arm_w * 1.04, 20, puff=c.get("puff", 0.8)), 3.0), hem - p[..., 2])
+
     waist = (13.9 * build, 10.7 * build)
 
     def skirt(p):
@@ -580,6 +630,8 @@ def body_parts(c):
         parts.append(("skirt", skirt, "legs"))
     elif bottom == "split":
         parts.append(("skirt", split_skirt, "legs"))
+    elif bottom == "bare":
+        parts.append(("bare", bare, "skin"))
     else:
         parts.append(("trousers", trousers, "legs"))
         if c.get("turnup"):
@@ -591,7 +643,10 @@ def body_parts(c):
             parts.append(("cuffs", cuffs, "sleeve"))
         if c.get("oversleeves"):
             parts.append(("oversleeves", oversleeves, "oversleeve"))
-    parts.append(("boots", boots, "boots"))
+    if bottom != "bare":
+        parts.append(("boots", boots, "boots"))
+    if outer == "gown":
+        parts += [("gown", gown, "outer"), ("cuffs", cuffs, "collarband")]
     if c.get("gauntlets"):
         parts.append(("gauntlets", gauntlets, "glove"))
 
@@ -719,7 +774,7 @@ def body_parts(c):
         parts.append(("belt", lambda p: loft(p, [(101.0, waist[0] + 0.2, waist[1] + 0.3, 0.1), (104.6, waist[0] + 0.1, waist[1] + 0.2, 0.3)], 2.3, 0.3), "belt"))
         if not c.get("apron"):
             parts.append(("buckle", lambda p: box(p, (waist[1] + 0.3, 0, 102.8), (0.8, 2.2, 1.9), 0.3), "metal"))
-    elif not c.get("bib"):
+    elif not c.get("bib") and outer != "gown":
         b_ = belly * 5.4
         parts.append(("belt", lambda p: loft(p, [(95.0, 17.2 * build + belly * 3, 12.4 * build + b_, 0.3 + belly * 4), (99.0, 17.0 * build + belly * 3, 12.3 * build + b_, 0.3 + belly * 4.3)], 2.35, 0.4), "belt"))
         if outer != "apron":
@@ -749,7 +804,9 @@ def body_parts(c):
         out_ = 14.6 * build
         parts.append(("keys", lambda p: np.minimum(np.abs(length((p - vec(out_, 8.6, 92.0)) * vec(2.2, 1, 1)) - 2.6) - 0.5, np.minimum(limb(p, (out_, 8.0, 89.6), (out_ + 0.4, 7.4, 82.0), 0.75, 0.75), limb(p, (out_, 9.6, 89.6), (out_ + 0.2, 10.6, 83.0), 0.7, 0.7))), "brass"))
         parts.append(("tally", lambda p: box(p, (out_ - 0.4, -8.2, 90.0), (1.0, 3.6, 5.0), 0.3, s.turn_z(-26)), "book"))
-    if c.get("badge"):
+    if c.get("badge") == "tin":  # A plain tin disc, pinned to the coat and lying as it lies.
+        parts.append(("badge", lambda p: np.maximum(np.maximum(coat(p) - 0.75, -coat(p) - 1.5), np.maximum(np.hypot(p[..., 1] - 11.2, p[..., 2] - 124.0) - 2.9, 2.0 - p[..., 0])), "tin"))
+    elif c.get("badge"):
         parts.append(("badge", lambda p: np.maximum(ball(p, (11.6 * build, 8.4, 127.5), (3.2, 1.9, 2.1)), -5.0 - p[..., 0]), "gilt"))
     if c.get("cut") == "braid":
         parts.append(("braid", lambda p: np.maximum(braid_shape(p), p[..., 2] - 148.0), "hair"))
@@ -783,9 +840,9 @@ def painter(c, sculpture, is_head):
     outer, shirt = rgb(c.get("outer_colour", (120, 100, 80))), rgb(c["shirt"])
     leather = rgb(c.get("leather", (66, 46, 34)))
     colours = dict(skin=rgb(c["skin"]), hair=rgb(c["hair"]), beard=rgb(c.get("beard_colour", c["hair"])), eye=rgb((190, 180, 166)), shirt=shirt, sleeve=rgb(c.get("sleeve", c["shirt"])), collarband=rgb(c.get("collarband", c["shirt"])),
-                   legs=rgb(c["legs"]), turnup=rgb(c["legs"]) * 1.25, boots=rgb(c.get("boots", (70, 50, 38))), outer=outer, collar=rgb(c["collar"]) if "collar" in c else outer * 0.86, scarf=rgb(c.get("scarf") or (0, 0, 0)),
+                   legs=rgb(c["legs"]), turnup=rgb(c["legs"]) * 1.25, boots=rgb(c.get("boots", (70, 50, 38))), outer=outer, collar=rgb(c["collar"]) if "collar" in c else outer * 0.86, scarf=rgb(c.get("scarf") or c.get("ribbon") or (0, 0, 0)),
                    hat=rgb(c.get("hat_colour", (90, 70, 52))), band=rgb(c.get("band_colour", (52, 40, 32))), vest=rgb(c.get("vest") or (90, 80, 64)), apron=rgb(c.get("apron") or (214, 206, 188)), belt=leather, glove=rgb(c.get("gloves") or (120, 90, 60)),
-                   metal=rgb((168, 140, 88)), gilt=rgb((184, 146, 58)), brass=rgb((168, 138, 74)), wire=rgb((146, 124, 82)), wood=rgb((92, 60, 40)), book=rgb((92, 44, 34)), pencil=rgb((196, 148, 62)), oversleeve=rgb(c.get("oversleeves") or (40, 38, 36)), tie=rgb(c.get("tie_colour", (44, 42, 46))))
+                   metal=rgb((168, 140, 88)), gilt=rgb((184, 146, 58)), tin=rgb((201, 194, 176)), brass=rgb((168, 138, 74)), wire=rgb((146, 124, 82)), wood=rgb((92, 60, 40)), book=rgb((92, 44, 34)), pencil=rgb((196, 148, 62)), oversleeve=rgb(c.get("oversleeves") or (40, 38, 36)), tie=rgb(c.get("tie_colour", (44, 42, 46))))
     names = np.array([m for _, _, m in sculpture.parts])
     table = np.stack([colours[m] for m in names])
     is_cloth = np.isin(names, CLOTH)
@@ -965,7 +1022,7 @@ def skeleton_weights(p, c):
     neck = step(144.5, 151.0, p[:, 2] + 0.25 * np.clip(p[:, 0], 0, None))
     trunk = step(84.0, 99.0, p[:, 2])
     left = step(-7.5, 7.5, p[:, 1])
-    if c.get("outer") in LONG or woman:
+    if c.get("outer") in LONG or c.get("outer") == "gown" or woman:
         # A skirt or coat follows its own side's leg, more loosely across the middle.
         left = step(-11.0, 11.0, p[:, 1])
     legs = (1 - trunk) * (1 - arm)

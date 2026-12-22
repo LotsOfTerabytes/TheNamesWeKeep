@@ -16,6 +16,8 @@
 class ATNWKGreyboxPerson;
 class ATNWKGreyboxFire;
 class ATNWKOpeningBlaze;
+class ATNWKOpeningFight;
+struct FTNWKChoiceValue;
 class ATNWKGreyboxSet;
 class ATNWKGreyboxWagon;
 class ATNWKHorse;
@@ -54,6 +56,13 @@ struct FTNWKOpeningGoal
     bool bHoldPrimary = false;
     bool bTapPrimary = false;
     bool bTapMount = false;
+    /** Fighting: what to look at, and what to press while looking at it. */
+    TOptional<FVector> LookAt;
+    bool bAim = false;
+    bool bTapFire = false;
+    bool bTapHands = false;
+    bool bTapWarn = false;
+    bool bTapAdjust = false;
 };
 
 /** One beat of play. Begin runs once; Tick runs until it returns true. */
@@ -123,6 +132,7 @@ public:
     /** Tests: who Amos is passing the time with, and how many conversations he has had. */
     FName GetChatWith() const { return ChatWith; }
     int32 GetTalksHeard() const { return TalksHeard.Num(); }
+    FString DebugTalkState(FName With) const;
     const ATNWKGreyboxPerson* DebugPerson(FName Id) const { return Person(Id); }
 #endif
 
@@ -132,6 +142,7 @@ public:
     bool IsAtEnd() const { return bAtEnd; }
     bool IsRoaming() const { return bRoaming; }
     ATNWKHorse* GetHorse() const { return Horse; }
+    ATNWKOpeningFight* GetFight() const { return Fight; }
     int32 GetRestarts() const { return Restarts; }
     /** Anything that went wrong: a refused start, a missing line. Empty after a clean run. */
     const TArray<FString>& GetProblems() const { return Problems; }
@@ -151,6 +162,7 @@ public:
 
 private:
     friend class FTNWKOpeningSaves;
+    friend class ATNWKOpeningFight;
 
     // ---- keeping the player's place (TNWKOpeningSave.cpp) ----
     void SetupSaves();
@@ -172,7 +184,7 @@ private:
     bool BindServices();
     void RegisterScripts();
     void DressLevel();
-    void AddPerson(FName Id, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale = 1.0f);
+    void AddPerson(FName Id, const FText& Name, const FLinearColor& Coat, bool bHat, bool bSkirt, float HeightScale = 1.0f, const FString& Art = FString());
 
     // ---- sets (TNWKOpeningSets.cpp) ----
     void BuildSets();
@@ -239,6 +251,7 @@ private:
     };
     void SetupSmallTalk();
     const FSmallTalk* NextTalk(FName With) const;
+    bool IsStoryTalking() const;
     bool StartChat(FName With);
     void EndChat();
     /** True while a talk prompt is up. */
@@ -252,10 +265,12 @@ private:
     TMap<FName, TObjectPtr<UTNWKFocusTargetComponent>> Ears;
     FTNWKConversationHandle ChatHandle;
     FName ChatWith;
-    /** Someone the day's own step is about: that step does the talking. */
-    FName ChatHeldBy;
+    /** People the day's own step is about: that step does the talking. */
+    TSet<FName> ChatHeldBy;
     float ChatRest = 0.0f;
     float ChatFor = 0.0f;
+    /** Whose talk prompt is up, if this put it there. */
+    FName ChatPrompted;
 
     // ---- what lives and sounds in the valley (TNWKOpeningWorld.cpp) ----
     void SetupLiving();
@@ -293,6 +308,25 @@ private:
     void BuildP01(FName Stage);
     void BuildP02(FName Stage);
     void BuildC1_01(FName Stage);
+
+    // ---- the rest of Chapter One (TNWKOpeningChapterOne.cpp) ----
+    /** Every mission this build plays, in the order a chapter tells them. */
+    static TArrayView<const FName> PlayableMissions();
+    void BuildC1_02(FName Stage);
+    void BuildC1_03(FName Stage);
+    void BuildC1_04(FName Stage);
+    void BuildC1_05(FName Stage);
+    void BuildChapterSets();
+    void ShowChapterThings();
+    /** Missions whose turn has come: everything before them is done. */
+    TArray<FName> OpenMissions() const;
+    void AddOffers(FName Completed);
+    void PassErrandDays();
+    /** Into Amos's arms, and out of them: onto On (At is then a place on it), or the ground. */
+    FTNWKOpeningStep TakeUp(ATNWKGreyboxSet* What, const FVector& Held);
+    FTNWKOpeningStep PutDown(ATNWKGreyboxSet* What, AActor* On, const FVector& At, float Yaw = 0.0f);
+    ATNWKGreyboxPerson* ShowPerson(FName Who, const FVector& At, float Yaw);
+    void Commit(FName Flag, const FTNWKChoiceValue& Value);
     FTNWKOpeningStep CarryTable(const FText& Objective, const FVector& Destination, float Radius);
     FTNWKOpeningStep RideTo(const FText& Objective, const FVector& Destination, float Radius, TArray<FName> Lines);
     FTNWKOpeningStep Scuffle(const FText& Objective);
@@ -303,6 +337,10 @@ private:
     /** Black Creek with nothing burning and nobody carried, however it was left. */
     void QuietBlackCreek();
     void UpdateWagonEscort(double StopY);
+
+    /** The combat kit in play (TNWKOpeningFight.cpp). */
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKOpeningFight> Fight;
 
     // ---- helpers ----
     ATNWKGreyboxPerson* Person(FName Id) const;
@@ -389,6 +427,22 @@ private:
     TSet<FName> FiresidesHeard;
     /** Missions whose content notice this player has answered. Saved. */
     TSet<FName> NoticesGiven;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> PressFrame;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> PressWhole;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<ATNWKGreyboxSet>> PressPieces;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> TypeCase;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Sheet;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Tub;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> Trunk;
+    UPROPERTY(Transient)
+    TObjectPtr<ATNWKGreyboxSet> OneChair;
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxSet> Log;
     UPROPERTY(Transient)

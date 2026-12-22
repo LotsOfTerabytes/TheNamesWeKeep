@@ -206,7 +206,7 @@ void ATNWKOpeningDirector::OpenPaper(bool bMap)
     Page.Mission = RunningMission;
     Page.Objective = Hud->GetObjective();
     if (const FStoryVariantDef* Mercy = Journal->Resolve(TEXT("mercy.layer"))) { Page.MercyState = Mercy->Id; }
-    for (const FName Mission : { FName(TEXT("P01")), FName(TEXT("P02")), FName(TEXT("C1_01")) })
+    for (const FName Mission : PlayableMissions())
     {
         FStoryMissionView View;
         if (Journal->GetMission(Mission, View) && View.IsComplete()) { Page.Completed.Add(Mission); }

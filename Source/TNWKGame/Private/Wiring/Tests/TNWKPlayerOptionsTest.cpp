@@ -149,11 +149,13 @@ bool FTNWKBindingListTest::RunTest(const FString& Parameters)
     const TPair<EAction, FKey> Always[] = { { EAction::MoveForward, EKeys::W }, { EAction::MoveLeft, EKeys::A }, { EAction::MoveBack, EKeys::S }, { EAction::MoveRight, EKeys::D },
         { EAction::Look, EKeys::Mouse2D }, { EAction::Run, EKeys::LeftShift }, { EAction::WalkToggle, EKeys::LeftControl }, { EAction::Jump, EKeys::SpaceBar }, { EAction::Primary, EKeys::E },
         { EAction::Back, EKeys::Q }, { EAction::Adjust, EKeys::R }, { EAction::Mount, EKeys::F }, { EAction::Whistle, EKeys::H }, { EAction::Map, EKeys::M }, { EAction::Journal, EKeys::J },
-        { EAction::Objective, EKeys::Tab }, { EAction::Aim, EKeys::RightMouseButton }, { EAction::Camera, EKeys::V }, { EAction::Zoom, EKeys::MouseWheelAxis }, { EAction::Pause, EKeys::Escape } };
+        { EAction::Objective, EKeys::Tab }, { EAction::Aim, EKeys::RightMouseButton }, { EAction::Camera, EKeys::V }, { EAction::Zoom, EKeys::MouseWheelAxis }, { EAction::Pause, EKeys::Escape },
+        { EAction::Fire, EKeys::LeftMouseButton }, { EAction::Hands, EKeys::G }, { EAction::Warn, EKeys::T }, { EAction::Draw, EKeys::X } };
     for (const TPair<EAction, FKey>& Each : Always) { TestEqual(Name(Each.Key).ToString(), FList::KeyOf(Keys, Each.Key, false).ToString(), Each.Value.ToString()); }
     const TPair<EAction, FKey> Pad[] = { { EAction::Jump, EKeys::Gamepad_DPad_Down }, { EAction::Primary, EKeys::Gamepad_FaceButton_Bottom }, { EAction::Back, EKeys::Gamepad_FaceButton_Right },
         { EAction::Adjust, EKeys::Gamepad_FaceButton_Left }, { EAction::Mount, EKeys::Gamepad_FaceButton_Top }, { EAction::Whistle, EKeys::Gamepad_DPad_Up }, { EAction::Map, EKeys::Gamepad_DPad_Right },
-        { EAction::Journal, EKeys::Gamepad_Special_Left }, { EAction::Aim, EKeys::Gamepad_LeftTrigger }, { EAction::Camera, EKeys::Gamepad_RightThumbstick }, { EAction::Pause, EKeys::Gamepad_Special_Right } };
+        { EAction::Journal, EKeys::Gamepad_Special_Left }, { EAction::Aim, EKeys::Gamepad_LeftTrigger }, { EAction::Camera, EKeys::Gamepad_RightThumbstick }, { EAction::Pause, EKeys::Gamepad_Special_Right },
+        { EAction::Fire, EKeys::Gamepad_RightTrigger }, { EAction::Hands, EKeys::Gamepad_RightShoulder }, { EAction::Warn, EKeys::Gamepad_DPad_Left } };
     for (const TPair<EAction, FKey>& Each : Pad) { TestEqual(Name(Each.Key).ToString() + TEXT(" on the controller"), FList::KeyOf(Keys, Each.Key, true).ToString(), Each.Value.ToString()); }
 
     TArray<FTNWKBindingRow> Rows;
@@ -184,7 +186,7 @@ bool FTNWKBindingListTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("And Escape is still nobody else's"), FList::BindIn(Keys, Name(EAction::Whistle), false, EKeys::Escape, true, Other) == ETNWKBindAnswer::NotAllowed);
     TestTrue(TEXT("Nor Options"), FList::BindIn(Keys, Name(EAction::Whistle), true, EKeys::Gamepad_Special_Right, true, Other) != ETNWKBindAnswer::Done);
     TestTrue(TEXT("A swap never leaves the other with nothing"), FList::BindIn(Keys, Name(EAction::Objective), true, EKeys::Gamepad_DPad_Up, true, Other) == ETNWKBindAnswer::LeavesNone);
-    TestTrue(TEXT("An action without a button can be given a free one"), FList::BindIn(Keys, Name(EAction::Objective), true, EKeys::Gamepad_DPad_Left, false, Other) == ETNWKBindAnswer::Done);
+    TestTrue(TEXT("An action without a button can be given a free one"), FList::BindIn(Keys, Name(EAction::Objective), true, EKeys::Gamepad_LeftShoulder, false, Other) == ETNWKBindAnswer::Done);
     return true;
 }
 

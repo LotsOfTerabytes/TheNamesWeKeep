@@ -338,11 +338,11 @@ What it does:
 
 The free days are staged in `TNWKOpeningRoam.cpp`; `TNWKOpeningWorld.cpp` connects the animals, horse, map, weather and sound. `TNWK.Game.OpeningValley` checks the ground at ten places. `TNWK.Game.OpeningLiving` checks the animals, whistle, map and notebook with real keys.
 
-**Built and unit-tested, but not in play yet:** combat, physical allocation, wagons with teams, companions, conduct reports, the lamp library, span-layer change policy and paired table carrying. `docs/backlog/STATUS.md` has a line for each.
+**Built and unit-tested, but not in play yet:** physical allocation, wagons with teams, companions, the lamp library, span-layer change policy and paired table carrying. `docs/backlog/STATUS.md` has a line for each.
 
 What it is not:
 
-- **Not US-GPL-18.** Its dependencies (paired carry, wagons, combat, the allocation close camera, the press) aren't built, so the opening uses simple stand-ins for them.
+- **Not US-GPL-18.** Its dependencies (paired carry, wagons, the allocation close camera, the press) aren't built, so the opening uses simple stand-ins for them. Combat is a first version (below).
 - **Not played with a controller yet.** The owner has played parts with keyboard and mouse, before the controls were reworked. Menus, pause, Continue and the notice are tested with real key events; the choice panel only by the automated player.
 
 **For the writers to approve** (text the bible or draft doesn't state): the free-day objectives, activities and one-line remarks, the notebook's notes on people, the species list, the wage envelopes' names and amounts, the caption "[Harness bells, a long way up the pass]", the wording of the content notice, the menus, objectives and end screen, and the two fireside scenes (32 lines, marked in the draft). The draft gives three ways past the road men and the record two; the build follows the record.
@@ -385,7 +385,7 @@ Added on 22 December, after the owner asked for it. No backlog story owned it: I
 - **People are solid to the player.** Someone who is pushed for 0.7 seconds steps aside until the player has gone by, so nobody can shut a doorway.
 - **People walk round things** (`TNWKSolid::FindWay`, a small search made when they set off). If there is no way they go straight there, so a scene never waits. Riders keep to straight lines, and people still pass through each other.
 - `TNWK.Game.OpeningSolid` walks the player into eight things and a person with real keys, and watches everyone's rounds. It needs a window or `-RenderOffscreen`.
-- **Not hit boxes for fighting:** shots and blows (US-GPL-02) are still not in play.
+- **Not hit boxes for fighting:** shots and blows (US-GPL-02) use their own simple figure test and ignore these blocks, so a shot passes through a coach or a horse and harms neither.
 
 ### Small talk, and the fire at Black Creek (22 December, from the owner's playthrough)
 
@@ -393,6 +393,32 @@ Added on 22 December, after the owner asked for it. No backlog story owned it: I
 - **The memory in P02** now shows what the draft always said happened: the bunkhouse burns (`TNWKOpeningBlaze`, a TEMP stand-in for the Fire System, with the campfire the only things allowed fire's colour), Harker orders the door kept shut, and Amos comes out with a girl who says her name is Nell. Three spoken lines, the captions and the card's line are new, for the writers to approve. The flicker stays under eight percent and two a second; no Flash Governor has measured it (US-REN-06, US-QA-03). The girl is the grown Nell's figure made small.
 - **Riggs:** the mail and the flour can be done in either order.
 - Tests: `TNWK.Game.OpeningMemory` plays the memory by itself with pictures; `TNWK.Game.OpeningTalk` and `.OpeningTalkBea` walk up to people and press the key.
+
+### Fighting and firearms (22 December)
+
+The restraint-first kit (US-GPL-02) is in play for the first time, in `TNWKOpeningFight.cpp`. The rules stay in `Source/TNWKGame/**/Combat`; `FTNWKCombatFoes` is new and decides what the other side does, until US-AI-02 has its own. No acceptance criterion is signed off.
+
+- **Amos's revolver, on foot.** Right mouse (L2) draws and aims over the shoulder, left mouse (R2) fires, R (Square) loads until full, X (Circle, while lowered) puts it away. Five in the chambers and six on the belt; a night's sleep or a restart fills it again. It is only there on free days outdoors and in C1_01's `stop_coach`: a new stage that wants it is added by name in `ATNWKOpeningFight::Permit`. It never comes out within 30 m of Archie, and goes away in talk, menus, covers and carries.
+- **Nobody the story protects can be hurt.** The sights turn to an empty ring with a bar, the muzzle goes down, and the trigger does nothing. US-GPL-02 criterion 6 asks for a restart instead when Nell, Rosa or a witness is fired on; the kit still does that when `bHoldFireAtProtected` is off. Which of the two the game keeps is for the owner.
+- **Bottles on the corral's south rail** on a free day: E stands five up, and again once they are down. One line says how many fell. Nothing keeps the number.
+- **P02, "Fight without drawing":** left mouse (R1) shoves, held it takes hold, at a run it tackles; right mouse (L2) raises a guard; T (left on the D-pad) warns. One man swings at a time, after a wind-up of three quarters of a second. When both have had enough they run. Five blows close together put Amos down and the roadside starts again.
+- **C1_01, the coach guard** gets down and goes for his shotgun. Held at gunpoint for about five seconds (sooner if warned) he gives up; close to, R (Square) takes the gun off him. Either way his hands stay up. Shot, he is wounded or killed by the kit's rules and the act goes to the conduct record as `security`. Left alone he shoots wide, then hits, and the stage starts again (`amos_incapacitated`).
+- **TEMP:** the revolver, the shotgun, the bottles and every hand pose. The muzzle flash is a pale shape a few centimetres long for a twentieth of a second; it lights nothing. No Flash Governor has measured it.
+- **Missing:** wounds that show, authored deaths, aiming from the saddle, dropping the weapon, horses and wildlife that can be hit, Mercy reacting to a shot, any answer from Bea to a killing (the writers' open question in US-GPL-02).
+- **New on-screen text for the writers:** "Not with Archie so near.", "Stand some bottles on the rail", "Set them up again", "One of five." to "Five of five.", "The guard has a shotgun. Hold him at gunpoint, or take it off him", "[The guard reaches for his shotgun.]", "They put you on your back in the road. Again, before the log.", "The guard's shot found you. Back to the pass, before the coach came.", "Take his gun", "Tie his hands", the two lines of keys during a fight, six rows of the controls page and five in Keys and buttons. No new spoken lines.
+- **Test:** `TNWK.Game.OpeningFight` (`.Fence`, `.Road`, `.GuardHeldUp`, `.GuardDisarmed`, `.GuardShot`) with real keys and a mouse; it needs a window or `-RenderOffscreen`. `TNWK.Combat.Foes` checks the other side's rules. Not tried with a controller in hand.
+
+### The rest of Chapter One (22 December)
+
+C1_02 to C1_05 play from their records (`TNWKOpeningChapterOne.cpp`), so the early playable now ends after Harker's visit instead of the wages. Like the first three missions they are TEMP staging on simple stand-ins; US-GPL-09 stays not started, because its dependencies are.
+
+- **The days are open.** After C1_01 three missions can be taken up in any order by talking to Nathan, Bea or Nell; C1_05 opens when all three are done. `OpenMissions()` reads the prerequisites from the records, and an arrow stands over each person with something to do.
+- **The promise to Nell** is the calendar's (`promise.press_day`, due 20 May). Each errand takes eight days (`ErrandDays`), so helping her first or second keeps it and leaving her for last does not. Eight days is this file's choice, for the writers to approve.
+- **After C1_02 the Prices are gone** from Mercy's days. A lent wagon is not yet missing from the yard: there is only one wagon.
+- **Order in C1_05:** Harker's private offer comes between his first offer and Bea's bargaining, as the record's stages have it. The draft has it after.
+- **New text for the writers:** the talk on the rides to Riggs and to Blackwater, seven small talks that open during the chapter, and every caption, objective and answer in that file.
+- **Art:** Blackwater's street, two rooms, the press and its parts, the cottage, Pike, Dane, Harker's escort, Harker in 1891 and Nell at ten (`art/blender/county.py`, `press.py`). All of it is a proposal for the owner to approve.
+- **Seeing it quickly:** `-OpeningFrom=C1_01` (or any mission of the chapter) starts the playthrough test after that mission. The whole story takes about seven minutes headless at `-OpeningSpeed=4`.
 
 ### Found while building it
 

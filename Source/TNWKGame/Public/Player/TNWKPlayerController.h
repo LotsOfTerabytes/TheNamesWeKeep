@@ -43,6 +43,9 @@ public:
 
     const FTNWKPlayerInputFrame& GetLastInputFrame() const { return Frame; }
 
+    /** Slows the stick near a body while aiming (UTNWKCombatComponent::GetLookScale). It never pulls; the mouse is left alone. */
+    void SetStickLookScale(float Scale) { StickLookScale = FMath::Clamp(Scale, 0.2f, 1.0f); }
+
     ATNWKPlayerCharacter* GetPlayerCharacter() const;
 
 private:
@@ -53,6 +56,7 @@ private:
 
     ITNWKPlayerInputSource* InputSource = nullptr;
     FTNWKPlayerInputFrame Frame;
+    float StickLookScale = 1.0f;
     bool bSceneHasControl = false;
     bool bBound = false;
 };

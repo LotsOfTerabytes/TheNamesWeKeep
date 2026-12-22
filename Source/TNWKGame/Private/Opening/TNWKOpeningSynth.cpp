@@ -79,6 +79,14 @@ FTNWKOpeningSynth::FTNWKOpeningSynth()
             Out[Index] = FMath::Pow(FMath::Sin(PI * A), 0.6f) * (FMath::Sin(Phase) + 0.10f * Breath.FRandRange(-1.0f, 1.0f));
         }
     }
+    {
+        TArray<float>& Out = Slot(ETNWKSynthSound::Shot);
+        Out = Strike(23, 1.2f, { { 62.0f, 1.0f, 0.045f }, { 121.0f, 0.5f, 0.022f } }, 5.0f, 260.0f, 7000.0f, 0.011f, 0.0006f);
+        const TArray<float> Body = Strike(29, 1.2f, {}, 3.0f, 110.0f, 1500.0f, 0.075f, 0.001f);
+        const TArray<float> Hills = Strike(31, 1.2f, {}, 0.9f, 120.0f, 700.0f, 0.26f, 0.09f);
+        for (int32 Index = 0; Index < Out.Num(); ++Index) { Out[Index] += Body[Index] + Hills[Index]; }
+    }
+    Slot(ETNWKSynthSound::Click) = Strike(37, 0.09f, { { 2350.0f, 0.5f, 0.006f }, { 3900.0f, 0.3f, 0.004f }, { 640.0f, 0.4f, 0.010f } }, 0.8f, 900.0f, 6000.0f, 0.004f, 0.0005f);
     for (TArray<float>& Buffer : Buffers) { Normalise(Buffer, 0.7f); }
 }
 

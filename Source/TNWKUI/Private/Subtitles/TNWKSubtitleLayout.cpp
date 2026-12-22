@@ -125,6 +125,9 @@ namespace TNWKSubtitleLayout
         {
             if (TNWKSubtitleLayoutPrivate::IsPhrasePunctuation(Text[Index]) && FChar::IsWhitespace(Text[Index + 1]))
             {
+                const FString Before = Text.Left(Index);
+                const bool bTitle = Text[Index] == TEXT('.') && (Before.EndsWith(TEXT("Mr"), ESearchCase::CaseSensitive) || Before.EndsWith(TEXT("Mrs"), ESearchCase::CaseSensitive) || Before.EndsWith(TEXT("Dr"), ESearchCase::CaseSensitive));
+                if (bTitle) { continue; } // "Mr." does not end a phrase.
                 Marks.Add(Index + 1);
             }
         }

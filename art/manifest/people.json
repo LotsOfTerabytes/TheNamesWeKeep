@@ -13,5 +13,10 @@
   { "mesh": "SK_Clerk", "kind": "skinned", "surface": "painted", "texture": "T_Clerk" },
   { "mesh": "SK_Guard", "kind": "skinned", "surface": "painted", "texture": "T_Guard" },
   { "mesh": "SK_Driver", "kind": "skinned", "surface": "painted", "texture": "T_Driver" },
-  { "mesh": "SK_Harker", "kind": "skinned", "surface": "painted", "texture": "T_Harker" }
+  { "mesh": "SK_Harker", "kind": "skinned", "surface": "painted", "texture": "T_Harker" },
+  { "mesh": "SK_Pike", "kind": "skinned", "surface": "painted", "texture": "T_Pike", "scale": 0.97 },
+  { "mesh": "SK_Dane", "kind": "skinned", "surface": "painted", "texture": "T_Dane", "scale": 1.0 },
+  { "mesh": "SK_Suit", "kind": "skinned", "surface": "painted", "texture": "T_Suit", "scale": 1.0 },
+  { "mesh": "SK_Girl", "kind": "skinned", "surface": "painted", "texture": "T_Girl", "scale": 0.77 },
+  { "mesh": "SK_Foreman", "kind": "skinned", "surface": "painted", "texture": "T_Foreman", "scale": 1.03 }
 ]

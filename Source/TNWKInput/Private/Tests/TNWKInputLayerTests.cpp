@@ -113,17 +113,17 @@ bool FTNWKInputRebindTest::RunTest(const FString& Parameters)
     FTNWKInputBindingSet Bindings;
     TArray<FTNWKBindingRef> Conflicts;
 
-    TestTrue(TEXT("A free key binds"), Bindings.Rebind(MakeRef(EContext::OnFoot, EAction::Primary, Kbm, 1), EKeys::G,
+    TestTrue(TEXT("A free key binds"), Bindings.Rebind(MakeRef(EContext::OnFoot, EAction::Primary, Kbm, 1), EKeys::B,
         ETNWKConflictPolicy::Refuse, &Conflicts) == ETNWKRebindResult::Done);
     TestTrue(TEXT("Both slots work"), Bindings.GetKey(MakeRef(EContext::OnFoot, EAction::Primary, Kbm, 0)) == EKeys::E
-        && Bindings.GetKey(MakeRef(EContext::OnFoot, EAction::Primary, Kbm, 1)) == EKeys::G);
+        && Bindings.GetKey(MakeRef(EContext::OnFoot, EAction::Primary, Kbm, 1)) == EKeys::B);
 
     TestTrue(TEXT("A used key is refused"), Bindings.Rebind(MakeRef(EContext::OnFoot, EAction::Primary, Kbm), EKeys::V,
         ETNWKConflictPolicy::Refuse, &Conflicts) == ETNWKRebindResult::Conflict);
     TestTrue(TEXT("The clash names the other action"), Conflicts.Num() == 1 && Conflicts[0].Action == EAction::Camera && Conflicts[0].Context == EContext::Shared);
     TestTrue(TEXT("A refusal changes nothing"), Bindings.GetKey(MakeRef(EContext::OnFoot, EAction::Primary, Kbm)) == EKeys::E);
 
-    TestTrue(TEXT("The same key may serve riding and walking"), Bindings.Rebind(MakeRef(EContext::Riding, EAction::Adjust, Kbm), EKeys::G,
+    TestTrue(TEXT("The same key may serve riding and walking"), Bindings.Rebind(MakeRef(EContext::Riding, EAction::Adjust, Kbm), EKeys::B,
         ETNWKConflictPolicy::Refuse, &Conflicts) == ETNWKRebindResult::Done);
 
     Bindings.ResetToDefaults();
@@ -152,7 +152,7 @@ bool FTNWKInputRebindTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Nor cleared"), Bindings.Clear(MakeRef(EContext::Shared, EAction::Pause, Kbm)) == ETNWKRebindResult::WouldUnbindRequired);
     TestTrue(TEXT("An optional action can be cleared"), Bindings.Clear(MakeRef(EContext::Shared, EAction::Whistle, Kbm)) == ETNWKRebindResult::Done);
 
-    TestTrue(TEXT("Look is not remapped key by key"), Bindings.Rebind(MakeRef(EContext::Shared, EAction::Look, Kbm), EKeys::G,
+    TestTrue(TEXT("Look is not remapped key by key"), Bindings.Rebind(MakeRef(EContext::Shared, EAction::Look, Kbm), EKeys::B,
         ETNWKConflictPolicy::Refuse) == ETNWKRebindResult::NotRemappable);
     TestTrue(TEXT("A controller button can't fill a keyboard slot"), Bindings.Rebind(MakeRef(EContext::OnFoot, EAction::Primary, Kbm),
         EKeys::Gamepad_RightShoulder, ETNWKConflictPolicy::Refuse) == ETNWKRebindResult::KeyNotAllowed);
@@ -394,10 +394,10 @@ bool FTNWKInputContextSetTest::RunTest(const FString& Parameters)
     Set->Build(Bindings, false);
 
     const UInputMappingContext* Before = Set->GetMappingContext(EContext::OnFoot);
-    Bindings.RebindInGameplay(EAction::Primary, Kbm, 0, EKeys::G, ETNWKConflictPolicy::Refuse);
+    Bindings.RebindInGameplay(EAction::Primary, Kbm, 0, EKeys::B, ETNWKConflictPolicy::Refuse);
     Set->Build(Bindings, true);
     TestTrue(TEXT("A rebind refills the same context"), Set->GetMappingContext(EContext::OnFoot) == Before
-        && HasMapping(EContext::OnFoot, EAction::Primary, Kbm, EKeys::G) && !HasMapping(EContext::OnFoot, EAction::Primary, Kbm, EKeys::E));
+        && HasMapping(EContext::OnFoot, EAction::Primary, Kbm, EKeys::B) && !HasMapping(EContext::OnFoot, EAction::Primary, Kbm, EKeys::E));
     TestTrue(TEXT("Swapped sticks"), HasMapping(EContext::Shared, EAction::Move, Pad, EKeys::Gamepad_Right2D)
         && HasMapping(EContext::Shared, EAction::Look, Pad, EKeys::Gamepad_Left2D));
     return true;

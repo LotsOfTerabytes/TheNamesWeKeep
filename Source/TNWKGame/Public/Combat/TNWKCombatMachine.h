@@ -200,6 +200,8 @@ public:
     const TArray<FTNWKCombatTarget>& GetTargets() const { return Targets; }
     /** For the AI (US-AI-02): he surrenders, gets up, or is out of it for the AI's own reasons. Never un-surrenders. */
     bool SetPosture(int32 Id, ETNWKPosture Posture);
+    /** Something other than one of the six moves took the heart out of him: a blow that met a raised guard. */
+    void Shake(int32 Id, float Amount);
     /** A checkpoint restart: nobody here, weapon holstered, ammunition as given. */
     void Reset(bool bHasWeapon, int32 LoadedRounds, int32 SpareRounds);
 
@@ -215,6 +217,8 @@ public:
     // ---- reading ----
 
     ETNWKWeaponStance GetStance() const { return Stance; }
+    /** Whom the reticle was on in the last step, or INDEX_NONE. */
+    int32 GetAimedAt() const { return LastAimedAt; }
     bool HasWeapon() const { return bWeapon; }
     int32 GetLoaded() const { return Loaded; }
     int32 GetSpare() const { return Spare; }
@@ -254,6 +258,7 @@ private:
 
     TArray<FTNWKCombatTarget> Targets;
     int32 NextId = 1;
+    int32 LastAimedAt = INDEX_NONE;
 
     ETNWKWeaponStance Stance = ETNWKWeaponStance::Holstered;
     bool bWeapon = true;

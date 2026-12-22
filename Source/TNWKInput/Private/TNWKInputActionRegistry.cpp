@@ -67,7 +67,7 @@ namespace TNWKInputRegistryPrivate
         FTNWKInputActionInfo& Back = AddInfo(EAction::Back, TEXT("Back"), LOCTEXT("Back", "Set down, or get up"));
         Back.bCanToggle = true;
         Back.bRequired = true;
-        AddInfo(EAction::Adjust, TEXT("Adjust"), LOCTEXT("Adjust", "Turn or adjust")).bCanToggle = true;
+        AddInfo(EAction::Adjust, TEXT("Adjust"), LOCTEXT("Adjust", "Reload, or take his gun")).bCanToggle = true;
         AddInfo(EAction::Mount, TEXT("Mount"), LOCTEXT("Mount", "Mount, or get down")).bCanToggle = true;
 
         FTNWKInputActionInfo& Aim = AddInfo(EAction::Aim, TEXT("Aim"), LOCTEXT("Aim", "Aim"));
@@ -85,8 +85,12 @@ namespace TNWKInputRegistryPrivate
         AddInfo(EAction::Jump, TEXT("Jump"), LOCTEXT("Jump", "Jump"));
         AddInfo(EAction::Objective, TEXT("Objective"), LOCTEXT("Objective", "Show the objective again"));
         AddInfo(EAction::Zoom, TEXT("Zoom"), LOCTEXT("Zoom", "Camera closer or further")).bAnalog = true;
+        AddInfo(EAction::Fire, TEXT("Fire"), LOCTEXT("Fire", "Fire, or shove when not aiming"));
+        AddInfo(EAction::Hands, TEXT("Hands"), LOCTEXT("Hands", "Shove, or hold to take hold"));
+        AddInfo(EAction::Warn, TEXT("Warn"), LOCTEXT("Warn", "Warn"));
+        AddInfo(EAction::Draw, TEXT("Draw"), LOCTEXT("Draw", "Draw, or put it away"));
 
-        // Shared: live on foot, riding and carrying. R1, R2 and the left mouse button stay free for US-GPL-02.
+        // Shared: live on foot, riding and carrying. R1, R2 and the left mouse button are for fighting, on foot only (US-GPL-02).
         AddRow(EContext::Shared, EAction::Move, None, None, EKeys::Gamepad_Left2D);
         AddRow(EContext::Shared, EAction::MoveForward, EKeys::W, EKeys::Up, None);
         AddRow(EContext::Shared, EAction::MoveBack, EKeys::S, EKeys::Down, None);
@@ -103,6 +107,10 @@ namespace TNWKInputRegistryPrivate
         AddRow(EContext::Shared, EAction::Objective, EKeys::Tab, None, None);
         AddRow(EContext::Shared, EAction::Zoom, EKeys::MouseWheelAxis, None, None);
         AddRow(EContext::OnFoot, EAction::Jump, EKeys::SpaceBar, None, EKeys::Gamepad_DPad_Down);
+        AddRow(EContext::OnFoot, EAction::Fire, EKeys::LeftMouseButton, None, EKeys::Gamepad_RightTrigger);
+        AddRow(EContext::OnFoot, EAction::Hands, EKeys::G, None, EKeys::Gamepad_RightShoulder);
+        AddRow(EContext::OnFoot, EAction::Warn, EKeys::T, None, EKeys::Gamepad_DPad_Left);
+        AddRow(EContext::OnFoot, EAction::Draw, EKeys::X, None, None); // On the pad, L2 draws and Circle puts it away.
 
         // One button per role, so the four face buttons mean the same thing on foot, riding and carrying.
         for (const EContext Context : { EContext::OnFoot, EContext::Riding, EContext::Carry })

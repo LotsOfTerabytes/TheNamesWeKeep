@@ -605,6 +605,8 @@ void ATNWKOpeningValley::GrowTile(const FIntPoint& Tile)
     for (int32 Clump = 0; Clump < 300; ++Clump)
     {
         const FVector2D At((Tile.X + Random.FRand()) * GrassTile, (Tile.Y + Random.FRand()) * GrassTile);
+        if (FMath::Abs(At.X - FTNWKOpeningPlaces::CountySeat.X) < 1350.0 && At.Y > FTNWKOpeningPlaces::CountySeat.Y - 450.0 && At.Y < FTNWKOpeningPlaces::CountySeat.Y + 5600.0) { continue; } // A street, trodden bare.
+        if (FMath::Abs(At.X - FTNWKOpeningPlaces::PikeRoom.X) < 420.0 && At.Y > FTNWKOpeningPlaces::PikeRoom.Y - 400.0 && At.Y < FTNWKOpeningPlaces::DaneRoom.Y + 400.0) { continue; } // Floors.
         const float Chance = Random.FRand();
         const float Size = Random.FRandRange(0.65f, 1.35f);
         const float Turn = Random.FRandRange(0.0f, 360.0f);

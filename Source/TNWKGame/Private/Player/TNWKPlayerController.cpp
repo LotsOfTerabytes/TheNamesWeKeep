@@ -111,6 +111,7 @@ void ATNWKPlayerController::PlayerTick(float DeltaTime)
     else
     {
         InputSource->SampleFrame(DeltaTime, Frame);
+        Frame.LookGamepadDegrees *= StickLookScale;
     }
 
     ATNWKPlayerCharacter* PlayerCharacter = GetPlayerCharacter();

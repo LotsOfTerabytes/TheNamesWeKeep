@@ -10,10 +10,10 @@
 //
 // It does nothing at all until somebody who can be fought is near, so it costs the quiet parts of the game nothing.
 //
-// Proposed controls (US-ENG-05 owns the final map). Pad: L2 raise, R2 fire, R1 shove (press), grapple (hold) or tackle
-// (running), D-pad left warn, Square disarm or load, Cross tie, Circle holster while lowered and drop while raised.
-// Keys: right mouse raise, left mouse fire while raised and hands while not, T warn, R disarm or load, E tie,
-// X draw or holster, G drop. None of these is taken in US-ENG-05's map; L1 and C are its Look closer.
+// Controls, all in US-ENG-05's registry and on the player's own keys. Pad: L2 raise, R2 fire, R1 shove (press), grapple
+// (hold) or tackle (running), D-pad left warn, Square disarm or load, Cross tie, Circle holster while lowered. Keys: right
+// mouse raise, left mouse fire while raised and hands while not, G hands, T warn, R disarm or load, E tie, X draw or holster.
+// Letting the weapon go (C5_04) has no key yet: bMayDrop puts it on Circle while raised.
 
 #pragma once
 
@@ -75,6 +75,10 @@ public:
     UPROPERTY(EditAnywhere, Category = "Combat")
     bool bMoveOwner = true;
 
+    /** The actor's own origin is at his feet; otherwise they are found from its collision. */
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bOriginAtFeet = false;
+
     /** A part to lay over when he is down, until there are animations. */
     TWeakObjectPtr<USceneComponent> GreyBoxBody;
 
@@ -133,6 +137,28 @@ public:
 
     UPROPERTY(EditAnywhere, Category = "Combat")
     bool bEnabled = true;
+
+    /** The weapon may be out with nobody to use it on (target practice). Otherwise it is only drawn in a fight. */
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bWithoutFight = false;
+
+    /** Off: hands and voice only, and the raise button is left to whoever wants it (a raised guard). */
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bMayDraw = true;
+
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bMayTie = true;
+
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bMayDrop = false;
+
+    /** On: with the reticle on someone protected the trigger does nothing at all. Off: the shot is refused and the mission restarts. */
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bHoldFireAtProtected = false;
+
+    /** Whom the reticle is on, or null; and whether it is someone who can never be hurt. */
+    const FTNWKCombatTarget* GetAimedAt() const { return Machine.FindTarget(AimedAt); }
+    bool IsOnProtected() const { return GetAimedAt() && GetAimedAt()->IsProtected(); }
 
     FTNWKOnCombatEvent OnCombatEvent;
     /** Otherwise UTNWKMissionDirector::ReportConduct. */

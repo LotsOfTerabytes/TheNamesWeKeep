@@ -463,6 +463,16 @@ void ATNWKOpeningDirector::BuildSets()
     Moon->SetCastShadows(false);
     Moon->RegisterComponent();
 
+    // ---- Blackwater's end of the county road; its street is in TNWKOpeningChapterOne.cpp ----
+    ATNWKGreyboxSet* Seat = NewSet(FPlaces::CountySeat + FVector(0, -10000, 0));
+    Seat->SetFixed();
+    if (!Paint(Seat->Add(EShape::Cube, FVector(0, 6000, -50), FVector(16000, 32000, 100), Earth, FRotator::ZeroRotator, true), FPlaces::CountySeat.X))
+    {
+        Seat->Add(EShape::Cube, FVector(0, 6000, 0.5), FVector(640, 24000, 2), Road);
+    }
+    DressRoadside(*Seat, 4200.0, 41); // Nothing wild past the first house.
+    AddHills(*Seat, FVector2D(0, 9000), 27000.0, 42);
+
     // ---- The dry pass ----
     ATNWKGreyboxSet* PassSet = NewSet(FPlaces::Pass);
     PassSet->SetFixed();

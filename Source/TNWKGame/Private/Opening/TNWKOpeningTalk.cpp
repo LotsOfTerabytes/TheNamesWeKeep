@@ -29,7 +29,7 @@ namespace
 {
     /** Walk further off than this and the talk is over. */
     constexpr double EarshotCm = 700.0;
-    constexpr float TalkRangeCm = 220.0f;
+    constexpr float TalkRangeCm = 240.0f;
 }
 
 void ATNWKOpeningDirector::SetupSmallTalk()
@@ -86,11 +86,17 @@ const ATNWKOpeningDirector::FSmallTalk* ATNWKOpeningDirector::NextTalk(FName Wit
     return Again;
 }
 
+/** Someone Amos has walked away from still finishes their phrase; that keeps nobody else from talking to him. */
+bool ATNWKOpeningDirector::IsStoryTalking() const
+{
+    return !(LatestTalk == ChatHandle) && IsTalking(LatestTalk);
+}
+
 bool ATNWKOpeningDirector::StartChat(FName With)
 {
     ATNWKGreyboxPerson* Someone = Person(With);
     const FSmallTalk* Next = NextTalk(With);
-    if (!Someone || !Next || IsTalking(ChatHandle) || IsTalking(LatestTalk)) { return false; }
+    if (!Someone || !Next || !ChatWith.IsNone() || IsStoryTalking()) { return false; }
     ChatHandle = Talk(Next->Lines);
     if (!ChatHandle.IsValid()) { return false; }
     ChatWith = With;
@@ -107,7 +113,7 @@ void ATNWKOpeningDirector::EndChat()
     if (IsTalking(ChatHandle)) { Conversations->Stop(ChatHandle); }
     if (ATNWKGreyboxPerson* Someone = Person(ChatWith)) { Someone->LookAt(nullptr); }
     ChatWith = NAME_None;
-    ChatRest = 0.8f;
+    ChatRest = 0.5f;
 }
 
 bool ATNWKOpeningDirector::TickChat(float DeltaSeconds)
@@ -134,11 +140,11 @@ bool ATNWKOpeningDirector::TickChat(float DeltaSeconds)
         }
     }
     const bool bFree = ChatWith.IsNone() && ChatRest <= 0.0f && bHasControl && !Player()->GetHorse() && Roam->GetActiveActivity().IsNone() && Roam->GetCarrying().IsNone()
-        && !Subtitles->IsChoiceOpen() && !IsTalking(LatestTalk) && AutoOption == INDEX_NONE;
+        && !Subtitles->IsChoiceOpen() && !IsStoryTalking() && AutoOption == INDEX_NONE;
     for (const TPair<FName, TObjectPtr<UTNWKFocusTargetComponent>>& Ear : Ears)
     {
         const ATNWKGreyboxPerson* Someone = Person(Ear.Key);
-        if (Ear.Value) { Ear.Value->SetFocusEnabled(bFree && Ear.Key != ChatHeldBy && Someone && !Someone->IsHidden() && !Someone->IsSeated()); }
+        if (Ear.Value) { Ear.Value->SetFocusEnabled(bFree && !ChatHeldBy.Contains(Ear.Key) && Someone && !Someone->IsHidden() && !Someone->IsSeated()); }
     }
     if (!bFree) { return false; }
 
@@ -150,6 +156,7 @@ bool ATNWKOpeningDirector::TickChat(float DeltaSeconds)
         FTNWKPlayPrompt Prompt;
         Prompt.Verb = ChatVerb(Ear.Key);
         Hud->SetPrompt(Prompt);
+        ChatPrompted = Ear.Key;
         return true;
     }
     return false;
@@ -161,15 +168,24 @@ FText ATNWKOpeningDirector::ChatVerb(FName With) const
     return FText::Format(LOCTEXT("TalkTo", "Talk to {0}"), Someone ? Someone->GetDisplayName() : FText::GetEmpty());
 }
 
+#if !UE_BUILD_SHIPPING
+FString ATNWKOpeningDirector::DebugTalkState(FName With) const
+{
+    const ATNWKGreyboxPerson* Someone = Person(With);
+    const UTNWKFocusTargetComponent* Focused = Player()->GetFocus()->GetFocusedTarget();
+    return FString::Printf(TEXT("%.0f cm away, walking %d, seated %d, focus %s, rest %.2f, control %d, horse %d, activity %s, carrying %s, choice %d, latest talk going %d, held %d, chat with %s"),
+        Someone ? FVector::Dist2D(Someone->GetActorLocation(), PlayerLocation()) : -1.0, Someone && Someone->IsWalking(), Someone && Someone->IsSeated(), Focused ? *Focused->InteractableId.ToString() : TEXT("none"),
+        ChatRest, bHasControl, Player()->GetHorse() != nullptr, *Roam->GetActiveActivity().ToString(), *Roam->GetCarrying().ToString(), Subtitles->IsChoiceOpen(), IsTalking(LatestTalk), ChatHeldBy.Contains(With), *ChatWith.ToString());
+}
+#endif
+
 /** The prompt is ours to take down only if it is one we put up. */
 void ATNWKOpeningDirector::ClearChatPrompt()
 {
-    const TOptional<FTNWKPlayPrompt>& Up = Hud->GetPrompt();
-    if (!Up.IsSet()) { return; }
-    for (const TPair<FName, TObjectPtr<UTNWKFocusTargetComponent>>& Ear : Ears)
-    {
-        if (Up->Verb.EqualTo(ChatVerb(Ear.Key))) { Hud->ClearPrompt(); return; }
-    }
+    // Somebody with an errand to offer has the same words up, from the day's own step: those stay.
+    if (ChatPrompted.IsNone()) { return; }
+    if (const TOptional<FTNWKPlayPrompt>& Up = Hud->GetPrompt(); Up.IsSet() && Up->Verb.EqualTo(ChatVerb(ChatPrompted))) { Hud->ClearPrompt(); }
+    ChatPrompted = NAME_None;
 }
 
 #undef LOCTEXT_NAMESPACE

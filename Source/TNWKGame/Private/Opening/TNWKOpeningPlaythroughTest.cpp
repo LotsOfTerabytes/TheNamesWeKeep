@@ -78,12 +78,18 @@ namespace TNWKOpeningTest
         return Director ? Director->GetGameInstance()->GetSubsystem<UTNWKFrontEndSubsystem>() : nullptr;
     }
 
-    const TArray<FString>& ExpectedStages()
+    /** The first answers take the errands as they are listed, and come to the press last; the second go to the lawyer first and keep the day. */
+    TArray<FString> ExpectedStages(int32 Option)
     {
-        static const TArray<FString> Stages = {
+        TArray<FString> Stages = {
             TEXT("P01.carry"), TEXT("P01.doorway"), TEXT("P01.level"), TEXT("P01.supper"), TEXT("P01.promise"),
             TEXT("P02.ride"), TEXT("P02.roadside"), TEXT("P02.mail"), TEXT("P02.notice"), TEXT("P02.memory"), TEXT("P02.hide_reply"),
             TEXT("C1_01.plan"), TEXT("C1_01.ride"), TEXT("C1_01.stop_coach"), TEXT("C1_01.allocate"), TEXT("C1_01.supper") };
+        const TArray<FString> Move = { TEXT("C1_02.load"), TEXT("C1_02.road"), TEXT("C1_02.farewell") };
+        const TArray<FString> Lawyer = { TEXT("C1_03.ride"), TEXT("C1_03.pike"), TEXT("C1_03.dane") };
+        const TArray<FString> Press = { TEXT("C1_04.scavenge"), TEXT("C1_04.clean_type"), TEXT("C1_04.assemble"), TEXT("C1_04.print") };
+        for (const TArray<FString>* Errand : { Option == 0 ? &Move : &Lawyer, Option == 0 ? &Lawyer : &Press, Option == 0 ? &Press : &Move }) { Stages.Append(*Errand); }
+        Stages.Append({ TEXT("C1_05.arrival"), TEXT("C1_05.offer"), TEXT("C1_05.negotiate") });
         return Stages;
     }
 
@@ -221,20 +227,23 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
         {
             if (Stages.IsEmpty() || Stages.Last() != Stage) { Stages.Add(Stage); }
         }
-        TArray<FString> Expected = ExpectedStages();
+        TArray<FString> Expected = ExpectedStages(Option);
         FString After;
-        if (FParse::Value(FCommandLine::Get(), TEXT("OpeningFrom="), After)) { Expected.RemoveAt(0, After == TEXT("P01") ? 5 : 11); }
+        if (FParse::Value(FCommandLine::Get(), TEXT("OpeningFrom="), After)) { Expected.RemoveAt(0, After == TEXT("P01") ? 5 : After == TEXT("P02") ? 11 : 16); }
         TestEqual(TEXT("Stages in order"), FString::Join(Stages, TEXT(" ")), FString::Join(Expected, TEXT(" ")));
-        TestEqual(TEXT("Restarts"), Director->GetRestarts(), Option == 1 ? 1 : 0);
+        TestEqual(TEXT("Restarts"), Director->GetRestarts(), Option == 1 && After != TEXT("C1_01") ? 1 : 0);
 
         const FStoryWorld& World = UTNWKStorySubsystem::Get(Director->GetWorld())->GetJournalState()->World();
-        for (const TCHAR* Mission : { TEXT("P01"), TEXT("P02"), TEXT("C1_01") })
+        TestEqual(TEXT("The farewell"), World.Flag(TEXT("c1_02.farewell")).ToJsString(), FString(Option == 0 ? TEXT("honoured") : TEXT("pressured")));
+        TestEqual(TEXT("What Dane heard"), World.Flag(TEXT("c1_03.dane_answer")).ToJsString(), FString(Option == 0 ? TEXT("limited_truth") : TEXT("lie")));
+        TestEqual(TEXT("The day promised to Nell"), World.Flag(TEXT("c1_04.press_promise")).ToJsString(), FString(Option == 0 ? TEXT("late") : TEXT("kept")));
+        for (const TCHAR* Mission : { TEXT("P01"), TEXT("P02"), TEXT("C1_01"), TEXT("C1_02"), TEXT("C1_03"), TEXT("C1_04"), TEXT("C1_05") })
         {
             TestTrue(FString::Printf(TEXT("%s is complete"), Mission), World.Status(Mission) == EStoryMissionStatus::Complete);
         }
-        TestEqual(TEXT("The wages"), World.Flag(TEXT("c1_01.wage_packets")).ToJsString(), FString(Option == 0 ? TEXT("returned") : TEXT("kept")));
-        if (After != TEXT("P02")) TestEqual(TEXT("The road"), World.Flag(TEXT("p02.approach")).ToJsString(), FString(Option == 0 ? TEXT("intimidate") : TEXT("restrained_fight")));
-        TestEqual(TEXT("The coach"), World.Flag(TEXT("c1_01.approach")).ToJsString(), FString(Option == 0 ? TEXT("switchback") : TEXT("roadblock")));
+        if (After != TEXT("C1_01")) TestEqual(TEXT("The wages"), World.Flag(TEXT("c1_01.wage_packets")).ToJsString(), FString(Option == 0 ? TEXT("returned") : TEXT("kept")));
+        if (After != TEXT("P02") && After != TEXT("C1_01")) TestEqual(TEXT("The road"), World.Flag(TEXT("p02.approach")).ToJsString(), FString(Option == 0 ? TEXT("intimidate") : TEXT("restrained_fight")));
+        if (After != TEXT("C1_01")) TestEqual(TEXT("The coach"), World.Flag(TEXT("c1_01.approach")).ToJsString(), FString(Option == 0 ? TEXT("switchback") : TEXT("roadblock")));
         if (FApp::CanEverRender())
         {
             FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/%d_99_end.png"), Option), true, false);
@@ -937,7 +946,7 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
             TestEqual(What, Now.ToString(), Want.ToString());
         });
     };
-    const auto Paper = [this, Then](bool bOpen, const TCHAR* What)
+    const auto MapOpen = [this, Then](bool bOpen, const TCHAR* What)
     {
         Then([this, bOpen, What]() { TestEqual(What, FindDirector()->GetGameInstance()->GetSubsystem<UTNWKPaperSubsystem>()->IsOpen(), bOpen); }, 0.5f);
     };
@@ -1018,8 +1027,8 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
         Bound(EAction::Primary, false, EKeys::F, TEXT("Swapped: Use is F"));
         Bound(EAction::Mount, false, EKeys::E, TEXT("Swapped: Mount is E"));
         Tap(EKeys::Enter);
-        Tap(EKeys::T);
-        Bound(EAction::Primary, false, EKeys::T, TEXT("Use is T"));
+        Tap(EKeys::Y);
+        Bound(EAction::Primary, false, EKeys::Y, TEXT("Use is Y"));
         Out();
 
         ToKeys(EAction::MoveForward, EKeys::Escape);
@@ -1045,31 +1054,31 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
         for (int32 Index = 0; Index < FTNWKInputBindingList::Listed().Find(EAction::Map); ++Index) { Press(EKeys::Gamepad_DPad_Down); }
         Press(EKeys::Gamepad_DPad_Right);
         Press(EKeys::Gamepad_FaceButton_Bottom);
-        Press(EKeys::Gamepad_RightShoulder);
-        Bound(EAction::Map, true, EKeys::Gamepad_RightShoulder, TEXT("The map is on R1"));
+        Press(EKeys::Gamepad_LeftShoulder);
+        Bound(EAction::Map, true, EKeys::Gamepad_LeftShoulder, TEXT("The map is on L1"));
         Shoot(TEXT("keys_pad"));
         Press(EKeys::Gamepad_FaceButton_Right);
         Press(EKeys::Gamepad_FaceButton_Right);
         Paused(false, TEXT("Circle goes back to play"));
         Press(EKeys::Gamepad_DPad_Right);
-        Paper(false, TEXT("D-pad right no longer opens the map"));
-        Press(EKeys::Gamepad_RightShoulder);
-        Paper(true, TEXT("R1 does"));
+        MapOpen(false, TEXT("D-pad right no longer opens the map"));
+        Press(EKeys::Gamepad_LeftShoulder);
+        MapOpen(true, TEXT("L1 does"));
         Press(EKeys::Gamepad_FaceButton_Right);
-        Paper(false, TEXT("Circle puts it away"));
+        MapOpen(false, TEXT("Circle puts it away"));
     }
 
-    const auto UseThem = [this, Then, Tap, Press, Shoot, Paper, Paused, Walk](const TCHAR* When)
+    const auto UseThem = [this, Then, Tap, Press, Shoot, MapOpen, Paused, Walk](const TCHAR* When)
     {
         Then([this, When]() { AddInfo(When); });
         Walk(EKeys::I, true, TEXT("I walks"));
         Walk(EKeys::W, false, TEXT("W doesn't"));
         Tap(EKeys::M);
-        Paper(false, TEXT("M does nothing"));
+        MapOpen(false, TEXT("M does nothing"));
         Tap(EKeys::N);
-        Paper(true, TEXT("N opens the map"));
+        MapOpen(true, TEXT("N opens the map"));
         Tap(EKeys::N);
-        Paper(false, TEXT("N puts it away"));
+        MapOpen(false, TEXT("N puts it away"));
         Tap(EKeys::P);
         Paused(true, TEXT("P pauses"));
         Tap(EKeys::Escape);
@@ -1079,7 +1088,7 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
         Tap(EKeys::Escape);
         Paused(false, TEXT("And goes back again"));
 
-        // A prompt by the pool: it shows T, and T does it.
+        // A prompt by the pool: it shows Y, and Y does it.
         Then([]() { FindDirector()->DebugPlace(FTNWKValleyShape::Pool() + FVector2D(0, 2690), -90.0f); });
         ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.5f));
         Then([this]()
@@ -1090,11 +1099,11 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
             AddInfo(FString::Printf(TEXT("The prompt says \"%s\""), Up.IsSet() ? *Up->Verb.ToString() : TEXT("nothing")));
             const UTNWKPromptSubsystem* Prompts = Game->GetSubsystem<UTNWKPromptSubsystem>();
             TestTrue(TEXT("The prompt shows it"), Prompts->GetRow(0).bWanted && Up.IsSet() && Prompts->GetRow(0).Entry.Verb.EqualTo(Up->Verb));
-            TestEqual(TEXT("With the key that is bound"), Prompts->GetKey(ETNWKPromptRole::Primary, false).ToString(), FString(TEXT("T")));
+            TestEqual(TEXT("With the key that is bound"), Prompts->GetKey(ETNWKPromptRole::Primary, false).ToString(), FString(TEXT("Y")));
             TestFalse(TEXT("Drawn as a key"), Prompts->IsUsingController());
         });
         Shoot(TEXT("prompt_key"));
-        Press(EKeys::Gamepad_DPad_Left); // Bound to nothing: only the symbols change.
+        Press(EKeys::Gamepad_DPad_Left); // Nobody to warn here: only the symbols change.
         Shoot(TEXT("prompt_pad"));
         const auto Busy = [this, Then](bool bBusy, const TCHAR* What) { Then([this, bBusy, What]() { TestEqual(What, !UTNWKFreeRoamDirector::Get(FindDirector())->GetActiveActivity().IsNone(), bBusy); }, 0.4f); };
         Tap(EKeys::E);
@@ -1118,17 +1127,17 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
         Tap(EKeys::E);
         Then([this, Chosen]() { TestEqual(TEXT("E no longer answers a choice"), *Chosen, static_cast<int32>(INDEX_NONE)); });
         Tap(EKeys::Down);
-        Then([]() { Key(EKeys::T, true); });
+        Then([]() { Key(EKeys::Y, true); });
         Then([this, Chosen]()
         {
-            TestEqual(TEXT("T answers it"), *Chosen, 1);
+            TestEqual(TEXT("Y answers it"), *Chosen, 1);
             FindDirector()->GetGameInstance()->GetSubsystem<UTNWKSubtitleSubsystem>()->CloseChoice(-1);
         });
-        for (int32 Index = 0; Index < 4; ++Index) { Then([]() { Key(EKeys::T, true, true); }, 0.1f); }
-        Busy(false, TEXT("T held from the answer does nothing else"));
-        Then([]() { Key(EKeys::T, false); });
-        Tap(EKeys::T);
-        Busy(true, TEXT("T does it"));
+        for (int32 Index = 0; Index < 4; ++Index) { Then([]() { Key(EKeys::Y, true, true); }, 0.1f); }
+        Busy(false, TEXT("Y held from the answer does nothing else"));
+        Then([]() { Key(EKeys::Y, false); });
+        Tap(EKeys::Y);
+        Busy(true, TEXT("Y does it"));
         Tap(EKeys::Q);
         Busy(false, TEXT("Q gets up"));
     };
@@ -1184,7 +1193,7 @@ bool FTNWKOpeningRebindTest::RunTest(const FString& Parameters)
     Paused(false, TEXT("Out to play"));
     Walk(EKeys::W, true, TEXT("W walks again"));
     Tap(EKeys::M);
-    Paper(true, TEXT("M opens the map again"));
+    MapOpen(true, TEXT("M opens the map again"));
     Tap(EKeys::Escape);
     Then([Kept, bCheckOnly]()
     {
@@ -1400,10 +1409,18 @@ bool FTNWKOpeningTalkTest::RunTest(const FString& Parameters)
         {
             const ATNWKOpeningDirector* Director = FindDirector();
             const TOptional<FTNWKPlayPrompt>& Up = Director->GetGameInstance()->GetSubsystem<UTNWKPlayHudSubsystem>()->GetPrompt();
-            TestTrue(FString::Printf(TEXT("%s: the prompt offers a talk (%s)"), Who, Up.IsSet() ? *Up->Verb.ToString() : TEXT("none")), Up.IsSet() && Up->Verb.ToString().StartsWith(TEXT("Talk to")));
+            const bool bOffered = Up.IsSet() && Up->Verb.ToString().StartsWith(TEXT("Talk to"));
+            TestTrue(FString::Printf(TEXT("%s: the prompt offers a talk (%s)"), Who, Up.IsSet() ? *Up->Verb.ToString() : TEXT("none")), bOffered);
+            if (!bOffered) { AddInfo(FString::Printf(TEXT("%s: %s"), Who, *Director->DebugTalkState(Who))); }
             Key(EKeys::E, true);
             Key(EKeys::E, false);
-        }, 0.9f));
+        }, 1.2f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]()
+        {
+            // Those with an errand to offer ask first; this one only wants to pass the time.
+            UTNWKSubtitleSubsystem* Subtitles = FindDirector()->GetGameInstance()->GetSubsystem<UTNWKSubtitleSubsystem>();
+            if (Subtitles->IsChoiceOpen()) { Subtitles->ConfirmChoiceRow(1); }
+        }, 0.6f));
         ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Who]()
         {
             ATNWKOpeningDirector* Director = FindDirector();

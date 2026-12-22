@@ -42,7 +42,7 @@ bool FTNWKOpeningSynthTest::RunTest(const FString& Parameters)
     AddInfo(FString::Printf(TEXT("wind peak %.3f rms %.4f"), WindPeak, WindRms));
     TestTrue(TEXT("The wind can be heard but stays a background"), WindRms > 0.002f && WindRms < 0.05f);
 
-    static const TCHAR* Names[] = { TEXT("step dirt"), TEXT("step wood"), TEXT("hoof"), TEXT("knock"), TEXT("scrape"), TEXT("pour"), TEXT("paper"), TEXT("bell"), TEXT("whistle") };
+    static const TCHAR* Names[] = { TEXT("step dirt"), TEXT("step wood"), TEXT("hoof"), TEXT("knock"), TEXT("scrape"), TEXT("pour"), TEXT("paper"), TEXT("bell"), TEXT("whistle"), TEXT("shot"), TEXT("click") };
     static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(ETNWKSynthSound::Count));
     Synth.SetBeds(0.0f, 0.0f, 0.0f, 0.576f);
     TArray<int16> Rest;

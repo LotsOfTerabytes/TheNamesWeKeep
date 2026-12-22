@@ -47,6 +47,14 @@ enum class ETNWKInputAction : uint8
     Objective,
     /** Mouse wheel: the camera closer or further. */
     Zoom,
+    /** R2 or the left mouse button: a shot with a weapon raised; without one, the same as Hands (US-GPL-02). */
+    Fire,
+    /** R1: a press shoves, a hold takes hold, a press at a run tackles. */
+    Hands,
+    /** Call out to whoever is in front, to stop. */
+    Warn,
+    /** Draw, or put it away. */
+    Draw,
     Count UMETA(Hidden)
 };
 
