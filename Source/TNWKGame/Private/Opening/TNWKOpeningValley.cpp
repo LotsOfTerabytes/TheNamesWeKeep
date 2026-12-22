@@ -98,7 +98,10 @@ double FTNWKValleyShape::CreekDistance(const FVector2D& At)
 double FTNWKValleyShape::Edge(const FVector2D& At)
 {
     const double R = FVector2D((At.X - 6000.0) / 84000.0, (At.Y - 18000.0) / 76000.0).Size();
-    return ValleyStep(0.80, 1.10, R + 0.05 * ValleyNoise(At.X, At.Y, 17000.0, 9.1));
+    // The wall stands back from anywhere people built.
+    double Built = 1.0;
+    for (const FTNWKValleyPlace& Place : Places()) { Built = FMath::Min(Built, ValleyStep(3800.0, 13000.0, FVector2D::Distance(At, Place.At))); }
+    return Built * ValleyStep(0.80, 1.10, R + 0.05 * ValleyNoise(At.X, At.Y, 17000.0, 9.1));
 }
 
 double FTNWKValleyShape::WaterAt(const FVector2D& At)
