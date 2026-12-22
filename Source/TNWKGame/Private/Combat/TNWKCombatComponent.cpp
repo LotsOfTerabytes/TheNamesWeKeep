@@ -178,9 +178,11 @@ void UTNWKCombatComponent::ReadButtons(const ATNWKPlayerController& PlayerContro
     Input.bFirePressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_RightTrigger) || (bRaised && bMouse);
     Input.bHandsPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_RightShoulder) || (!bRaised && bMouse);
     Input.bHandsDown = PlayerController.IsInputKeyDown(EKeys::Gamepad_RightShoulder) || PlayerController.IsInputKeyDown(EKeys::LeftMouseButton);
-    Input.bWarnPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_LeftShoulder) || PlayerController.WasInputKeyJustPressed(EKeys::C);
-    Input.bDrawPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_DPad_Down) || PlayerController.WasInputKeyJustPressed(EKeys::H);
-    Input.bDropPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) || PlayerController.WasInputKeyJustPressed(EKeys::G);
+    Input.bWarnPressed = PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_DPad_Left) || PlayerController.WasInputKeyJustPressed(EKeys::T);
+    // Raising draws. Back puts it away while it is lowered; on the pad, Back while it is raised lets it go.
+    const bool bOut = Machine.GetStance() == ETNWKWeaponStance::Lowered || Machine.GetStance() == ETNWKWeaponStance::Aimed;
+    Input.bDrawPressed = PlayerController.WasInputKeyJustPressed(EKeys::X) || (Frame.bBackPressed && bOut && !bRaised);
+    Input.bDropPressed = PlayerController.WasInputKeyJustPressed(EKeys::G) || (bRaised && PlayerController.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Right));
     // One button, two uses: the man in reach first, the empty chambers otherwise.
     const bool bTakeIt = Machine.FindFor(ETNWKCombatMove::Disarm, Input.Player, Input.Forward) != INDEX_NONE;
     Input.bDisarmPressed = Frame.bAdjustPressed && bTakeIt;

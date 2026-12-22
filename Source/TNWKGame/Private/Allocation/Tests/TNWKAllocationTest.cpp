@@ -160,7 +160,7 @@ bool FTNWKAllocationNeutralityTest::RunTest(const FString& Parameters)
         {
             for (const FStoryChoiceDef& Each : Mission.Choices)
             {
-                if (Each.Flag == Spec->Flag) { Choice = &Each; }
+                if (Each.Id == Spec->Flag) { Choice = &Each; }
             }
         }
         if (!TestNotNull(TEXT("The record has this choice"), Choice)) { continue; }
@@ -177,7 +177,7 @@ bool FTNWKAllocationNeutralityTest::RunTest(const FString& Parameters)
         for (const FStoryCoreValue& Option : Choice->Options) { TestTrue(FString::Printf(TEXT("%s is offered"), *Option.ToJsString()), Offered.Contains(Option.ToJsString())); }
     }
 
-    for (const TCHAR* Verb : { TEXT("Put in the satchel"), TEXT("Load"), TEXT("Tie the bundle") }) { TestTrue(Verb, FTNWKAllocationSpec::IsNeutralVerb(Verb)); }
+    for (const TCHAR* Verb : { TEXT("Put in the satchel"), TEXT("Load"), TEXT("Tie the bundle"), TEXT("Close the lid") }) { TestTrue(Verb, FTNWKAllocationSpec::IsNeutralVerb(Verb)); }
     for (const TCHAR* Verb : { TEXT("Steal the wages"), TEXT("Return them (+3 restitution)"), TEXT("Do the right thing"), TEXT("") })
     {
         TestFalse(FString::Printf(TEXT("'%s' is refused"), Verb), FTNWKAllocationSpec::IsNeutralVerb(Verb));

@@ -11,9 +11,9 @@
 // It does nothing at all until somebody who can be fought is near, so it costs the quiet parts of the game nothing.
 //
 // Proposed controls (US-ENG-05 owns the final map). Pad: L2 raise, R2 fire, R1 shove (press), grapple (hold) or tackle
-// (running), L1 warn, Square disarm or load, Cross tie, D-pad down draw or holster, D-pad left drop.
-// Keys: right mouse raise, left mouse fire while raised and hands while not, C warn, R disarm or load, E tie,
-// H draw or holster, G drop.
+// (running), D-pad left warn, Square disarm or load, Cross tie, Circle holster while lowered and drop while raised.
+// Keys: right mouse raise, left mouse fire while raised and hands while not, T warn, R disarm or load, E tie,
+// X draw or holster, G drop. None of these is taken in US-ENG-05's map; L1 and C are its Look closer.
 
 #pragma once
 

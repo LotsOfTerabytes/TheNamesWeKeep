@@ -26,6 +26,12 @@ bool UTNWKAllocationSurfaceComponent::Open(const FTNWKAllocationSpec& Spec)
         for (const FString& Problem : Problems) { UE_LOG(LogTNWKAllocation, Error, TEXT("%s"), *Problem); }
         return false;
     }
+    if (!Writer)
+    {
+        const UWorld* World = GetWorld();
+        Writer = FTNWKAllocation::MakeGameWriter(World ? World->GetGameInstance() : nullptr);
+    }
+    AlreadyRead.Reset();
     Hand.LetGo();
     bOpen = true;
     SetComponentTickEnabled(true);
@@ -57,7 +63,7 @@ void UTNWKAllocationSurfaceComponent::TickComponent(float DeltaTime, ELevelTick 
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
     const UWorld* World = GetWorld();
-    UGameInstance* Game = World ? World->GetGameInstance() : nullptr;
+    const UGameInstance* Game = World ? World->GetGameInstance() : nullptr;
     const ATNWKPlayerController* Player = World ? Cast<ATNWKPlayerController>(World->GetFirstPlayerController()) : nullptr;
     const ATNWKPlayerCharacter* Character = Player ? Player->GetPlayerCharacter() : nullptr;
     UTNWKPlayHudSubsystem* Hud = Game ? Game->GetSubsystem<UTNWKPlayHudSubsystem>() : nullptr;
@@ -93,7 +99,7 @@ void UTNWKAllocationSurfaceComponent::TickComponent(float DeltaTime, ELevelTick 
         Input.bReadPressed = Frame.bAdjustPressed;
         Input.bBackPressed = Frame.bBackPressed;
     }
-    const FTNWKAllocationHand::EHappened What = Hand.Step(Allocation, Input, Writer ? Writer : FTNWKAllocation::MakeGameWriter(Game));
+    const FTNWKAllocationHand::EHappened What = Hand.Step(Allocation, Input, Writer);
     MoveThings(DeltaTime, At);
     if (bHere) { ShowPrompt(*Hud); }
     else { ForgetPrompt(Hud); }
@@ -165,7 +171,7 @@ void UTNWKAllocationSurfaceComponent::ShowPrompt(UTNWKPlayHudSubsystem& Hud)
     else if (!OverItem.IsNone())
     {
         const FTNWKAllocationItem* Item = Spec.Items.FindByPredicate([OverItem](const FTNWKAllocationItem& Each) { return Each.Id == OverItem; });
-        if (Item && !Item->Detail.IsEmpty())
+        if (Item && !Item->Detail.IsEmpty() && !AlreadyRead.Contains(OverItem))
         {
             Next.Verb = LOCTEXT("Read", "Read");
             Next.Button = ETNWKPromptButton::Adjust;
@@ -187,6 +193,7 @@ void UTNWKAllocationSurfaceComponent::ShowPage(UTNWKPlayHudSubsystem& Hud)
     const FName Reading = Allocation.GetReading();
     const FTNWKAllocationItem* Item = Allocation.GetSpec().Items.FindByPredicate([Reading](const FTNWKAllocationItem& Each) { return Each.Id == Reading; });
     if (!Item) { return; }
+    AlreadyRead.Add(Reading);
     FTNWKPlayMenu Page;
     Page.Title = Item->Label;
     Page.Body.Add(Item->Detail);

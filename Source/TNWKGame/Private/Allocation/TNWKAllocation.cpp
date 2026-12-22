@@ -15,15 +15,19 @@ bool FTNWKAllocationSpec::IsNeutralVerb(const FString& Verb)
 {
     static const TCHAR* const Loaded[] = {
         TEXT("steal"), TEXT("honest"), TEXT("good"), TEXT("bad"), TEXT("right"), TEXT("wrong"), TEXT("selfish"), TEXT("generous"), TEXT("trust"),
-        TEXT("readiness"), TEXT("restitution"), TEXT("honour"), TEXT("honor"), TEXT("lose"), TEXT("gain"), TEXT("$"), TEXT("+"), TEXT("%")
+        TEXT("readiness"), TEXT("restitution"), TEXT("honour"), TEXT("honor"), TEXT("lose"), TEXT("gain")
     };
-    for (const TCHAR* Word : Loaded)
-    {
-        if (Verb.Contains(Word, ESearchCase::IgnoreCase)) { return false; }
-    }
+    // Whole words: "Close the lid" loses nothing. Anything but letters ends a word; digits and signs are a count or a price.
+    FString Spaced = TEXT(" ");
     for (const TCHAR Letter : Verb)
     {
-        if (FChar::IsDigit(Letter)) { return false; }
+        if (FChar::IsDigit(Letter) || Letter == TEXT('$') || Letter == TEXT('+') || Letter == TEXT('%')) { return false; }
+        Spaced.AppendChar(FChar::IsAlpha(Letter) ? Letter : TEXT(' '));
+    }
+    Spaced.AppendChar(TEXT(' '));
+    for (const TCHAR* Word : Loaded)
+    {
+        if (Spaced.Contains(FString::Printf(TEXT(" %s "), Word), ESearchCase::IgnoreCase)) { return false; }
     }
     return !Verb.IsEmpty();
 }

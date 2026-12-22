@@ -18,6 +18,8 @@
 #include "Components/SceneComponent.h"
 #include "TNWKAllocationSurfaceComponent.generated.h"
 
+class UTNWKPlayHudSubsystem;
+
 DECLARE_MULTICAST_DELEGATE_TwoParams(FTNWKOnAllocationHappened, FTNWKAllocationHand::EHappened /*What*/, FName /*Sound cue*/);
 
 UCLASS(ClassGroup = (TNWK), meta = (BlueprintSpawnableComponent))
@@ -57,14 +59,16 @@ public:
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
-    void MoveThings(float DeltaSeconds, const TOptional<FVector2D>& Hand);
-    void ShowPrompt(class UTNWKPlayHudSubsystem& Hud);
-    void ShowPage(class UTNWKPlayHudSubsystem& Hud);
-    void ForgetPrompt(class UTNWKPlayHudSubsystem* Hud);
+    void MoveThings(float DeltaSeconds, const TOptional<FVector2D>& HandAt);
+    void ShowPrompt(UTNWKPlayHudSubsystem& Hud);
+    void ShowPage(UTNWKPlayHudSubsystem& Hud);
+    void ForgetPrompt(UTNWKPlayHudSubsystem* Hud);
 
     FTNWKAllocation Allocation;
     FTNWKAllocationHand Hand;
     TMap<FName, TWeakObjectPtr<USceneComponent>> Things;
+    /** Once one has been read, the prompt says what else can be done with it. */
+    TSet<FName> AlreadyRead;
     bool bOpen = false;
     FText MyVerb;
     bool bMyPrompt = false;
