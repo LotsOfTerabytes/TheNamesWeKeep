@@ -181,7 +181,8 @@ void UTNWKWorldChangeSubsystem::Unwire()
 
 void UTNWKWorldChangeSubsystem::NotifyStoryLoaded()
 {
-    Queue.Reset();
+    // The load screen is up. Applied, not dropped: a mission set waiting to go must still go.
+    Queue.ApplyAll();
     RefreshSeason(true);
     if (UWorldStateDirector* Director = GetWorld()->GetSubsystem<UWorldStateDirector>())
     {
