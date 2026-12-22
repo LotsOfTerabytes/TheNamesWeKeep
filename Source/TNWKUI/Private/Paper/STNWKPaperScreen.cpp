@@ -285,18 +285,23 @@ TSharedRef<SWidget> STNWKPaperScreen::BuildNotebook()
     const bool bNell = Notebook.Hand == ETNWKHand::Nell;
 
     TSharedRef<SHorizontalBox> Sections = SNew(SHorizontalBox);
-    const TPair<ETNWKNotebookSection, FText> Names[] = {
+    struct FSectionTab
+    {
+        ETNWKNotebookSection Section;
+        FText Label;
+    };
+    const FSectionTab Names[] = {
         { ETNWKNotebookSection::Now, LOCTEXT("SectionNow", "Now") }, { ETNWKNotebookSection::People, bNell ? LOCTEXT("SectionNames", "Names") : LOCTEXT("SectionPeople", "People") },
         { ETNWKNotebookSection::Places, LOCTEXT("SectionPlaces", "Places") }, { ETNWKNotebookSection::Days, LOCTEXT("SectionDays", "Days gone") } };
-    for (const TPair<ETNWKNotebookSection, FText>& Each : Names)
+    for (const FSectionTab& Each : Names)
     {
-        const ETNWKNotebookSection Section = Each.Key;
+        const ETNWKNotebookSection Section = Each.Section;
         const int32 First = Notebook.FindSection(Section);
         const bool bHere = Notebook.Pages.IsValidIndex(Open) && (Notebook.Pages[Open].Section == Section
             || (PagesShown() == 2 && Notebook.Pages.IsValidIndex(Open + 1) && Notebook.Pages[Open + 1].Section == Section));
         Sections->AddSlot().AutoWidth().Padding(0.0f, 0.0f, TargetSpacingPx, 0.0f)
         [
-            SNew(STNWKPaperTab).Visuals(Visuals).Label(Each.Value).IsActive(bHere)
+            SNew(STNWKPaperTab).Visuals(Visuals).Label(Each.Label).IsActive(bHere)
             .OnChosen_Lambda([this, First]()
             {
                 Page[TNWKPaperScreenPrivate::TabIndex(ETNWKPaperTab::Notebook)] = First - First % PagesShown();
