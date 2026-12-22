@@ -10,6 +10,7 @@
 #include "Horse/TNWKHorse.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Math/RandomStream.h"
+#include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningValley.h"
 #include "Opening/TNWKOpeningPlaces.h"
@@ -44,8 +45,42 @@ namespace
         {
             Posts.Add(FTransform(FRotator::ZeroRotator, FVector(-620, Y, 55), FVector(0.1, 0.1, 1.1)));
         }
-        Set.Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes);
-        Set.Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones);
+        if (TNWKArt::Mesh(TEXT("SM_PineA")))
+        {
+            FRandomStream Wild(Seed + 100);
+            const auto Deal = [&Set](TArrayView<const TCHAR* const> Names, const TArray<FTransform>& All, bool bShadow)
+            {
+                for (int32 Kind = 0; Kind < Names.Num(); ++Kind)
+                {
+                    TArray<FTransform> Mine;
+                    for (int32 Index = Kind; Index < All.Num(); Index += Names.Num()) { Mine.Add(All[Index]); }
+                    TNWKArt::Scatter(Set, Set.GetRootComponent(), Names[Kind], Mine, bShadow);
+                }
+            };
+            for (FTransform& Bush : Bushes) { Bush.SetLocation(Bush.GetLocation() * FVector(1, 1, 0)); Bush.SetScale3D(FVector(Bush.GetScale3D().Z * 1.6)); }
+            for (FTransform& Stone : Stones) { Stone.SetScale3D(Stone.GetScale3D() * 0.6); }
+            // Pines stand back from the road in groups, thicker with distance, and hide the foot of the hills.
+            TArray<FTransform> Pines;
+            for (int32 Try = 0; Try < 5200; ++Try)
+            {
+                const FVector2D At(Wild.FRandRange(-24000.0f, 24000.0f), Wild.FRandRange(-9000.0f, static_cast<float>(Length + 12000.0)));
+                const double Off = FMath::Abs(At.X);
+                const double Group = FMath::PerlinNoise2D(FVector2D(At.X / 2600.0 + Seed, At.Y / 3400.0));
+                if (Off < 1700.0 || Wild.FRand() > FMath::GetMappedRangeValueClamped(FVector2D(1700.0, 16000.0), FVector2D(0.05, 0.75), Off) + Group) { continue; }
+                Pines.Add(FTransform(FRotator(0, Wild.FRandRange(0.0f, 360.0f), 0), FVector(At.X, At.Y, -25.0), FVector(Wild.FRandRange(0.6f, 1.4f))));
+            }
+            const TCHAR* const PineNames[] = { TEXT("SM_PineA"), TEXT("SM_PineB"), TEXT("SM_PineC") };
+            const TCHAR* const ScrubNames[] = { TEXT("SM_ScrubA"), TEXT("SM_ScrubB") };
+            const TCHAR* const RockNames[] = { TEXT("SM_RockA"), TEXT("SM_RockB"), TEXT("SM_RockC") };
+            Deal(PineNames, Pines, true);
+            Deal(ScrubNames, Bushes, false);
+            Deal(RockNames, Stones, true);
+        }
+        else
+        {
+            Set.Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes);
+            Set.Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones);
+        }
         Set.Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Posts);
     }
 
@@ -73,7 +108,14 @@ void ATNWKOpeningDirector::BuildSets()
     // The horizon: one wide plane just below every set, and hills around each place.
     ATNWKGreyboxSet* Land = NewSet(FVector::ZeroVector);
     Land->SetFixed();
-    for (const double Far : { FPlaces::Road.X, FPlaces::Bunkhouse.X }) { Land->Add(EShape::Cube, FVector(Far, 30000, -62), FVector(300000, 400000, 100), Earth); }
+    // The painted ground, where there is some. Its own road runs through it, so the grey-box road isn't laid.
+    const auto Paint = [](UStaticMeshComponent* Floor, double RoadX)
+    {
+        UMaterialInterface* Painted = TNWKArt::RoadsideGround(RoadX);
+        if (Painted) { Floor->SetMaterial(0, Painted); }
+        return Painted != nullptr;
+    };
+    for (const double Far : { FPlaces::Road.X, FPlaces::Bunkhouse.X }) { Paint(Land->Add(EShape::Cube, FVector(Far, 30000, -62), FVector(300000, 400000, 100), Earth), Far == FPlaces::Road.X ? FPlaces::Road.X : 1.0e7); }
     GetWorld()->SpawnActor<ATNWKOpeningValley>()->Build();
     AddHills(*Land, FVector2D(FPlaces::Bunkhouse), 20000.0, 14);
 
@@ -215,8 +257,10 @@ void ATNWKOpeningDirector::BuildSets()
     // ---- The road to Riggs Station ----
     ATNWKGreyboxSet* RoadSet = NewSet(FPlaces::Road);
     RoadSet->SetFixed();
-    RoadSet->Add(EShape::Cube, FVector(0, 16000, -50), FVector(16000, 48000, 100), Earth, FRotator::ZeroRotator, true);
-    RoadSet->Add(EShape::Cube, FVector(0, 15000, 0.5), FVector(640, 37000, 2), Road);
+    if (!Paint(RoadSet->Add(EShape::Cube, FVector(0, 16000, -50), FVector(16000, 48000, 100), Earth, FRotator::ZeroRotator, true), FPlaces::Road.X))
+    {
+        RoadSet->Add(EShape::Cube, FVector(0, 15000, 0.5), FVector(640, 37000, 2), Road);
+    }
     DressRoadside(*RoadSet, FPlaces::StationY, 21);
     AddHills(*RoadSet, FVector2D(0, 15000), 33000.0, 12);
     // Riggs: a platform along the rails, the depot and its post counter.
@@ -268,8 +312,10 @@ void ATNWKOpeningDirector::BuildSets()
     // ---- The dry pass ----
     ATNWKGreyboxSet* PassSet = NewSet(FPlaces::Pass);
     PassSet->SetFixed();
-    PassSet->Add(EShape::Cube, FVector(0, 13000, -50), FVector(16000, 42000, 100), Road * 0.9f, FRotator::ZeroRotator, true);
-    PassSet->Add(EShape::Cube, FVector(0, 13500, 0.5), FVector(560, 34000, 2), Road);
+    if (!Paint(PassSet->Add(EShape::Cube, FVector(0, 13000, -50), FVector(16000, 42000, 100), Road * 0.9f, FRotator::ZeroRotator, true), FPlaces::Pass.X))
+    {
+        PassSet->Add(EShape::Cube, FVector(0, 13500, 0.5), FVector(560, 34000, 2), Road);
+    }
     DressRoadside(*PassSet, 26000.0, 31);
     AddHills(*PassSet, FVector2D(0, 13000), 32000.0, 13);
     FRandomStream Random(32);

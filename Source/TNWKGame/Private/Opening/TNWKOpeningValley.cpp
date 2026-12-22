@@ -6,7 +6,10 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "GameFramework/PlayerController.h"
+#include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
+#include "Opening/TNWKOpeningPlaces.h"
 #include "ProceduralMeshComponent.h"
 
 #define LOCTEXT_NAMESPACE "TNWKOpeningValley"
@@ -104,6 +107,17 @@ double FTNWKValleyShape::Edge(const FVector2D& At)
     return Built * ValleyStep(0.80, 1.10, R + 0.05 * ValleyNoise(At.X, At.Y, 17000.0, 9.1));
 }
 
+double FTNWKValleyShape::Wooded(const FVector2D& At)
+{
+    const double Stand = ValleyStep(0.02, 0.32, ValleyNoise(At.X, At.Y, 9000.0, 12.5) + 0.12 * ValleyNoise(At.X, At.Y, 1500.0, 3.1));
+    return FMath::Max(Stand, ValleyStep(0.05, 0.22, Edge(At))) * ValleyStep(300.0, 900.0, RoadDistance(At)) * ValleyStep(500.0, 1500.0, CreekDistance(At));
+}
+
+double FTNWKValleyShape::Patch(const FVector2D& At)
+{
+    return 0.65 * ValleyNoise(At.X, At.Y, 520.0, 21.3) + 0.5 * ValleyNoise(At.X, At.Y, 1900.0, 6.6);
+}
+
 double FTNWKValleyShape::WaterAt(const FVector2D& At)
 {
     return ValleyFloor(At.X, At.Y) - 95.0;
@@ -176,7 +190,8 @@ FVector FTNWKValleyShape::NormalAt(int32 I, int32 J) const
 
 ATNWKOpeningValley::ATNWKOpeningValley()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     RootComponent->SetMobility(EComponentMobility::Movable);
 }
@@ -193,8 +208,9 @@ void ATNWKOpeningValley::BuildGround()
 {
     using FShape = FTNWKValleyShape;
     const FShape& Land = FShape::Get();
-    UMaterialInterface* Earth = nullptr;
-    if (UMaterialInstanceDynamic* Shared = Cast<UMaterialInstanceDynamic>(TNWKGreybox::Material(TNWKGreybox::Earth, TNWKGreybox::ESurface::Earth)))
+    UMaterialInterface* Earth = TNWKArt::ValleyGround();
+    if (Earth) {}
+    else if (UMaterialInstanceDynamic* Shared = Cast<UMaterialInstanceDynamic>(TNWKGreybox::Material(TNWKGreybox::Earth, TNWKGreybox::ESurface::Earth)))
     {
         // The colours are painted on the ground itself; the material only adds the grain.
         Earth = Shared;
@@ -314,15 +330,23 @@ void ATNWKOpeningValley::BuildWater()
         Part->SetCastShadow(false);
         Part->RegisterComponent();
         Part->CreateMeshSection_LinearColor(0, Vertices, Triangles, Normals, UVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false);
-        Part->SetMaterial(0, TNWKGreybox::Material(Colour, bWater ? TNWKGreybox::ESurface::Plain : TNWKGreybox::ESurface::Earth));
+        UMaterialInterface* Painted = bWater ? TNWKArt::Material(TEXT("M_Water")) : nullptr;
+        Part->SetMaterial(0, Painted ? Painted : TNWKGreybox::Material(Colour, bWater ? TNWKGreybox::ESurface::Plain : TNWKGreybox::ESurface::Earth));
     };
     const FLinearColor Water(0.055f, 0.095f, 0.105f);
-    for (const TArray<FVector2D>& Track : FShape::Roads()) { Ribbon(Track, 165.0, 5.0, false, TNWKGreybox::Road); }
+    // The painted ground has the roads in it.
+    if (!TNWKArt::ValleyGround()) for (const TArray<FVector2D>& Track : FShape::Roads()) { Ribbon(Track, 165.0, 5.0, false, TNWKGreybox::Road); }
     Ribbon(FShape::Creek(), 640.0, 0.0, true, Water);
 
     ATNWKGreyboxSet* Pond = GetWorld()->SpawnActor<ATNWKGreyboxSet>();
     Pond->SetFixed();
-    Pond->Add(EShape::Cylinder, FVector(FShape::Pool().X, FShape::Pool().Y, FShape::WaterAt(FShape::Pool()) - 4.0), FVector(4300, 4300, 10), Water);
+    UStaticMeshComponent* Surface = Pond->Add(EShape::Cylinder, FVector(FShape::Pool().X, FShape::Pool().Y, FShape::WaterAt(FShape::Pool()) - 4.0), FVector(4300, 4300, 10), Water);
+    if (UMaterialInterface* Painted = TNWKArt::Material(TEXT("M_Water")))
+    {
+        UMaterialInstanceDynamic* Calm = UMaterialInstanceDynamic::Create(Painted, this);
+        Calm->SetScalarParameterValue(TEXT("Still"), 1.0f);
+        Surface->SetMaterial(0, Calm);
+    }
 }
 
 void ATNWKOpeningValley::BuildGrowth()
@@ -340,9 +364,13 @@ void ATNWKOpeningValley::BuildGrowth()
         Instances->SetupAttachment(RootComponent);
         Instances->SetCastShadow(bShadow);
         if (Cull > 0.0) { Instances->SetCullDistances(static_cast<int32>(Cull * 0.75), static_cast<int32>(Cull)); }
+        Instances->SetVisibility(!(bCollide && TNWKArt::Mesh(TEXT("SM_PineA")))); // Then only its collision counts.
         Instances->RegisterComponent();
         Instances->AddInstances(At, false);
     };
+    const bool bArt = TNWKArt::Mesh(TEXT("SM_PineA")) != nullptr;
+    TArray<FTransform> Pines;
+    TArray<FTransform> Aspens;
     const auto Away = [](const FVector2D& At, double Radius)
     {
         for (const FTNWKValleyPlace& Place : FShape::Places())
@@ -369,10 +397,14 @@ void ATNWKOpeningValley::BuildGrowth()
         Trunks.Add(FTransform(Turn, Foot + FVector(0, 0, Tall * 0.25), FVector(Tall * 0.00035, Tall * 0.00035, Tall * 0.005)));
         Low.Add(FTransform(Turn, Foot + FVector(0, 0, Tall * 0.48), FVector(Tall * 0.0040, Tall * 0.0040, Tall * 0.0056)));
         High.Add(FTransform(Turn, Foot + FVector(0, 0, Tall * 0.77), FVector(Tall * 0.0027, Tall * 0.0027, Tall * 0.0050)));
+        Pines.Add(FTransform(Turn, Foot, FVector(Tall * 0.001)));
     }
-    Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Trunks, true, 45000.0, true);
-    Scatter(EShape::Cone, FLinearColor(0.045f, 0.075f, 0.040f), Low, false, 0.0, true);
-    Scatter(EShape::Cone, FLinearColor(0.060f, 0.095f, 0.050f), High, false, 0.0, true);
+    Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Trunks, true, 45000.0, !bArt); // With art, only something to walk into.
+    if (!bArt)
+    {
+        Scatter(EShape::Cone, FLinearColor(0.045f, 0.075f, 0.040f), Low, false, 0.0, true);
+        Scatter(EShape::Cone, FLinearColor(0.060f, 0.095f, 0.050f), High, false, 0.0, true);
+    }
 
     // Aspens keep to the water.
     TArray<FTransform> Stems;
@@ -385,10 +417,11 @@ void ATNWKOpeningValley::BuildGrowth()
         const double Tall = Random.FRandRange(520.0f, 860.0f);
         const FVector Foot = Land.On(At.X, At.Y, -20.0);
         Stems.Add(FTransform(FRotator(Random.FRandRange(-3.0f, 3.0f), 0, 0), Foot + FVector(0, 0, Tall * 0.4), FVector(0.17, 0.17, Tall * 0.008)));
+        Aspens.Add(FTransform(FRotator(0, Random.GetCurrentSeed() % 360, 0), Foot, FVector(Tall * 0.0011)));
         Crowns.Add(FTransform(FRotator(0, Random.FRandRange(0.0f, 360.0f), 0), Foot + FVector(0, 0, Tall * 0.86), FVector(Tall * 0.0040, Tall * 0.0036, Tall * 0.0052)));
     }
-    Scatter(EShape::Cylinder, TNWKGreybox::Cloth, Stems, true, 40000.0, true);
-    Scatter(EShape::Sphere, FLinearColor(0.150f, 0.195f, 0.075f), Crowns, false, 0.0, true);
+    Scatter(EShape::Cylinder, TNWKGreybox::Cloth, Stems, true, 40000.0, !bArt);
+    if (!bArt) { Scatter(EShape::Sphere, FLinearColor(0.150f, 0.195f, 0.075f), Crowns, false, 0.0, true); }
 
     // Scrub, tufts and stones: most of them where the player rides.
     TArray<FTransform> Bushes;
@@ -415,9 +448,196 @@ void ATNWKOpeningValley::BuildGrowth()
             }
         }
     }
+    if (bArt)
+    {
+        Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones, true, 30000.0, false);
+        BuildArt(Pines, Aspens, Bushes, Stones);
+        return;
+    }
     Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones, true, 30000.0, true);
     Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes, false, 22000.0, false);
     Scatter(EShape::Cone, FLinearColor(0.20f, 0.21f, 0.09f), Tufts, false, 7000.0, false);
+}
+
+void ATNWKOpeningValley::BuildArt(const TArray<FTransform>& Pines, const TArray<FTransform>& Aspens, const TArray<FTransform>& Bushes, const TArray<FTransform>& Stones)
+{
+    using FShape = FTNWKValleyShape;
+    const FShape& Land = FShape::Get();
+    FRandomStream Random(1904); // Its own numbers, so what stood where it did still does.
+    const TCHAR* const PineNames[] = { TEXT("SM_PineA"), TEXT("SM_PineB"), TEXT("SM_PineC") };
+    const TCHAR* const AspenNames[] = { TEXT("SM_AspenA"), TEXT("SM_AspenB") };
+    const TCHAR* const ScrubNames[] = { TEXT("SM_ScrubA"), TEXT("SM_ScrubB") };
+    const TCHAR* const RockNames[] = { TEXT("SM_RockA"), TEXT("SM_RockB"), TEXT("SM_RockC") };
+    const TCHAR* const CragNames[] = { TEXT("SM_CragA"), TEXT("SM_CragB") };
+    const auto Deal = [this](TArrayView<const TCHAR* const> Names, const TArray<FTransform>& All, bool bShadow, double Cull)
+    {
+        for (int32 Kind = 0; Kind < Names.Num(); ++Kind)
+        {
+            TArray<FTransform> Mine;
+            for (int32 Index = Kind; Index < All.Num(); Index += Names.Num()) { Mine.Add(All[Index]); }
+            TNWKArt::Scatter(*this, RootComponent, Names[Kind], Mine, bShadow, Cull);
+        }
+    };
+    const auto Somewhere = [&Random]() { return FVector2D(Random.FRandRange(-79000.0f, 91800.0f), Random.FRandRange(-56600.0f, 95000.0f)); };
+    const auto Turned = [&Random](double Lean) { return FRotator(Random.FRandRange(-Lean, Lean), Random.FRandRange(0.0f, 360.0f), Random.FRandRange(-Lean, Lean)); };
+
+    // The woods on the slopes, thinning towards the rock. Nobody can walk there, so they need no trunks to walk into.
+    TArray<FTransform> Woods = Pines;
+    for (int32 Try = 0; Try < 60000 && Woods.Num() < Pines.Num() + 4200; ++Try)
+    {
+        const FVector2D At = Somewhere();
+        const double Hill = FShape::Edge(At);
+        if (Hill < 0.60 || Random.FRand() > 1.15 - Hill * 0.75 + 0.5 * FShape::Patch(At * 0.12)) { continue; }
+        const FVector Foot = Land.On(At.X, At.Y, -40.0);
+        const double Steep = FMath::Abs(Land.HeightAt(At.X + 300.0, At.Y) - Land.HeightAt(At.X - 300.0, At.Y)) + FMath::Abs(Land.HeightAt(At.X, At.Y + 300.0) - Land.HeightAt(At.X, At.Y - 300.0));
+        if (Steep > 780.0) { continue; }
+        Woods.Add(FTransform(Turned(2.0), Foot, FVector(Random.FRandRange(0.6f, 1.35f))));
+    }
+    Deal(PineNames, Woods, true, 0.0);
+    Deal(AspenNames, Aspens, true, 0.0);
+
+    TArray<FTransform> Brush;
+    for (const FTransform& Bush : Bushes)
+    {
+        const FVector At = Bush.GetLocation();
+        Brush.Add(FTransform(Turned(4.0), Land.On(At.X, At.Y, -4.0), FVector(Bush.GetScale3D().Z * 1.15)));
+    }
+    Deal(ScrubNames, Brush, false, 14000.0);
+
+    TArray<FTransform> Rocks;
+    for (const FTransform& Stone : Stones) { Rocks.Add(FTransform(Stone.GetRotation(), Stone.GetLocation(), Stone.GetScale3D() * 0.55)); }
+    for (int32 Try = 0; Try < 9000 && Rocks.Num() < Stones.Num() + 700; ++Try) // Pebbles and creek stones: too low to trip on.
+    {
+        const FVector2D At = Somewhere();
+        const double Water = FShape::CreekDistance(At);
+        if (Water > 1500.0 && Random.FRand() > 0.03f) { continue; }
+        if (Water < 420.0 || FShape::RoadDistance(At) < 260.0 || FShape::Edge(At) > 0.6 || FMath::Max(FMath::Abs(At.X), FMath::Abs(At.Y)) < 5400.0) { continue; }
+        Rocks.Add(FTransform(Turned(25.0), Land.On(At.X, At.Y, -2.0), FVector(Random.FRandRange(0.14f, 0.42f))));
+    }
+    Deal(RockNames, Rocks, true, 26000.0);
+
+    // Crags break the outline of the high slopes, above anywhere the player can climb.
+    TArray<FTransform> Crags;
+    for (int32 Try = 0; Try < 30000 && Crags.Num() < 300; ++Try)
+    {
+        const FVector2D At = Somewhere();
+        if (FShape::Edge(At) < 0.72 || FShape::RoadDistance(At) < 5200.0) { continue; }
+        const double Steep = FMath::Abs(Land.HeightAt(At.X + 400.0, At.Y) - Land.HeightAt(At.X - 400.0, At.Y)) + FMath::Abs(Land.HeightAt(At.X, At.Y + 400.0) - Land.HeightAt(At.X, At.Y - 400.0));
+        if (Steep < 620.0) { continue; }
+        const double Size = Random.FRandRange(0.7f, 2.6f);
+        Crags.Add(FTransform(Turned(10.0), Land.On(At.X, At.Y, -330.0 * Size), FVector(Size * 1.5, Size * 1.5, Size * Random.FRandRange(0.9f, 1.5f))));
+    }
+    Deal(CragNames, Crags, false, 0.0);
+
+    if (UMaterialInterface* Leaf = TNWKArt::Material(TEXT("M_Plant")))
+    {
+        GrassPaint = UMaterialInstanceDynamic::Create(Leaf, this);
+        GrassPaint->SetScalarParameterValue(TEXT("Near"), 5200.0f);
+        SetActorTickEnabled(true);
+    }
+}
+
+namespace
+{
+    constexpr double GrassTile = 1300.0;
+    constexpr int32 GrassReach = 4; // Tiles each way: 52 m, where the last of it has shrunk away.
+    const TCHAR* const GrassNames[] = { TEXT("SM_GrassA"), TEXT("SM_GrassB"), TEXT("SM_GrassC"), TEXT("SM_GrassD") };
+}
+
+void ATNWKOpeningValley::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    const APlayerController* Eyes = GetWorld()->GetFirstPlayerController();
+    if (!Eyes || !Eyes->PlayerCameraManager) { return; }
+    const FVector From = Eyes->PlayerCameraManager->GetCameraLocation();
+    const FIntPoint Here(FMath::FloorToInt32(From.X / GrassTile), FMath::FloorToInt32(From.Y / GrassTile));
+
+    // The squares wanted but not grown, nearest first. A few a frame, or all at once behind a cover's cut.
+    TArray<FIntPoint> Wanted;
+    for (int32 I = -GrassReach; I <= GrassReach; ++I)
+    {
+        for (int32 J = -GrassReach; J <= GrassReach; ++J)
+        {
+            const FIntPoint Tile = Here + FIntPoint(I, J);
+            if (!Grass.ContainsByPredicate([&Tile](const FGrassTile& Each) { return Each.At == Tile; })) { Wanted.Add(Tile); }
+        }
+    }
+    if (Wanted.IsEmpty()) { return; }
+    Wanted.Sort([&Here](const FIntPoint& A, const FIntPoint& B) { return (A - Here).SizeSquared() < (B - Here).SizeSquared(); });
+    const int32 Few = Wanted.Num() > (2 * GrassReach + 1) * 3 ? Wanted.Num() : 2;
+    for (int32 Index = 0; Index < FMath::Min(Few, Wanted.Num()); ++Index) { GrowTile(Wanted[Index]); }
+}
+
+void ATNWKOpeningValley::GrowTile(const FIntPoint& Tile)
+{
+    using FShape = FTNWKValleyShape;
+    const FShape& Land = FShape::Get();
+    const APlayerController* Eyes = GetWorld()->GetFirstPlayerController();
+    const FVector From = Eyes->PlayerCameraManager->GetCameraLocation();
+    const FIntPoint Here(FMath::FloorToInt32(From.X / GrassTile), FMath::FloorToInt32(From.Y / GrassTile));
+
+    // Take over a square that has been left behind, or make one more.
+    FGrassTile* Mine = Grass.FindByPredicate([&Here](const FGrassTile& Each) { return FMath::Max(FMath::Abs(Each.At.X - Here.X), FMath::Abs(Each.At.Y - Here.Y)) > GrassReach; });
+    if (!Mine)
+    {
+        Mine = &Grass.AddDefaulted_GetRef();
+        for (const TCHAR* Name : GrassNames)
+        {
+            UInstancedStaticMeshComponent* Part = NewObject<UInstancedStaticMeshComponent>(this);
+            Part->SetMobility(EComponentMobility::Movable);
+            Part->SetStaticMesh(TNWKArt::Mesh(Name));
+            Part->SetMaterial(0, GrassPaint);
+            Part->SetCollisionProfileName(TEXT("NoCollision"));
+            Part->SetCanEverAffectNavigation(false);
+            Part->SetCastShadow(false);
+            Part->SetAffectDistanceFieldLighting(false); // Or each clump shuts out its own sky, and turns black in the shade.
+            Part->SetupAttachment(RootComponent);
+            Part->RegisterComponent();
+            GrassParts.Add(Part);
+            Mine->Parts.Add(Part);
+        }
+    }
+    Mine->At = Tile;
+
+    // The same square always grows the same grass.
+    FRandomStream Random(static_cast<int32>(HashCombine(GetTypeHash(Tile.X), GetTypeHash(Tile.Y))));
+    TArray<FTransform> Blades[UE_ARRAY_COUNT(GrassNames)];
+    for (int32 Clump = 0; Clump < 300; ++Clump)
+    {
+        const FVector2D At((Tile.X + Random.FRand()) * GrassTile, (Tile.Y + Random.FRand()) * GrassTile);
+        const float Chance = Random.FRand();
+        const float Size = Random.FRandRange(0.65f, 1.35f);
+        const float Turn = Random.FRandRange(0.0f, 360.0f);
+        // The ride maps are level, with one straight road; everything else out here is the valley or nothing.
+        const bool bRide = FMath::Abs(At.X - FTNWKOpeningPlaces::Road.X) < 9000.0;
+        if (!bRide && (At.X < FShape::MinX || At.X > FShape::MaxX || At.Y < FShape::MinY || At.Y > FShape::MaxY)) { continue; }
+        const double Patch = FShape::Patch(At);
+        double Thick = 0.62 + 1.1 * Patch;
+        if (bRide)
+        {
+            Thick *= FMath::SmoothStep(170.0, 420.0, FMath::Abs(At.X - FTNWKOpeningPlaces::Road.X)) * (At.Y > FTNWKOpeningPlaces::StationY && At.Y < FTNWKOpeningPlaces::StationY + 1900.0 ? 0.0 : 1.0);
+        }
+        else
+        {
+            Thick *= FMath::SmoothStep(170.0, 420.0, FShape::RoadDistance(At)) * FMath::SmoothStep(620.0, 1000.0, FShape::CreekDistance(At));
+            Thick *= FMath::SmoothStep(4300.0, 6200.0, FMath::Max(FMath::Abs(At.X), FMath::Abs(At.Y))) * (1.0 - 0.75 * FShape::Wooded(At));
+        }
+        if (Chance > Thick) { continue; }
+        const double DX = bRide ? 0.0 : Land.HeightAt(At.X + 60.0, At.Y) - Land.HeightAt(At.X - 60.0, At.Y);
+        const double DY = bRide ? 0.0 : Land.HeightAt(At.X, At.Y + 60.0) - Land.HeightAt(At.X, At.Y - 60.0);
+        if (FMath::Abs(DX) + FMath::Abs(DY) > 95.0) { continue; }
+        const FQuat Lie = FQuat::FindBetweenNormals(FVector::UpVector, FVector(-DX, -DY, 120.0).GetSafeNormal()) * FQuat(FVector::UpVector, FMath::DegreesToRadians(Turn));
+        const int32 Kind = (Patch + Random.FRandRange(-0.35f, 0.35f) > 0.05 ? 0 : 2) + (Random.FRand() < 0.35f ? 1 : 0);
+        Blades[Kind].Add(FTransform(Lie, bRide ? FVector(At, 0.0) : Land.On(At.X, At.Y), FVector(Size, Size, Size * Random.FRandRange(0.8f, 1.15f))));
+    }
+    for (int32 Kind = 0; Kind < Mine->Parts.Num(); ++Kind)
+    {
+        if (UInstancedStaticMeshComponent* Part = Mine->Parts[Kind].Get())
+        {
+            Part->ClearInstances();
+            if (!Blades[Kind].IsEmpty()) { Part->AddInstances(Blades[Kind], false); }
+        }
+    }
 }
 
 void ATNWKOpeningValley::BuildPlaces()

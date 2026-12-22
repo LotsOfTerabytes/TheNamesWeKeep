@@ -31,6 +31,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningPlaces.h"
 #include "Opening/TNWKOpeningSound.h"
@@ -373,7 +374,8 @@ void ATNWKOpeningDirector::DressLevel()
         else if (Size.X >= 500.0 && Size.Y >= 500.0) { Colour = Cloth * 0.8f; }  // Houses.
         else if (Size.GetMax() >= 280.0 && Size.Z > 60.0) { Colour = PaleWood; } // Walls.
         else if (Size.Z <= 2.0) { Colour = Paper; }                              // Chalk on the floor.
-        Part->SetMaterial(0, Material(Colour, SurfaceFor(Colour)));
+        UMaterialInterface* Painted = Size.X > 5000.0 ? TNWKArt::ValleyGround() : nullptr; // Mercy's yard is part of the valley.
+        Part->SetMaterial(0, Painted ? Painted : Material(Colour, SurfaceFor(Colour)));
     }
 }
 

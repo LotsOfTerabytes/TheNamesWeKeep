@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "TNWKOpeningValley.generated.h"
 
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 
 /** A named place in the valley. North is +X and east is +Y, the way the sun runs. */
@@ -52,6 +54,10 @@ struct FTNWKValleyShape
     static double CreekDistance(const FVector2D& At);
     /** 0 in the middle of the valley, 1 where the hillside gets too steep to climb. */
     static double Edge(const FVector2D& At);
+    /** 0 open ground, 1 under the pines. */
+    static double Wooded(const FVector2D& At);
+    /** Ragged patches a few metres across, about -1 to 1: where grass and brush gather. */
+    static double Patch(const FVector2D& At);
 
 private:
     FTNWKValleyShape();
@@ -68,13 +74,29 @@ class ATNWKOpeningValley : public AActor
 public:
     ATNWKOpeningValley();
     void Build();
+    virtual void Tick(float DeltaSeconds) override;
 
 private:
     void BuildGround();
     void BuildWater();
     void BuildGrowth();
     void BuildPlaces();
+    /** The painted plants (docs/ART_OVERHAUL_PLAN.md, A1), standing where the grey-box ones stood, and more besides. */
+    void BuildArt(const TArray<FTransform>& Pines, const TArray<FTransform>& Aspens, const TArray<FTransform>& Bushes, const TArray<FTransform>& Stones);
+    void GrowTile(const FIntPoint& Tile);
 
     UPROPERTY(Transient)
     TArray<TObjectPtr<UProceduralMeshComponent>> Ground;
+
+    /** Grass stands only near the camera, a square of it at a time. It shrinks to nothing before its square goes, so none is seen to come or go. */
+    struct FGrassTile
+    {
+        FIntPoint At = FIntPoint(MAX_int32, MAX_int32);
+        TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Parts;
+    };
+    TArray<FGrassTile> Grass;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UInstancedStaticMeshComponent>> GrassParts;
+    UPROPERTY(Transient)
+    TObjectPtr<UMaterialInstanceDynamic> GrassPaint;
 };
