@@ -91,10 +91,10 @@ bool FTNWKCameraComfortTest::RunTest(const FString& Parameters)
     }
     TestNearlyEqual(TEXT("No turn without look input"), Rig.GetViewYaw(), 0.0f, 1.0e-4f);
 
-    // Auto-recentre on: eases to the facing about 0.6 s after the delay, and yields to look input.
+    // Auto-recentre on: drifts to the facing after the delay, and yields to look input.
     Settings.bAutoRecentre = true;
     Rig.Reset(OnFoot, Input.TargetPivot, 0.0f, 0.0f);
-    const int32 Frames = FMath::CeilToInt((Settings.RecentreDelay + 0.65f) / Dt);
+    const int32 Frames = FMath::CeilToInt((Settings.RecentreDelay + Settings.AutoRecentreTimeConstant * 3.2f) / Dt);
     for (int32 Step = 0; Step < Frames; ++Step)
     {
         Rig.Update(Dt, Input, Settings, NoHit);

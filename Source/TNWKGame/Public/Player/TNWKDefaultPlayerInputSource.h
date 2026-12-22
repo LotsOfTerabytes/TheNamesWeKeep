@@ -19,6 +19,7 @@ class UEnhancedPlayerInput;
  *  - Move: left stick / W A S D. Look: right stick / mouse (raw, no acceleration).
  *  - Primary verb: Cross / E. Back: Circle / Q. Adjust: Square / R. Mount: Triangle / F.
  *  - Aim: L2 / right mouse. Camera button (recentre, or swap shoulder while aiming): R3 / middle mouse / V.
+ *  - Jump: D-pad down / Space. Camera distance: mouse wheel.
  *  - Run: full stick deflection / Left Shift held. Walk toggle: Left Ctrl.
  */
 UCLASS(Transient)
@@ -32,11 +33,14 @@ public:
     virtual void SampleFrame(float DeltaSeconds, FTNWKPlayerInputFrame& OutFrame) override;
 
     /** Gamepad look rates at full deflection (degrees per second), with a squared response curve. */
-    float GamepadYawRate = 180.0f;
-    float GamepadPitchRate = 120.0f;
+    float GamepadYawRate = 220.0f;
+    float GamepadPitchRate = 140.0f;
 
     /** Mouse degrees per count. Raw: no acceleration. */
     float MouseDegreesPerCount = 0.16f;
+
+    /** Vertical look as a share of horizontal, so a small hand movement does not throw the view at the sky. */
+    float MousePitchScale = 0.8f;
 
     /** Hold-or-toggle stand-ins for ENG-05's trigger (D-CH-08: never more than one press). */
     bool bAimToggle = false;
@@ -76,6 +80,10 @@ private:
     TObjectPtr<UInputAction> Adjust;
     UPROPERTY(Transient)
     TObjectPtr<UInputAction> Mount;
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> Jump;
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> Zoom;
 
     bool bPrevRun = false;
     bool bPrevWalk = false;
@@ -85,6 +93,7 @@ private:
     bool bPrevBack = false;
     bool bPrevAdjust = false;
     bool bPrevMount = false;
+    bool bPrevJump = false;
     bool bAimLatched = false;
     bool bRunLatched = false;
     ETNWKInputDevice LastDevice = ETNWKInputDevice::Unknown;

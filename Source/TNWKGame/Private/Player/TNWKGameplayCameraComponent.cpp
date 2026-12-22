@@ -314,8 +314,20 @@ FVector2D UTNWKGameplayCameraComponent::ApplyComfortInvert(const FTNWKCameraComf
     return Pad + Mouse;
 }
 
+void UTNWKGameplayCameraComponent::AddZoom(float Steps)
+{
+    if (Steps != 0.0f)
+    {
+        ZoomWanted = FMath::Clamp(ZoomWanted * FMath::Pow(0.88f, FMath::Clamp(Steps, -4.0f, 4.0f)), MinZoom, MaxZoom);
+    }
+}
+
 void UTNWKGameplayCameraComponent::AddLookInput(const FTNWKPlayerInputFrame& Frame)
 {
+    if (Frame.Device != ETNWKInputDevice::Unknown)
+    {
+        bLookingWithPad = Frame.Device == ETNWKInputDevice::DualShock4;
+    }
     if (!Frame.HasLookInput())
     {
         return;
@@ -477,8 +489,10 @@ void UTNWKGameplayCameraComponent::GetCameraView(float DeltaTime, FMinimalViewIn
 
     const FTNWKCameraComfort& Comfort = UTNWKCameraComfortSettings::Get()->GetComfort();
     RigSettings.HorizontalFOV = Comfort.HorizontalFOV;
-    RigSettings.DistanceScale = Comfort.GetDistanceScale();
-    RigSettings.bAutoRecentre = Comfort.bAutoRecentre;
+    Zoom = FMath::FInterpTo(Zoom, ZoomWanted, DeltaTime, 12.0f);
+    RigSettings.DistanceScale = Comfort.GetDistanceScale() * Zoom;
+    // With a mouse the hand is always on the view: it only ever turns when the player turns it.
+    RigSettings.bAutoRecentre = Comfort.bAutoRecentre && bLookingWithPad;
 
     FTNWKCameraRigInput Input;
     GatherTarget(Input, Comfort);

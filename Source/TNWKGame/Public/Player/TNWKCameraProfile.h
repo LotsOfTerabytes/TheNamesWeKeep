@@ -29,7 +29,7 @@ struct TNWKGAME_API FTNWKCameraProfileData
 
     /** Boom length behind the shoulder point at level pitch, before the comfort distance scale. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boom", meta = (ClampMin = "0", ClampMax = "900"))
-    float BoomLength = 300.0f;
+    float BoomLength = 350.0f;
 
     /** Boom scale when pitched fully down (PitchMin). */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boom", meta = (ClampMin = "0.3", ClampMax = "1.5"))
@@ -48,10 +48,10 @@ struct TNWKGAME_API FTNWKCameraProfileData
     float FOVOffset = 0.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pitch", meta = (ClampMin = "-89", ClampMax = "0"))
-    float PitchMin = -60.0f;
+    float PitchMin = -70.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pitch", meta = (ClampMin = "0", ClampMax = "89"))
-    float PitchMax = 50.0f;
+    float PitchMax = 60.0f;
 
     /** Pitch a manual recentre returns to. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Pitch", meta = (ClampMin = "-45", ClampMax = "30"))
@@ -59,11 +59,11 @@ struct TNWKGAME_API FTNWKCameraProfileData
 
     /** Horizontal pivot lag, exponential rate per second; 0 is rigid. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lag", meta = (ClampMin = "0", ClampMax = "60"))
-    float PivotLagSpeed = 14.0f;
+    float PivotLagSpeed = 22.0f;
 
     /** Vertical pivot lag rate per second; lower values settle mount and step motion. 0 is rigid. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lag", meta = (ClampMin = "0", ClampMax = "60"))
-    float VerticalLagSpeed = 10.0f;
+    float VerticalLagSpeed = 12.0f;
 
     /** Seconds to blend into this profile. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Blend", meta = (ClampMin = "0", ClampMax = "3"))

@@ -531,11 +531,11 @@ void ATNWKOpeningDirector::OpenControls(TFunction<void()> Back)
     Menu.Title = LOCTEXT("Controls", "Controls");
     Menu.bFullScreen = false;
     Menu.BackButton = 0;
-    Menu.Body.Add(LOCTEXT("CtlMove", "Walk or ride:  W A S D, or the left stick"));
-    Menu.Body.Add(LOCTEXT("CtlLook", "Look:  mouse, or the right stick"));
-    Menu.Body.Add(LOCTEXT("CtlRun", "Run:  Shift, or push the left stick all the way"));
+    Menu.Body.Add(LOCTEXT("CtlMove", "Walk or ride where you look:  W A S D, or the left stick"));
+    Menu.Body.Add(LOCTEXT("CtlLook", "Look:  mouse, or the right stick. The mouse wheel moves the camera closer or further"));
+    Menu.Body.Add(LOCTEXT("CtlRun", "Run or gallop:  hold Shift, or push the left stick all the way.  Ctrl walks.  Space jumps"));
     Menu.Body.Add(LOCTEXT("CtlUse", "Use what is in front of you:  E, or Cross. Hold it when the prompt says so"));
-    Menu.Body.Add(LOCTEXT("CtlMount", "Mount and get down:  F, or Triangle"));
+    Menu.Body.Add(LOCTEXT("CtlMount", "Mount and get down:  F, or Triangle. The horse pulls up first"));
     Menu.Body.Add(LOCTEXT("CtlChoose", "Choose an answer:  arrow keys and E, the mouse, or the D-pad and Cross"));
     Menu.Body.Add(LOCTEXT("CtlObjective", "Show the objective again:  Tab, or Share"));
     Menu.Body.Add(LOCTEXT("CtlPause", "Pause:  Escape, or Options"));
@@ -548,6 +548,37 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
     UTNWKOpeningSettings* Settings = UTNWKOpeningSettings::Get();
     const auto Change = [this, Back, Settings](int32 Button, int32 Delta, bool bWrap)
     {
+        if (Button == 7)
+        {
+            Settings->bSmootherMotion = !Settings->bSmootherMotion;
+            Settings->SaveConfig();
+            ApplySettings();
+            OpenSettings(Back, Button);
+            return;
+        }
+        if (Button >= 4 && Button <= 6)
+        {
+            // The camera's own comfort options (US-GPL-07), kept in their own store.
+            FTNWKCameraComfort Comfort = UTNWKCameraComfortSettings::Get()->GetComfort();
+            if (Button == 4)
+            {
+                Comfort.bInvertYMouse = !Comfort.bInvertYMouse;
+                Comfort.bInvertYGamepad = Comfort.bInvertYMouse;
+            }
+            else if (Button == 5)
+            {
+                const float Next = Comfort.HorizontalFOV + 5.0f * static_cast<float>(Delta);
+                Comfort.HorizontalFOV = bWrap && Next > 100.0f ? 70.0f : FMath::Clamp(Next, 70.0f, 100.0f);
+            }
+            else
+            {
+                const int32 Next = static_cast<int32>(Comfort.Distance) + Delta;
+                Comfort.Distance = static_cast<ETNWKCameraDistance>(bWrap ? (Next + 3) % 3 : FMath::Clamp(Next, 0, 2));
+            }
+            UTNWKCameraComfortSettings::Get()->SetComfort(Comfort);
+            OpenSettings(Back, Button);
+            return;
+        }
         int32* Value = Button == 0 ? &Settings->MouseSpeed : Button == 1 ? &Settings->Brightness : Button == 2 ? &Settings->Sound : Button == 3 ? &Settings->Voices : nullptr;
         if (!Value) { return; }
         const int32 Most = Button == 1 ? UTNWKOpeningSettings::MaxBrightness : UTNWKOpeningSettings::MaxMouseSpeed;
@@ -561,18 +592,23 @@ void ATNWKOpeningDirector::OpenSettings(TFunction<void()> Back, int32 Row)
     FTNWKPlayMenu Menu;
     Menu.Title = LOCTEXT("Settings", "Settings");
     Menu.bFullScreen = false;
-    Menu.BackButton = 4;
+    Menu.BackButton = 8;
     Menu.FirstSelected = Row;
     Menu.Body.Add(LOCTEXT("SettingsHelp", "Left and right change a setting, or click it to step it up."));
     Menu.Buttons.Add(FText::Format(LOCTEXT("MouseSpeed", "Mouse speed: {0} of {1}"), Settings->MouseSpeed, UTNWKOpeningSettings::MaxMouseSpeed));
     Menu.Buttons.Add(FText::Format(LOCTEXT("Brightness", "Brightness: {0} of {1}"), Settings->Brightness, UTNWKOpeningSettings::MaxBrightness));
     Menu.Buttons.Add(Settings->Sound > 0 ? FText::Format(LOCTEXT("Sound", "Sound: {0} of 10"), Settings->Sound) : LOCTEXT("SoundOff", "Sound: off"));
     Menu.Buttons.Add(Settings->Voices > 0 ? FText::Format(LOCTEXT("Voices", "Voices: {0} of 10"), Settings->Voices) : LOCTEXT("VoicesOff", "Voices: off"));
+    const FTNWKCameraComfort& Comfort = UTNWKCameraComfortSettings::Get()->GetComfort();
+    Menu.Buttons.Add(Comfort.bInvertYMouse ? LOCTEXT("InvertOn", "Look up and down: reversed") : LOCTEXT("InvertOff", "Look up and down: normal"));
+    Menu.Buttons.Add(FText::Format(LOCTEXT("Fov", "Field of view: {0} degrees"), FMath::RoundToInt(Comfort.HorizontalFOV)));
+    Menu.Buttons.Add(Comfort.Distance == ETNWKCameraDistance::Near ? LOCTEXT("CamNear", "Camera: close") : Comfort.Distance == ETNWKCameraDistance::Far ? LOCTEXT("CamFar", "Camera: far") : LOCTEXT("CamStandard", "Camera: standard"));
+    Menu.Buttons.Add(Settings->bSmootherMotion ? LOCTEXT("PictureSmooth", "Picture: smoother motion") : LOCTEXT("PictureSharp", "Picture: sharper detail"));
     Menu.Buttons.Add(LOCTEXT("CtlBack", "Back"));
     Menu.OnAdjust = [Change](int32 Button, int32 Delta) { Change(Button, Delta, false); };
     Hud->OpenMenu(Menu, FTNWKOnMenuChosen::CreateWeakLambda(this, [Back, Change](int32 Button)
     {
-        if (Button == 4) { Back(); }
+        if (Button == 8) { Back(); }
         else { Change(Button, 1, true); }
     }));
 }
@@ -588,6 +624,12 @@ void ATNWKOpeningDirector::ApplySettings()
         {
             if (UTNWKDefaultPlayerInputSource* Source = Cast<UTNWKDefaultPlayerInputSource>(Each)) { Source->MouseDegreesPerCount = Settings->MouseDegreesPerCount(); }
         }
+    }
+    if (IConsoleVariable* Method = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod")))
+    {
+        // 2 is temporal AA upsampling, 4 is TSR. Only touched once the player has asked for a change.
+        if (Settings->bSmootherMotion || bMotionChanged) { Method->SetWithCurrentPriority(Settings->bSmootherMotion ? 2 : 4); }
+        bMotionChanged = Settings->bSmootherMotion;
     }
     if (UTNWKAtmosphereDirector* Sky = Atmosphere.Get()) { Sky->SetPlayerBrightness(Settings->BrightnessStops()); }
     if (IConsoleVariable* Voices = IConsoleManager::Get().FindConsoleVariable(TEXT("tnwk.Dialogue.VoiceVolume"))) { Voices->SetWithCurrentPriority(Settings->VoiceVolume()); }
@@ -625,7 +667,7 @@ void ATNWKOpeningDirector::LookToSpeaker(float DeltaSeconds)
     SinceLook = Input().HasLookInput() ? 0.0f : SinceLook + DeltaSeconds;
     const ATNWKGreyboxPerson* Speaker = Person(HeardFrom);
     const APlayerController* PC = Controller();
-    if (!bPlayerSeated || !bHasControl || SinceLook < 2.0f || !Speaker || !Speaker->GetFigure()->IsSpeaking() || !PC || !PC->PlayerCameraManager
+    if (!bPlayerSeated || !bHasControl || SinceLook < 5.0f || !Speaker || !Speaker->GetFigure()->IsSpeaking() || !PC || !PC->PlayerCameraManager
         || !UTNWKCameraComfortSettings::Get()->GetComfort().bAutoRecentre)
     {
         return;

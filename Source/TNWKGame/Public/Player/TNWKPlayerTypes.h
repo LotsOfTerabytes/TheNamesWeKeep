@@ -212,6 +212,13 @@ struct TNWKGAME_API FTNWKPlayerInputFrame
     UPROPERTY(BlueprintReadOnly, Category = "Input")
     bool bMountDown = false;
 
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    bool bJumpPressed = false;
+
+    /** Mouse wheel notches this frame: positive brings the camera closer. */
+    UPROPERTY(BlueprintReadOnly, Category = "Input")
+    float ZoomSteps = 0.0f;
+
     bool HasLookInput() const
     {
         return !LookGamepadDegrees.IsNearlyZero(1.0e-4) || !LookMouseDegrees.IsNearlyZero(1.0e-4);

@@ -34,13 +34,13 @@ public:
     TObjectPtr<UTNWKCameraProfileSet> CameraProfiles;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Playable|Speed", meta = (ClampMin = "50", ClampMax = "400"))
-    float WalkSpeed = 150.0f;
+    float WalkSpeed = 165.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Playable|Speed", meta = (ClampMin = "100", ClampMax = "600"))
-    float JogSpeed = 320.0f;
+    float JogSpeed = 390.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Playable|Speed", meta = (ClampMin = "200", ClampMax = "900"))
-    float RunSpeed = 520.0f;
+    float RunSpeed = 620.0f;
 
     float GetSpeedForGait(ETNWKMoveGait Gait) const;
 };

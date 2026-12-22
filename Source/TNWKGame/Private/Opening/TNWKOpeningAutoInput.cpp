@@ -31,11 +31,15 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
         const double Away = To.Size2D();
         if (Horse)
         {
-            // Reins: pace forward, steer towards the goal, and slow before it.
-            const float Off = FMath::FindDeltaAngleDegrees(static_cast<float>(Horse->GetActorRotation().Yaw), static_cast<float>(To.Rotation().Yaw));
-            OutFrame.bMoveFromStick = true;
-            OutFrame.Move.X = FMath::Clamp(Off / 25.0f, -1.0f, 1.0f);
-            OutFrame.Move.Y = Away > Goal.StopWithin ? (Away > 1500.0 && FMath::Abs(Off) < 40.0f ? 0.6 : 0.25) : 0.0;
+            // Push towards the goal as the camera sees it, and slow before it.
+            if (Away > Goal.StopWithin)
+            {
+                const float Off = FMath::FindDeltaAngleDegrees(static_cast<float>(Horse->GetActorRotation().Yaw), static_cast<float>(To.Rotation().Yaw));
+                const float CameraYaw = PC->PlayerCameraManager ? static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw) : 0.0f;
+                const FVector Local = FRotator(0, -CameraYaw, 0).RotateVector(To.GetSafeNormal2D());
+                OutFrame.bMoveFromStick = true;
+                OutFrame.Move = FVector2D(Local.Y, Local.X) * (Away > 1500.0 && FMath::Abs(Off) < 40.0f ? 0.6 : 0.25);
+            }
         }
         else if (Away > Goal.StopWithin)
         {
@@ -51,10 +55,10 @@ void UTNWKOpeningAutoInput::SampleFrame(float DeltaSeconds, FTNWKPlayerInputFram
             }
         }
     }
-    if (Goal.MoveTo.IsSet() && PC->PlayerCameraManager && !Horse)
+    if (Goal.MoveTo.IsSet() && PC->PlayerCameraManager)
     {
         // Look where the goal is, at the pace of a hand on a mouse.
-        const float Want = static_cast<float>((Goal.MoveTo.GetValue() - Amos->GetActorLocation()).Rotation().Yaw);
+        const float Want = static_cast<float>((Goal.MoveTo.GetValue() - (Horse ? Horse->GetActorLocation() : Amos->GetActorLocation())).Rotation().Yaw);
         const float Turn = FMath::FindDeltaAngleDegrees(static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw), Want);
         OutFrame.LookMouseDegrees.X = FMath::Clamp(Turn, -200.0f * DeltaSeconds, 200.0f * DeltaSeconds);
     }

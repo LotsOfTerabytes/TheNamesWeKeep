@@ -45,6 +45,8 @@ namespace
 UInputAction* UTNWKDefaultPlayerInputSource::MakeAction(const TCHAR* Name, bool bAxis2D)
 {
     UInputAction* Action = NewObject<UInputAction>(this, FName(Name));
+    // W with S, or two fingers on one direction, must add up rather than the last key winning.
+    Action->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;
     Action->ValueType = bAxis2D ? EInputActionValueType::Axis2D : EInputActionValueType::Boolean;
     return Action;
 }
@@ -71,6 +73,8 @@ void UTNWKDefaultPlayerInputSource::BindToPlayer(APlayerController* PlayerContro
         Back = MakeAction(TEXT("IA_TEMP_Back"), false);
         Adjust = MakeAction(TEXT("IA_TEMP_Adjust"), false);
         Mount = MakeAction(TEXT("IA_TEMP_Mount"), false);
+        Jump = MakeAction(TEXT("IA_TEMP_Jump"), false);
+        Zoom = MakeAction(TEXT("IA_TEMP_Zoom"), true);
 
         Context = NewObject<UInputMappingContext>(this, TEXT("IMC_TEMP_PlayerDefault"));
 
@@ -98,6 +102,9 @@ void UTNWKDefaultPlayerInputSource::BindToPlayer(APlayerController* PlayerContro
         Context->MapKey(Adjust, EKeys::R);
         Context->MapKey(Mount, EKeys::Gamepad_FaceButton_Top);
         Context->MapKey(Mount, EKeys::F);
+        Context->MapKey(Jump, EKeys::Gamepad_DPad_Down);
+        Context->MapKey(Jump, EKeys::SpaceBar);
+        Context->MapKey(Zoom, EKeys::MouseWheelAxis);
     }
 
     if (const ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer())
@@ -171,7 +178,8 @@ void UTNWKDefaultPlayerInputSource::SampleFrame(float DeltaSeconds, FTNWKPlayerI
     const FVector2D Mouse = ReadAxis2D(Input, LookMouse);
     if (!Mouse.IsNearlyZero())
     {
-        OutFrame.LookMouseDegrees = Mouse * MouseDegreesPerCount;
+        // Degrees per count and nothing else: no smoothing, no acceleration, no frame time, no field of view.
+        OutFrame.LookMouseDegrees = FVector2D(Mouse.X, Mouse.Y * MousePitchScale) * MouseDegreesPerCount;
         LastDevice = ETNWKInputDevice::KeyboardMouse;
     }
     OutFrame.bInvertAlreadyApplied = false;
@@ -186,6 +194,7 @@ void UTNWKDefaultPlayerInputSource::SampleFrame(float DeltaSeconds, FTNWKPlayerI
     const bool bBack = ReadBool(Input, Back);
     const bool bAdjust = ReadBool(Input, Adjust);
     const bool bMount = ReadBool(Input, Mount);
+    const bool bJump = ReadBool(Input, Jump);
 
     if (bRunToggle)
     {
@@ -227,6 +236,8 @@ void UTNWKDefaultPlayerInputSource::SampleFrame(float DeltaSeconds, FTNWKPlayerI
     OutFrame.bAdjustDown = bAdjust;
     OutFrame.bMountPressed = bMount && !bPrevMount;
     OutFrame.bMountDown = bMount;
+    OutFrame.bJumpPressed = bJump && !bPrevJump;
+    OutFrame.ZoomSteps = static_cast<float>(ReadAxis2D(Input, Zoom).X);
 
     bPrevRun = bRun;
     bPrevWalk = bWalk;
@@ -236,4 +247,5 @@ void UTNWKDefaultPlayerInputSource::SampleFrame(float DeltaSeconds, FTNWKPlayerI
     bPrevBack = bBack;
     bPrevAdjust = bAdjust;
     bPrevMount = bMount;
+    bPrevJump = bJump;
 }

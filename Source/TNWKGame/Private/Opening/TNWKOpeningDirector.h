@@ -283,6 +283,7 @@ private:
     bool bHasControl = true;
     bool bCameraStale = false;
     bool bPlayerSeated = false;
+    bool bMotionChanged = false;
     bool bCarrying = false;
     bool bAtEnd = false;
     bool bTreeDown = false;

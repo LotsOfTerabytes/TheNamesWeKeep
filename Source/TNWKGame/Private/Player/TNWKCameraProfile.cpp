@@ -88,12 +88,12 @@ namespace TNWKCameraDefaults
 
         case ETNWKCameraMode::Interior:
             // Mercy's reading room: short boom, tight shoulder, lower ceiling allowance.
-            P.BoomLength = 190.0f;
+            P.BoomLength = 215.0f;
             P.ShoulderOffset = 32.0f;
             P.HeightOffset = 8.0f;
             P.PitchMax = 40.0f;
             P.BlendInTime = 0.4f;
-            P.PivotLagSpeed = 18.0f;
+            P.PivotLagSpeed = 24.0f;
             break;
 
         case ETNWKCameraMode::Carry:
@@ -105,17 +105,17 @@ namespace TNWKCameraDefaults
             P.DefaultPitch = -15.0f;
             P.PartnerSideBias = 1.0f;
             P.BlendInTime = 0.6f;
-            P.PivotLagSpeed = 10.0f;
+            P.PivotLagSpeed = 16.0f;
             break;
 
         case ETNWKCameraMode::Mounted:
             P.PivotOffset = FVector(0.0, 0.0, 40.0);
-            P.BoomLength = 450.0f;
+            P.BoomLength = 520.0f;
             P.ShoulderOffset = 0.0f;
-            P.HeightOffset = 30.0f;
+            P.HeightOffset = 45.0f;
             P.FOVOffset = 5.0f;
-            P.PivotLagSpeed = 8.0f;
-            P.VerticalLagSpeed = 4.0f;
+            P.PivotLagSpeed = 16.0f;
+            P.VerticalLagSpeed = 6.0f;
             P.BlendInTime = 0.6f;
             break;
 

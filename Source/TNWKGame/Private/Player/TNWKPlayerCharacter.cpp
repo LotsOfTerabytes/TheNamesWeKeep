@@ -27,9 +27,9 @@ namespace
 {
     constexpr float CapsuleRadius = 34.0f;
     constexpr float CapsuleHalfHeight = 88.0f;
-    constexpr float FallbackWalk = 150.0f;
-    constexpr float FallbackJog = 320.0f;
-    constexpr float FallbackRun = 520.0f;
+    constexpr float FallbackWalk = 165.0f;
+    constexpr float FallbackJog = 390.0f;
+    constexpr float FallbackRun = 620.0f;
 
     bool IsUnderway(ETNWKInteractionResult Result)
     {
@@ -55,10 +55,17 @@ ATNWKPlayerCharacter::ATNWKPlayerCharacter(const FObjectInitializer& ObjectIniti
     UCharacterMovementComponent* Move = GetCharacterMovement();
     Move->bOrientRotationToMovement = true;
     Move->bUseControllerDesiredRotation = false;
-    Move->RotationRate = FRotator(0.0f, 540.0f, 0.0f);
+    // Full speed in about a fifth of a second and a stop within a step: weight belongs to the figure, not the keys.
+    Move->RotationRate = FRotator(0.0f, 900.0f, 0.0f);
     Move->MaxWalkSpeed = FallbackJog;
-    Move->MaxAcceleration = 1400.0f;
-    Move->BrakingDecelerationWalking = 1600.0f;
+    Move->MaxAcceleration = 2600.0f;
+    Move->BrakingDecelerationWalking = 2600.0f;
+    Move->GroundFriction = 9.0f;
+    Move->MaxStepHeight = 50.0f;
+    Move->SetWalkableFloorAngle(50.0f);
+    Move->JumpZVelocity = 430.0f;
+    Move->GravityScale = 1.25f;
+    Move->AirControl = 0.4f;
 
     GetMesh()->SetRelativeLocation(FVector(0.0, 0.0, -CapsuleHalfHeight));
     GetMesh()->SetRelativeRotation(FRotator(0.0, -90.0, 0.0));
@@ -292,13 +299,26 @@ void ATNWKPlayerCharacter::ApplyInputFrame(const FTNWKPlayerInputFrame& Frame, f
     if (ATNWKHorse* Horse = CurrentHorse.Get())
     {
         // Held intents only (HRS-08): pace from the stick's deflection, or a held key; never a tap count.
-        const float Forward = FMath::Max(0.0f, static_cast<float>(Frame.Move.Y));
-        const float Pace = Frame.bMoveFromStick
-            ? (Frame.bRunActive ? FMath::Min(1.0f, Forward * 1.25f) : Forward)
-            : (Forward > 0.0f ? (Frame.bRunActive ? 1.0f : KeyboardPace) : 0.0f);
-        Horse->SetPaceIntent(Pace);
-        Horse->SetSteerIntent(FMath::Clamp(static_cast<float>(Frame.Move.X), -1.0f, 1.0f));
-        Horse->SetBackIntent(Frame.Move.Y < -0.5);
+        // The horse goes where the rider looks and pushes, the same as on foot, so nothing has to be relearnt.
+        const float Push = FMath::Clamp(static_cast<float>(Frame.Move.Size()), 0.0f, 1.0f);
+        if (Push < 0.05f)
+        {
+            Horse->ClearIntents();
+        }
+        else
+        {
+            bDismountWanted = false;
+            const float Pace = Frame.bMoveFromStick
+                ? (Frame.bRunActive ? FMath::Min(1.0f, Push * 1.25f) : Push)
+                : (Frame.bRunActive ? 1.0f : bWalkToggled ? KeyboardWalkPace : KeyboardPace);
+            Horse->SetHeadingIntent(CameraYaw + FMath::RadiansToDegrees(FMath::Atan2(static_cast<float>(Frame.Move.X), static_cast<float>(Frame.Move.Y))), Pace);
+        }
+        if (bDismountWanted && !TryDismountHorse())
+        {
+            // Pulling up: the same press that asked is remembered until the horse has stopped.
+            DismountPatience -= GetWorld()->GetDeltaSeconds();
+            bDismountWanted = DismountPatience > 0.0f;
+        }
         Intent = FTNWKLocomotionIntent();
         Intent.CameraYaw = CameraYaw;
         return;
@@ -345,6 +365,11 @@ void ATNWKPlayerCharacter::ApplyInputFrame(const FTNWKPlayerInputFrame& Frame, f
     {
         LocomotionIntentHandler.Execute(Intent);
         return;
+    }
+
+    if (Frame.bJumpPressed && !bAiming)
+    {
+        Jump(); // CanJump refuses it in the air or while seated.
     }
 
     // Stand-in until US-ANI-03: Character Movement moves the capsule from the intent.
@@ -530,7 +555,9 @@ void ATNWKPlayerCharacter::RequestVerb(ETNWKVerbRole VerbRole)
     {
         if (CurrentHorse.IsValid())
         {
-            TryDismountHorse();
+            // At a canter this pulls the horse up first; riding on again forgets it.
+            bDismountWanted = !TryDismountHorse();
+            DismountPatience = 4.0f;
         }
         else if (CurrentMount.IsValid())
         {
@@ -666,7 +693,6 @@ bool ATNWKPlayerCharacter::TryDismountHorse()
             return RiderComponent->BeginDismount(Side);
         }
     }
-    UE_LOG(LogTNWKPlayer, Log, TEXT("Dismount refused on both sides (moving, rearing or blocked)."));
     return false;
 }
 
@@ -752,6 +778,7 @@ void ATNWKPlayerCharacter::RestoreOnFoot()
 {
     PendingHorse.Reset();
     CurrentHorse.Reset();
+    bDismountWanted = false;
     SetActorEnableCollision(true);
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     GameplayCamera->SetRiddenActor(nullptr);

@@ -327,7 +327,7 @@ bool FTNWKOpeningKeysTest::RunTest(const FString& Parameters)
     Shoot(TEXT("title"));
     ClickOn(2, TEXT("Settings"));
     Shoot(TEXT("settings"));
-    ClickOn(4, TEXT("Settings")); // Mouse speed, one step up; then back down with the left arrow.
+    ClickOn(8, TEXT("Settings")); // Mouse speed, one step up; then back down with the left arrow.
     ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("A click steps the mouse speed up"), UTNWKOpeningSettings::Get()->MouseSpeed, 6); }, 0.1f));
     Tap(EKeys::Left);
     ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]() { TestEqual(TEXT("Left steps it down"), UTNWKOpeningSettings::Get()->MouseSpeed, 5); }, 0.2f));

@@ -41,9 +41,13 @@ struct TNWKGAME_API FTNWKCameraRigSettings
     bool bAutoRecentre = true;
 
     /** Seconds without look input before auto-recentre may start. */
-    float RecentreDelay = 1.2f;
-    /** Exponential time constant: 0.2 s reaches 95% in 0.6 s, the story's recentre ease. */
+    float RecentreDelay = 2.5f;
+    /** Exponential time constant for the recentre button: 0.2 s reaches 95% in 0.6 s, the story's recentre ease. */
     float RecentreTimeConstant = 0.2f;
+    /** The camera drifting round by itself is far gentler, so it never feels like the view being taken away. */
+    float AutoRecentreTimeConstant = 0.9f;
+    /** Walking towards the camera must not swing it round: past this angle auto-recentre leaves it alone. */
+    float AutoRecentreMaxAngle = 110.0f;
     float RecentreMinSpeed = 50.0f;
 
     /** Probe radius (cm). 18 cm covers the near plane's corners at 10 cm and up to 110 degrees FOV. */
@@ -64,8 +68,8 @@ struct TNWKGAME_API FTNWKCameraRigSettings
     float WhiskerRadiusScale = 0.75f;
 
     /** Soft pull-in and recovery rates (cm/s). Hard hits pull in at once so the near plane never clips. */
-    float PullInSpeed = 600.0f;
-    float RecoverSpeed = 220.0f;
+    float PullInSpeed = 700.0f;
+    float RecoverSpeed = 420.0f;
 
     float ShoulderSwapTime = 0.2f;
     float MaxPivotLag = 60.0f;

@@ -150,13 +150,13 @@ FTNWKOpeningStep ATNWKOpeningDirector::CarryTable(const FText& Objective, const 
             const float Off = FMath::FindDeltaAngleDegrees(TableYaw, Heading);
             if (FMath::Abs(Off) < 125.0f)
             {
-                Turned = TableYaw + FMath::Clamp(Off, -60.0f * DeltaSeconds, 60.0f * DeltaSeconds);
+                Turned = TableYaw + FMath::Clamp(Off, -95.0f * DeltaSeconds, 95.0f * DeltaSeconds);
             }
             if (!Blocked(Feet, Turned)) { TableYaw = Turned; }
 
             const FVector Stride = Wanted->WorldDirection * 26.0;
             UCharacterMovementComponent* Move = Amos->GetCharacterMovement();
-            Move->MaxWalkSpeed = 135.0f;
+            Move->MaxWalkSpeed = 185.0f;
             for (const FVector& Try : { Stride, FVector(Stride.X, 0, 0), FVector(0, Stride.Y, 0) })
             {
                 if (!Try.IsNearlyZero(4.0) && !Blocked(Feet + Try, TableYaw))

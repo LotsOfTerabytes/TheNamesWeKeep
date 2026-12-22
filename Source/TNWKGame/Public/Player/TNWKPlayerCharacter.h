@@ -152,7 +152,7 @@ public:
 
     /** Seconds before a mount or dismount with no animation callback completes (or cancels). */
     UPROPERTY(EditAnywhere, Category = "Player|Horse", meta = (ClampMin = "0.1", ClampMax = "5"))
-    float MountTimeoutSeconds = 0.6f;
+    float MountTimeoutSeconds = 0.35f;
 
     /** How far (cm) Triangle looks for a horse to mount. */
     UPROPERTY(EditAnywhere, Category = "Player|Horse", meta = (ClampMin = "50"))
@@ -160,7 +160,10 @@ public:
 
     /** Pace on keys without the run key held (full pace with it). The stick's deflection is the pace. */
     UPROPERTY(EditAnywhere, Category = "Player|Horse", meta = (ClampMin = "0.1", ClampMax = "1"))
-    float KeyboardPace = 0.6f;
+    float KeyboardPace = 0.7f;
+
+    /** Pace with the walk toggle on. */
+    float KeyboardWalkPace = 0.2f;
 
     UTNWKGameplayCameraComponent* GetGameplayCamera() const { return GameplayCamera; }
     UTNWKInteractionFocusComponent* GetFocus() const { return Focus; }
@@ -205,6 +208,8 @@ private:
     FTNWKLocomotionIntent Intent;
     bool bWalkToggled = false;
     bool bAiming = false;
+    bool bDismountWanted = false;
+    float DismountPatience = 0.0f;
     TWeakObjectPtr<ATNWKMountStub> CurrentMount;
 
     void HandleMountTimeout();

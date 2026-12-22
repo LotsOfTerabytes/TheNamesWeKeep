@@ -147,8 +147,13 @@ void FTNWKCameraRig::UpdateRecentre(float Dt, const FTNWKCameraRigInput& Input, 
         return;
     }
 
-    const float K = 1.0f - FMath::Exp(-Dt / FMath::Max(Settings.RecentreTimeConstant, 1.0e-3f));
     const float DeltaYaw = FMath::FindDeltaAngleDegrees(ViewYaw, Input.TargetYaw);
+    if (!bManualRecentre && FMath::Abs(DeltaYaw) > Settings.AutoRecentreMaxAngle)
+    {
+        bRecentring = false;
+        return;
+    }
+    const float K = 1.0f - FMath::Exp(-Dt / FMath::Max(bManualRecentre ? Settings.RecentreTimeConstant : Settings.AutoRecentreTimeConstant, 1.0e-3f));
     ViewYaw = static_cast<float>(FRotator::NormalizeAxis(ViewYaw + DeltaYaw * K));
 
     if (bManualRecentre)

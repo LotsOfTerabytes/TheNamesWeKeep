@@ -135,6 +135,7 @@ void ATNWKPlayerController::PlayerTick(float DeltaTime)
 
     // Look applies the frame it is sampled; control rotation follows the camera so aim and movement agree.
     Camera->AddLookInput(Frame);
+    Camera->AddZoom(Frame.ZoomSteps);
     SetControlRotation(Camera->GetCameraFacing());
 
     // Presses and releases go to the focused interactable's verbs (US-ANI-02), then to mounts and the broadcast.

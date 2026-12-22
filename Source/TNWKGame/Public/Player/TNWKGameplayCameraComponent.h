@@ -58,6 +58,12 @@ public:
     /** Applies look in the frame it is sampled, with the comfort invert unless the source already applied it. */
     void AddLookInput(const FTNWKPlayerInputFrame& Frame);
 
+    /** Mouse wheel: each notch brings the camera an eighth closer, or further back. Eased, and kept until changed. */
+    void AddZoom(float Steps);
+    static constexpr float MinZoom = 0.55f;
+    static constexpr float MaxZoom = 1.9f;
+    float GetZoom() const { return ZoomWanted; }
+
     UFUNCTION(BlueprintCallable, Category = "TNWK|Camera")
     void RequestRecentre() { Rig.RequestRecentre(); }
 
@@ -163,6 +169,9 @@ private:
 
     FTNWKCameraRig Rig;
     FTNWKCameraRigSettings RigSettings;
+    float Zoom = 1.0f;
+    float ZoomWanted = 1.0f;
+    bool bLookingWithPad = false;
     FCollisionQueryParams QueryParams;
     bool bRigInitialised = false;
     bool bProfilesAssigned = false;
