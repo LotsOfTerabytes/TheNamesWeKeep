@@ -358,6 +358,15 @@ void ATNWKOpeningFight::Lose(FName Mission)
     if (!Director->Missions->RaiseFailure(TEXT("amos_incapacitated"))) { Director->Problem(TEXT("Amos went down and the mission did not start again")); }
 }
 
+// Not staged yet: a few seconds, and they give it up.
+FTNWKOpeningStep ATNWKOpeningFight::Gunfight(const FText& Objective, TArray<FTNWKFoe>, FTNWKGunfightRules)
+{
+    FTNWKOpeningStep Step;
+    Step.Objective = Objective;
+    Step.Tick = [Left = MakeShared<float>(3.0f)](float DeltaSeconds) { return (*Left -= DeltaSeconds) <= 0.0f; };
+    return Step;
+}
+
 FText ATNWKOpeningFight::RestartLine(const FText& Otherwise)
 {
     if (LostIn.IsNone()) { return Otherwise; }

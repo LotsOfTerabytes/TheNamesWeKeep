@@ -23,6 +23,32 @@ class UTNWKGreyboxFigure;
 struct FTNWKOpeningStep;
 enum class ETNWKInputAction : uint8;
 
+/** One armed person against Amos. */
+struct FTNWKFoe
+{
+    FName Who;
+    FVector At = FVector::ZeroVector;
+    /** Places he keeps behind, nearest first; none, and he stands where he is. */
+    TArray<FVector> Cover;
+    /** Seconds before he comes in. */
+    float After = 0.0f;
+    bool bShotgun = false;
+    /** 0 gives up at the first warning; 1 has to be hurt or left alone. */
+    float Nerve = 0.5f;
+};
+
+struct FTNWKGunfightRules
+{
+    /** How many must be down, given up or gone before the rest go too. 0 is all of them. */
+    int32 Enough = 0;
+    /** People on Amos's side who shoot as well, and miss a good deal. They can't be killed. */
+    TArray<FName> Friends;
+    /** Raised if Amos goes down: a condition the mission's record names. */
+    FName Failure = TEXT("amos_incapacitated");
+    /** Also over when this says so: everyone safe, a door open, a train gone. */
+    TFunction<bool()> Over;
+};
+
 UCLASS(NotBlueprintable)
 class ATNWKOpeningFight : public AActor
 {
@@ -41,6 +67,11 @@ public:
     FTNWKOpeningStep RoadFight(const FText& Objective);
     /** C1_01, with the coach stopped: the guard gets down and goes for his shotgun. */
     FTNWKOpeningStep FaceGuard(const FText& Objective);
+    /**
+     * Several armed people at once, for the few missions that have it. Warning, wounding, taking a gun away and leaving them be
+     * all end it; nobody has to die. Lets Amos draw by itself. An automated run wins it.
+     */
+    FTNWKOpeningStep Gunfight(const FText& Objective, TArray<FTNWKFoe> Foes, FTNWKGunfightRules Rules = FTNWKGunfightRules());
     /** What the restart's cover says: this fight's own line if the fight was lost. */
     FText RestartLine(const FText& Otherwise);
 

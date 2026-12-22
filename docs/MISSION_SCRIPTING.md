@@ -35,6 +35,21 @@ The early playable tells the whole story in simple staging: one C++ file per cha
 - `bGunAllowed = true` lets Amos draw in this stage. `bHoldSaves = true` while something can't be saved halfway. Both reset with the steps.
 - Who is played comes from the record: in Nell's missions the player is Nell already. Don't `ShowPerson` the lead.
 
+- `Fight->Gunfight(objective, foes, rules)` is several armed people at once (`TNWKOpeningFight.h`: `FTNWKFoe`, `FTNWKGunfightRules`); `Fight->RoadFight` is hands only.
+- `Blaze` is the burning bunkhouse of 1891 and stays there. Another fire is `ATNWKGreyboxFire` (a campfire) or your own `ATNWKOpeningBlaze`.
+
+## Art being made
+
+Ask for these by name now; plain shapes stand in until they arrive. Sizes in cm, front to -y, origin on the ground in the middle.
+
+**Rail corridor (C4):** `SM_Track` (1000 long, along x) · `SM_Locomotive` (900 x 290 x 400, front to +x) · `SM_Tender` (560) · `SM_PayrollCar` (1100 x 280 x 380, side door) · `SM_WorkersCar` (1200 x 280 x 380) · `SM_BoxCar` (1000 x 280 x 370) · `SM_SwitchStand` · `SM_SignalPost` (450 high) · `SM_ServiceGate` (420 wide) · `SM_TrackShed` (500 x 400 x 320) · `SM_CashBox`
+**Rooms (use `MakeRoom`):** `SM_CourtRoom` (inner 1100 x 900 x 420) · `SM_JailCell` (inner 420 x 360 x 280) · `SM_ReceiverRoom` (inner 620 x 520 x 290) · `SM_ClerkRoom` (inner 460 x 400 x 260) · `SM_PrintShop` (inner 700 x 560 x 300)
+**Buildings:** `SM_WorkerHouse` (500 x 420 x 380) · `SM_LarkHouse` (560 x 460 x 400) · `SM_LarkHall` (800 x 600 x 480) · `SM_FreightOffice` (Rosa's, 1910: 700 x 560 x 460) · `SM_ReadingRoomDone` (the finished room's outside, same walls as `SM_ReadingRoom`, glazed windows, 1910) · `SM_GuestCottage`
+**Things:** `SM_WashLine` (400 long, hung) · `SM_Bench` (180) · `SM_WitnessStand` · `SM_JudgeBench` (320 x 90 x 150) · `SM_Cot` (190 x 80 x 50) · `SM_RecordBox` (45 x 35 x 30) · `SM_PaperBundle` · `SM_CargoTools`, `SM_CargoGoods`, `SM_CargoFood` (each about 110 x 80 x 70) · `SM_FishingRod` · `SM_Creel` · `SM_Cards` · `SM_WorkCoat` (folded) · `SM_OfficeTable` (120 x 65 x 76) · `SM_WindowSash` (100 x 100) · `SM_Bier` (a body under a blanket on boards) · `SM_Headstone` · `SM_FoodCloth` (open, with bread) · `SM_FoodClothFolded` · `SM_PencilCup` · `SM_LedgerOpen` · `SM_SewingBox` · `SM_StoveSmall` · `SM_NewspaperStack`
+**People (`AddPerson(..., art)`):** `Bertha` · `Greta` · `Anders` · `Moody` · `Tanner` · `Crane` · `Walt` · `Ida` · `Lucy` (8) · `Worker`, `WorkerB` · `WorkerWoman` · `Hired` (railway security, with a long coat) · `Judge` · `Prosecutor` · `Courier` · `Apprentice` (16, 1910) · `AmosPrison` · and for 1910 `Nell1910`, `Rosa1910`, `Tom1910`, `June1910`, `Nathan1910`, `Archie1910` (13), `Silas1910`, `Bertha1910`
+
+Somebody added as `rosa_1910` (art `Rosa1910`) stands in for `rosa` by himself or herself once the epilogue begins.
+
 ## What makes it good
 
 - Every scene has something for the hands to do. Never more than five or six lines without the player acting, except where the scene is the point (C2_05, C6_05).
@@ -56,4 +71,5 @@ The early playable tells the whole story in simple staging: one C++ file per cha
 ## Checking
 
 - `Build.bat TheNamesWeKeepEditor Win64 Development -Project=<uproject> -WaitMutex -SingleFile=<full path of your file>` compiles one file without touching anyone else's work.
+- `bash Saved/Build/sb.sh <name>` is the shared full build: it asks everyone's tests to pause and takes a minute or two. Errors in another chapter's file are not yours: wait and try again. `bash Saved/Build/st.sh <name> <test> [args]` is a shared test run (`LIMIT=300` seconds by default). Never run the editor any other way while others work.
 - The playthrough test: `TNWK.Game.Opening.WagesReturned` (first answers) and `.WagesKeptAfterRestart` (second), with `-OpeningFrom=C2_01` to start after a mission, `-OpeningUntil=C2_03` to stop after one, `-OpeningSpeed=4`. With `-RenderOffscreen` it saves pictures to `Saved/Screenshots/WindowsEditor/Opening/`.
