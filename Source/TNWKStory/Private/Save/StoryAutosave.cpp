@@ -48,3 +48,61 @@ bool FStoryAutosaveGate::TryTake(double Now)
 	Cancel();
 	return true;
 }
+
+void FStoryAutosaveRotation::Reset(const TArray<FDateTime>& InTimes)
+{
+	Times = InTimes;
+	Good = INDEX_NONE;
+	for (int32 I = 0; I < Times.Num(); ++I)
+	{
+		if (Times[I] > FDateTime::MinValue() && (Good == INDEX_NONE || Times[I] > Times[Good]))
+		{
+			Good = I;
+		}
+	}
+}
+
+int32 FStoryAutosaveRotation::Next() const
+{
+	int32 Oldest = INDEX_NONE;
+	for (int32 I = 0; I < Times.Num(); ++I)
+	{
+		if (I != Good && (Oldest == INDEX_NONE || Times[I] < Times[Oldest]))
+		{
+			Oldest = I;
+		}
+	}
+	return FMath::Max(0, Oldest);
+}
+
+void FStoryAutosaveRotation::NoteStarted(int32 Slot, const FDateTime& When)
+{
+	if (Times.IsValidIndex(Slot))
+	{
+		Times[Slot] = When;
+	}
+}
+
+void FStoryAutosaveRotation::NoteFinished(int32 Slot, bool bOk)
+{
+	if (bOk && Times.IsValidIndex(Slot))
+	{
+		Good = Slot;
+	}
+	else if (!bOk)
+	{
+		NoteDamaged(Slot);
+	}
+}
+
+void FStoryAutosaveRotation::NoteDamaged(int32 Slot)
+{
+	if (Times.IsValidIndex(Slot))
+	{
+		Times[Slot] = FDateTime::MinValue();
+		if (Good == Slot)
+		{
+			Good = INDEX_NONE;
+		}
+	}
+}

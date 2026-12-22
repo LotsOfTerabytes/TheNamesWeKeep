@@ -8,10 +8,16 @@
 #include "HAL/PlatformFileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Save/StorySaveFolder.h"
 #include "Templates/UniquePtr.h"
 
 bool FStorySaveFile::Write(const FString& Path, const FString& Text, FString& OutError)
 {
+	if (!FStorySaveFolder::MayUse(Path))
+	{
+		OutError = TEXT("an automated run may not write a player's save");
+		return false;
+	}
 	const FString Temp = Path + TEXT(".tmp");
 	IFileManager& Files = IFileManager::Get();
 	Files.MakeDirectory(*FPaths::GetPath(Path), true);
@@ -42,6 +48,10 @@ bool FStorySaveFile::Write(const FString& Path, const FString& Text, FString& Ou
 bool FStorySaveFile::Read(const FString& Path, FString& OutText, bool& bOutFromBackup)
 {
 	bOutFromBackup = false;
+	if (!FStorySaveFolder::MayUse(Path))
+	{
+		return false;
+	}
 	if (IFileManager::Get().FileExists(*Path))
 	{
 		return FFileHelper::LoadFileToString(OutText, *Path);
@@ -52,5 +62,10 @@ bool FStorySaveFile::Read(const FString& Path, FString& OutText, bool& bOutFromB
 
 bool FStorySaveFile::Exists(const FString& Path)
 {
-	return IFileManager::Get().FileExists(*Path) || IFileManager::Get().FileExists(*BackupPath(Path));
+	return FStorySaveFolder::MayUse(Path) && (IFileManager::Get().FileExists(*Path) || IFileManager::Get().FileExists(*BackupPath(Path)));
+}
+
+FDateTime FStorySaveFile::Modified(const FString& Path)
+{
+	return FStorySaveFolder::MayUse(Path) ? IFileManager::Get().GetTimeStamp(*Path) : FDateTime::MinValue();
 }

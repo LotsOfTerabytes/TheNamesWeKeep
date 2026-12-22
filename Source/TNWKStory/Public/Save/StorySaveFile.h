@@ -2,10 +2,12 @@
 // FStorySaveFile: one save on disk and its backup. A write goes to <file>.tmp and is flushed to the drive, the old
 // save becomes <file>.bak, then the new one is renamed into place. Killed at any point, either the save or its
 // backup is whole, and Read finds it. Any thread; callers keep writes to one path in order.
+// An automated run is refused a player's saves here, whatever path it asks for (FStorySaveFolder).
 
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/DateTime.h"
 
 struct TNWKSTORY_API FStorySaveFile
 {
@@ -22,4 +24,7 @@ struct TNWKSTORY_API FStorySaveFile
 
 	/** The save or its backup is on disk. */
 	static bool Exists(const FString& Path);
+
+	/** When this one file was written, UTC, or FDateTime::MinValue() if it is not there. */
+	static FDateTime Modified(const FString& Path);
 };

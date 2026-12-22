@@ -1,12 +1,15 @@
 // The Names We Keep: unofficial fan concept. Narrative systems (US-NAR-03).
 // UTNWKSaveSubsystem: save slots as .tnwksave files (UTF-8 JSON, save format 1) in the project's saved-games
 // folder, each with a .bak. Slots: manual_01 .. manual_12, auto_1 .. auto_3 (rotating), quick and lastsafe.
+// Automated runs have a folder of their own and are refused this one (FStorySaveFolder).
 // Writes go to <slot>.tmp, the old file becomes <slot>.bak, then the .tmp is renamed into place (FStorySaveFile).
 //
 // Autosaves: call RequestAutosave when something worth keeping has happened. It waits until no ISaveBlocker objects
 // and the last autosave is a minute old, copies the state on the game thread, and hashes and writes on a worker.
 // SaveToSlot is the same save done at once, for the menu. A load waits for writes in flight. The subsystem ticks
 // four times a second while a request or a write is outstanding, and not at all otherwise.
+//
+// Continue: LoadNewest takes the newest save that loads, whatever its slot, and says which newer ones would not.
 
 #pragma once
 
@@ -31,6 +34,23 @@ struct TNWKSTORY_API FStorySaveCandidate
 	bool bBackup = false;
 	/** UTC. */
 	FDateTime Modified = FDateTime::MinValue();
+};
+
+/** What LoadNewest found on the way to a save that loads. */
+struct TNWKSTORY_API FStorySaveRecovery
+{
+	struct FRefused
+	{
+		FStorySaveCandidate Save;
+		EStorySaveError Error = EStorySaveError::None;
+		/** Node's plain wording. */
+		FString Message;
+	};
+
+	/** The save that loaded. */
+	FStorySaveCandidate Loaded;
+	/** Newer saves that would not load, newest first. The player should be told if there are any. */
+	TArray<FRefused> Refused;
 };
 
 UCLASS()
@@ -66,7 +86,7 @@ public:
 	static FString LastSafeSlot() { return TEXT("lastsafe"); }
 	static bool IsValidSlot(const FString& Slot);
 
-	/** <saved>/SaveGames/<slot>.tnwksave, or .bak. */
+	/** <saved>/SaveGames/<slot>.tnwksave, or .bak. In an automated run, the same names in FStorySaveFolder's own folder. */
 	static FString GetSlotPath(const FString& Slot, bool bBackup = false);
 	/** The save or its backup is on disk. */
 	bool DoesSlotExist(const FString& Slot) const;
@@ -77,9 +97,22 @@ public:
 	/** Copies the state now and writes it on a worker; OnSaveFinished reports. False if it could not start. */
 	bool SaveToSlotAsync(const FString& Slot, FString& OutError);
 
-	/** Asks for a rotating autosave at the next safe moment. False while a mission runs and those saves are off. */
+	/**
+	 * Asks for a rotating autosave at the next safe moment. False while a mission runs and those saves are off. At a
+	 * mission's boundaries (a start, a checkpoint, completion, a chapter card) that moment is now if nothing objects, so
+	 * the save holds the boundary itself; otherwise, and always for sleep and quiet moments, it is served from the ticker.
+	 */
 	bool RequestAutosave(EStoryAutosaveReason Reason);
 	bool IsAutosaveWaiting() const { return Gate.IsWaiting(); }
+	/** What an autosave asked for no longer exists: the level is ending. */
+	void CancelAutosave() { Gate.Cancel(); }
+	/** For tests: real seconds between autosaves. */
+	void SetAutosaveThrottleForTests(double Seconds) { Gate.SetThrottle(Seconds); }
+
+	/** Milliseconds of game thread the last background save took, and the most any has taken in this session. */
+	double GetLastSaveMs() const { return LastSaveMs; }
+	double GetWorstSaveMs() const { return WorstSaveMs; }
+	int32 GetSavesStarted() const { return SavesStarted; }
 
 	/** Waits for every write in flight. Loads and shutdown do this themselves. */
 	void FlushWrites();
@@ -87,8 +120,8 @@ public:
 	FOnStorySaveFinished OnSaveFinished;
 
 	/**
-	 * Off until the mission director can pick up a running mission from a save (US-GPL-01): a save made inside one
-	 * would load its journal and leave nobody to play it. The journal side already works.
+	 * Off unless the level in play can pick up a running mission from a save (UTNWKMissionDirector::ResumeMission): a
+	 * save made inside one would otherwise load its journal and leave nobody to play it. The level turns it on and off.
 	 */
 	bool bAutosaveDuringMissions = false;
 
@@ -97,6 +130,15 @@ public:
 
 	/** Loads a slot (or its backup). On failure nothing changes; Message is Node's plain wording. */
 	FStorySaveLoadResult LoadFromSlot(const FString& Slot, bool bFromBackup = false);
+
+	/** Is there anything LoadNewest could try? */
+	bool HasAnySave() const { return GetNewest().Num() > 0; }
+
+	/** Every autosave and its backup, newest first, and the last-safe save after them all. */
+	TArray<FStorySaveCandidate> GetNewest() const;
+
+	/** Loads the newest save that loads. On failure nothing changes, and the result is the newest one's. */
+	FStorySaveLoadResult LoadNewest(FStorySaveRecovery& OutRecovery);
 
 	/** What to offer when Slot will not load: its backup, then the other autosaves, newest first. */
 	TArray<FStorySaveCandidate> GetFallbacks(const FString& Slot) const;
@@ -127,6 +169,7 @@ private:
 		FString Slot;
 		FString Error;
 		bool bOk = false;
+		double WorkerMs = 0.0;
 	};
 	using FFinishedQueue = TQueue<FFinishedWrite, EQueueMode::Mpsc>;
 
@@ -134,7 +177,9 @@ private:
 	const FStoryJournalState* FindState(FString& OutError) const;
 	bool IsMissionRunning() const;
 	bool TakeSnapshot(const FString& Slot, FStorySaveSnapshot& Out, FString& OutError);
-	FString TakeAutosaveSlot();
+	/** The rotation's index for an autosave slot, or INDEX_NONE. */
+	static int32 AutosaveIndex(const FString& Slot);
+	void ServeAutosave();
 	void EnsureTicking();
 	bool TickSaves(float DeltaSeconds);
 	void ReportFinishedWrites();
@@ -147,7 +192,10 @@ private:
 	UE::Tasks::FPipe WritePipe{ TEXT("TNWKSaveWrites") };
 	TSharedRef<FFinishedQueue> Finished = MakeShared<FFinishedQueue>();
 	int32 WritesInFlight = 0;
-	int32 NextAutosave = 1;
+	FStoryAutosaveRotation Rotation;
+	double LastSaveMs = 0.0;
+	double WorstSaveMs = 0.0;
+	int32 SavesStarted = 0;
 	int32 PlaySecondsBase = 0;
 	double SessionStart = 0.0;
 };

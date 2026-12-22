@@ -5,11 +5,11 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
-#include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/App.h"
 #include "Misc/Paths.h"
 #include "Save/StorySaveFile.h"
+#include "Save/StorySaveFolder.h"
 #include "WorldState/StoryJournalState.h"
 #include "WorldState/TNWKStorySubsystem.h"
 
@@ -27,19 +27,16 @@ void UTNWKSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	SessionStart = FPlatformTime::Seconds();
 	PlaySecondsBase = 0;
 	Service.RegisterContributor(&WorldSources);
+	FStorySaveFolder::Watch();
+	UE_LOG(LogTNWKSave, Log, TEXT("Saves are in %s%s"), *FPaths::ConvertRelativePathToFull(FStorySaveFolder::Get()), FStorySaveFolder::IsAutomated() ? TEXT(" (an automated run)") : TEXT(""));
 
 	// Carry on the rotation from the last session: a missing slot first, else the oldest.
-	NextAutosave = 1;
-	FDateTime Oldest = FDateTime::MaxValue();
+	TArray<FDateTime> Times;
 	for (int32 I = 1; I <= AutosaveSlots; ++I)
 	{
-		const FDateTime Modified = IFileManager::Get().GetTimeStamp(*GetSlotPath(AutosaveSlot(I)));
-		if (Modified < Oldest)
-		{
-			Oldest = Modified;
-			NextAutosave = I;
-		}
+		Times.Add(FStorySaveFile::Modified(GetSlotPath(AutosaveSlot(I))));
 	}
+	Rotation.Reset(Times);
 }
 
 void UTNWKSaveSubsystem::Deinitialize()
@@ -91,13 +88,21 @@ bool UTNWKSaveSubsystem::IsValidSlot(const FString& Slot)
 
 FString UTNWKSaveSubsystem::GetSlotPath(const FString& Slot, bool bBackup)
 {
-	// Packaged Windows builds put ProjectSavedDir under the user's local app data.
-	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), Slot + (bBackup ? TEXT(".tnwksave.bak") : TEXT(".tnwksave")));
+	return FPaths::Combine(FStorySaveFolder::Get(), Slot + (bBackup ? TEXT(".tnwksave.bak") : TEXT(".tnwksave")));
 }
 
 bool UTNWKSaveSubsystem::DoesSlotExist(const FString& Slot) const
 {
 	return IsValidSlot(Slot) && FStorySaveFile::Exists(GetSlotPath(Slot));
+}
+
+int32 UTNWKSaveSubsystem::AutosaveIndex(const FString& Slot)
+{
+	for (int32 I = 1; I <= AutosaveSlots; ++I)
+	{
+		if (Slot == AutosaveSlot(I)) { return I - 1; }
+	}
+	return INDEX_NONE;
 }
 
 int32 UTNWKSaveSubsystem::PlaySecondsNow() const
@@ -150,7 +155,10 @@ bool UTNWKSaveSubsystem::SaveToSlot(const FString& Slot, FString& OutError)
 		return false;
 	}
 	FlushWrites(); // an older write to this slot must not land on top of this one
-	if (!FStorySaveFile::Write(GetSlotPath(Slot), Snapshot.ToText(), OutError))
+	Rotation.NoteStarted(AutosaveIndex(Slot), FDateTime::UtcNow());
+	const bool bWritten = FStorySaveFile::Write(GetSlotPath(Slot), Snapshot.ToText(), OutError);
+	Rotation.NoteFinished(AutosaveIndex(Slot), bWritten);
+	if (!bWritten)
 	{
 		return false;
 	}
@@ -160,22 +168,30 @@ bool UTNWKSaveSubsystem::SaveToSlot(const FString& Slot, FString& OutError)
 
 bool UTNWKSaveSubsystem::SaveToSlotAsync(const FString& Slot, FString& OutError)
 {
+	const double Began = FPlatformTime::Seconds();
 	FStorySaveSnapshot Snapshot;
 	if (!TakeSnapshot(Slot, Snapshot, OutError))
 	{
 		return false;
 	}
 	++WritesInFlight;
+	Rotation.NoteStarted(AutosaveIndex(Slot), FDateTime::UtcNow());
 	WritePipe.Launch(TEXT("TNWKSaveWrite"),
 		[Snapshot = MoveTemp(Snapshot), Slot, Path = GetSlotPath(Slot), Results = Finished]()
 		{
+			const double WorkBegan = FPlatformTime::Seconds();
 			FFinishedWrite Result;
 			Result.Slot = Slot;
 			Result.bOk = FStorySaveFile::Write(Path, Snapshot.ToText(), Result.Error);
+			Result.WorkerMs = (FPlatformTime::Seconds() - WorkBegan) * 1000.0;
 			Results->Enqueue(MoveTemp(Result));
 		},
 		UE::Tasks::ETaskPriority::BackgroundNormal);
 	EnsureTicking();
+	LastSaveMs = (FPlatformTime::Seconds() - Began) * 1000.0;
+	WorstSaveMs = FMath::Max(WorstSaveMs, LastSaveMs);
+	++SavesStarted;
+	UE_LOG(LogTNWKSave, Log, TEXT("Saving %s: %.2f ms of game thread"), *Slot, LastSaveMs);
 	return true;
 }
 
@@ -186,15 +202,30 @@ bool UTNWKSaveSubsystem::RequestAutosave(EStoryAutosaveReason Reason)
 		return false;
 	}
 	Gate.Request(Reason);
+	if (Reason != EStoryAutosaveReason::Sleep && Reason != EStoryAutosaveReason::SafePoint)
+	{
+		ServeAutosave();
+	}
 	EnsureTicking();
 	return true;
 }
 
-FString UTNWKSaveSubsystem::TakeAutosaveSlot()
+void UTNWKSaveSubsystem::ServeAutosave()
 {
-	const FString Slot = AutosaveSlot(NextAutosave);
-	NextAutosave = NextAutosave % AutosaveSlots + 1;
-	return Slot;
+	const double Now = FPlatformTime::Seconds();
+	if (!Gate.TryTake(Now))
+	{
+		return;
+	}
+	FString Error;
+	if (SaveToSlotAsync(AutosaveSlot(Rotation.Next() + 1), Error))
+	{
+		Gate.NoteSaved(Now);
+	}
+	else
+	{
+		UE_LOG(LogTNWKSave, Warning, TEXT("Autosave failed: %s"), *Error);
+	}
 }
 
 void UTNWKSaveSubsystem::EnsureTicking()
@@ -211,20 +242,7 @@ bool UTNWKSaveSubsystem::TickSaves(float DeltaSeconds)
 	ReportFinishedWrites();
 	if (Gate.IsWaiting() && (bAutosaveDuringMissions || !IsMissionRunning()))
 	{
-		const double Now = FPlatformTime::Seconds();
-		if (Gate.TryTake(Now))
-		{
-			FString Error;
-			if (SaveToSlotAsync(AutosaveSlot(NextAutosave), Error))
-			{
-				TakeAutosaveSlot();
-				Gate.NoteSaved(Now);
-			}
-			else
-			{
-				UE_LOG(LogTNWKSave, Warning, TEXT("Autosave failed: %s"), *Error);
-			}
-		}
+		ServeAutosave();
 	}
 	if (Gate.IsWaiting() || WritesInFlight > 0)
 	{
@@ -240,9 +258,10 @@ void UTNWKSaveSubsystem::ReportFinishedWrites()
 	while (Finished->Dequeue(Result))
 	{
 		--WritesInFlight;
+		Rotation.NoteFinished(AutosaveIndex(Result.Slot), Result.bOk);
 		if (Result.bOk)
 		{
-			UE_LOG(LogTNWKSave, Log, TEXT("Saved %s"), *Result.Slot);
+			UE_LOG(LogTNWKSave, Log, TEXT("Saved %s: %.1f ms on a worker"), *Result.Slot, Result.WorkerMs);
 		}
 		else
 		{
@@ -294,6 +313,7 @@ FStorySaveLoadResult UTNWKSaveSubsystem::LoadFromSlot(const FString& Slot, bool 
 	if (R.bOk)
 	{
 		Gate.Cancel();
+		Rotation.NoteLoaded(AutosaveIndex(Slot));
 		if (bUsedBackup)
 		{
 			R.Warnings.Add(TEXT("the save was missing, so its backup was loaded"));
@@ -307,9 +327,52 @@ FStorySaveLoadResult UTNWKSaveSubsystem::LoadFromSlot(const FString& Slot, bool 
 	}
 	else
 	{
+		// A newer game's save is whole, and its player will want it back: only a damaged one is replaced first.
+		if (!bFromBackup && R.Error != EStorySaveError::Newer) { Rotation.NoteDamaged(AutosaveIndex(Slot)); }
 		UE_LOG(LogTNWKSave, Warning, TEXT("%s%s refused: %s"), *Slot, bFromBackup ? TEXT(" (backup)") : TEXT(""), *R.Message);
 	}
 	return R;
+}
+
+TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetNewest() const
+{
+	TArray<FStorySaveCandidate> Out;
+	const auto Consider = [&Out](const FString& Slot)
+	{
+		for (const bool bBackup : { false, true })
+		{
+			const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Slot, bBackup));
+			if (Modified > FDateTime::MinValue()) { Out.Add({ Slot, bBackup, Modified }); }
+		}
+	};
+	for (int32 I = 1; I <= AutosaveSlots; ++I)
+	{
+		Consider(AutosaveSlot(I));
+	}
+	Out.StableSort([](const FStorySaveCandidate& A, const FStorySaveCandidate& B) { return A.Modified > B.Modified; });
+	Consider(LastSafeSlot());
+	return Out;
+}
+
+FStorySaveLoadResult UTNWKSaveSubsystem::LoadNewest(FStorySaveRecovery& OutRecovery)
+{
+	OutRecovery = FStorySaveRecovery();
+	FlushWrites();
+	FStorySaveLoadResult First;
+	First.Error = EStorySaveError::Unreadable;
+	First.Message = TEXT("There is no save to load.");
+	for (const FStorySaveCandidate& Candidate : GetNewest())
+	{
+		FStorySaveLoadResult R = LoadFromSlot(Candidate.Slot, Candidate.bBackup);
+		if (R.bOk)
+		{
+			OutRecovery.Loaded = Candidate;
+			return R;
+		}
+		if (OutRecovery.Refused.Num() == 0) { First = R; }
+		OutRecovery.Refused.Add({ Candidate, R.Error, R.Message });
+	}
+	return First;
 }
 
 TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetFallbacks(const FString& Slot) const
@@ -317,10 +380,10 @@ TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetFallbacks(const FString& Slot
 	TArray<FStorySaveCandidate> Out;
 	auto Consider = [&Out](const FString& Candidate, bool bBackup)
 	{
-		const FString Path = GetSlotPath(Candidate, bBackup);
-		if (IFileManager::Get().FileExists(*Path))
+		const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Candidate, bBackup));
+		if (Modified > FDateTime::MinValue())
 		{
-			Out.Add({ Candidate, bBackup, IFileManager::Get().GetTimeStamp(*Path) });
+			Out.Add({ Candidate, bBackup, Modified });
 		}
 	};
 	for (int32 I = 1; I <= AutosaveSlots; ++I)
@@ -333,10 +396,10 @@ TArray<FStorySaveCandidate> UTNWKSaveSubsystem::GetFallbacks(const FString& Slot
 	Out.Sort([](const FStorySaveCandidate& A, const FStorySaveCandidate& B) { return A.Modified > B.Modified; });
 	if (IsValidSlot(Slot))
 	{
-		const FString Backup = GetSlotPath(Slot, true);
-		if (IFileManager::Get().FileExists(*Backup))
+		const FDateTime Modified = FStorySaveFile::Modified(GetSlotPath(Slot, true));
+		if (Modified > FDateTime::MinValue())
 		{
-			Out.Insert(FStorySaveCandidate{ Slot, true, IFileManager::Get().GetTimeStamp(*Backup) }, 0);
+			Out.Insert(FStorySaveCandidate{ Slot, true, Modified }, 0);
 		}
 	}
 	return Out;
@@ -383,11 +446,10 @@ bool UTNWKSaveSubsystem::Autosave(bool bForce, FString& OutError)
 	{
 		return true;
 	}
-	if (!SaveToSlot(AutosaveSlot(NextAutosave), OutError))
+	if (!SaveToSlot(AutosaveSlot(Rotation.Next() + 1), OutError))
 	{
 		return false;
 	}
-	TakeAutosaveSlot();
 	Gate.NoteSaved(Now);
 	return true;
 }
