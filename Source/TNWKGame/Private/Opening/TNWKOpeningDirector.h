@@ -73,6 +73,12 @@ struct FTNWKOpeningTarget
     FText Verb;
     float HoldSeconds = 0.0f;
     float Range = 210.0f;
+    /** Something that may move: Location is then a place on it, and the arrow goes where it goes. */
+    TWeakObjectPtr<const AActor> On;
+    /** How far above the place the arrow points. */
+    double ArrowAbove = 60.0;
+
+    FVector Place() const { return On.IsValid() ? On->GetActorTransform().TransformPosition(Location) : Location; }
 };
 
 UCLASS(NotBlueprintable)
@@ -235,6 +241,8 @@ private:
     FTNWKOpeningStep Say(TArray<FName> Lines);
     FTNWKOpeningStep GoTo(const FText& Objective, const FVector& Location, float Radius);
     FTNWKOpeningStep Use(const FText& Objective, const FVector& Location, const FText& Verb, float HoldSeconds = 0.0f, float Range = 210.0f);
+    /** The same, on a thing that can move: Where is a place on it. */
+    FTNWKOpeningStep UseOn(const FText& Objective, const AActor* On, const FVector& Where, const FText& Verb, float Range, double ArrowAbove);
     FTNWKOpeningStep UseOneOf(const FText& Objective, TArray<FTNWKOpeningTarget> Targets, TFunction<void(int32)> OnUsed);
     FTNWKOpeningStep Slide(AActor* What, const FTransform& To, float Seconds);
     FTNWKOpeningStep Cover(const FTNWKCoverCard& Card, TFunction<void()> Work);

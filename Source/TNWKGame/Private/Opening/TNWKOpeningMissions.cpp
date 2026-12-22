@@ -605,16 +605,8 @@ void ATNWKOpeningDirector::BuildP02(FName Stage)
             Sack->SetActorRelativeLocation(FVector(42, 0, 2));
             bCarrying = true;
         }));
-        FTNWKOpeningStep Load = Until(FText(), nullptr);
-        const TSharedRef<TOptional<FTNWKOpeningStep>> Inner = MakeShared<TOptional<FTNWKOpeningStep>>();
-        // The wagon may stop a little short of its mark, so the place to load is wherever it stands now.
-        Load.Begin = [this, Inner]()
-        {
-            *Inner = Use(FText(), Wagon->GetActorLocation() + FVector(110, -90, 100), LOCTEXT("LoadIt", "Load it"), 0.0f, 260.0f);
-            (*Inner)->Begin();
-        };
-        Load.Tick = [Inner](float DeltaSeconds) { return (*Inner)->Tick(DeltaSeconds); };
-        Add(MoveTemp(Load));
+        // Into the clear end of the bed. The arrow stands over that spot, and stays there if the wagon is still rolling up.
+        Add(UseOn(FText(), Wagon, FVector(-90, -10, 100), LOCTEXT("LoadIt", "Load it"), 270.0f, 85.0));
         Add(Do([this]()
         {
             bCarrying = false;

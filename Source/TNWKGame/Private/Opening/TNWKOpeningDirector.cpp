@@ -1297,6 +1297,17 @@ FTNWKOpeningStep ATNWKOpeningDirector::Use(const FText& Objective, const FVector
     return UseOneOf(Objective, { Target }, nullptr);
 }
 
+FTNWKOpeningStep ATNWKOpeningDirector::UseOn(const FText& Objective, const AActor* On, const FVector& Where, const FText& Verb, float Range, double ArrowAbove)
+{
+    FTNWKOpeningTarget Target;
+    Target.On = On;
+    Target.Location = Where;
+    Target.Verb = Verb;
+    Target.Range = Range;
+    Target.ArrowAbove = ArrowAbove;
+    return UseOneOf(Objective, { Target }, nullptr);
+}
+
 FTNWKOpeningStep ATNWKOpeningDirector::UseOneOf(const FText& Objective, TArray<FTNWKOpeningTarget> Targets, TFunction<void(int32)> OnUsed)
 {
     FTNWKOpeningStep Step;
@@ -1313,19 +1324,26 @@ FTNWKOpeningStep ATNWKOpeningDirector::UseOneOf(const FText& Objective, TArray<F
             Focus->InteractableId = FName(TEXT("opening_target"), Index + 1);
             Focus->Range = Target.Range;
             Focus->ConeHalfAngleDeg = 180.0f;
-            Focus->SetWorldLocation(Target.Location);
+            Focus->SetWorldLocation(Target.Place());
             Focus->RegisterComponent();
             LiveTargets.Add(Focus);
-            ShowMarker(Index, Target.Location + FVector(0, 0, 60));
+            ShowMarker(Index, Target.Place() + FVector(0, 0, Target.ArrowAbove));
         }
     };
     Step.Tick = [this, Shared, Held, bWorking, OnUsed = MoveTemp(OnUsed)](float DeltaSeconds)
     {
+        for (int32 Each = 0; Each < Shared->Num() && Each < LiveTargets.Num(); ++Each)
+        {
+            const FTNWKOpeningTarget& Moving = (*Shared)[Each];
+            if (!Moving.On.IsValid() || !LiveTargets[Each]) { continue; }
+            LiveTargets[Each]->SetWorldLocation(Moving.Place());
+            ShowMarker(Each, Moving.Place() + FVector(0, 0, Moving.ArrowAbove));
+        }
         const UTNWKFocusTargetComponent* Focused = Player() ? Player()->GetFocus()->GetFocusedTarget() : nullptr;
         const int32 Index = LiveTargets.IndexOfByPredicate([Focused](const TObjectPtr<UTNWKFocusTargetComponent>& Each) { return Focused && Each == Focused; });
 
         const int32 Wanted = Shared->IsValidIndex(AutoOption) ? AutoOption : 0;
-        SetGoal((*Shared)[Wanted].Location, (*Shared)[Wanted].Range * (Shared->Num() > 1 ? 0.25f : 0.45f));
+        SetGoal((*Shared)[Wanted].Place(), (*Shared)[Wanted].Range * (Shared->Num() > 1 ? 0.25f : 0.45f));
         if (Index == INDEX_NONE)
         {
             *Held = 0.0f;
@@ -1366,7 +1384,7 @@ FTNWKOpeningStep ATNWKOpeningDirector::UseOneOf(const FText& Objective, TArray<F
             if (Live) { Live->DestroyComponent(); }
         }
         LiveTargets.Reset();
-        Sound->PlayAt(ETNWKSynthSound::Knock, Target.Location, 0.22f);
+        Sound->PlayAt(ETNWKSynthSound::Knock, Target.Place(), 0.22f);
         if (OnUsed) { OnUsed(Index); }
         return true;
     };

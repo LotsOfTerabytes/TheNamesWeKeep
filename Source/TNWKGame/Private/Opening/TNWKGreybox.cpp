@@ -702,7 +702,6 @@ void ATNWKGreyboxWagon::Build(bool bCoach)
     const FLinearColor Paint = bCoach ? FLinearColor(0.05f, 0.10f, 0.16f) : Wood;
     const bool bArt = TNWKArt::Place(*this, RootComponent, bCoach ? TEXT("SM_CoachBody") : TEXT("SM_WagonBody")) != nullptr;
     if (bArt) { TNWKArt::Place(*this, RootComponent, TEXT("SM_PoleAndTrees")); }
-    if (bArt && !bCoach) { TNWKArt::Place(*this, RootComponent, TEXT("SM_FlourSack"), FVector(-60, 22, 85), FRotator(0, 25, 0)); }
     const auto Part = [this, bArt](EShape Shape, const FVector& Location, const FVector& Size, const FLinearColor& Colour, const FRotator& Rotation = FRotator::ZeroRotator)
     {
         if (bArt) { return; }

@@ -64,6 +64,9 @@ void UTNWKFreeRoamDirector::Initialize(FSubsystemCollectionBase& Collection)
 void UTNWKFreeRoamDirector::Deinitialize()
 {
     EndSession();
+    // As the game closes the story may go first, and its journal with it: then there is nothing left to let go of.
+    const UTNWKStorySubsystem* Story = GetGameInstance() ? GetGameInstance()->GetSubsystem<UTNWKStorySubsystem>() : nullptr;
+    if (!Story || Story->GetJournalState() != Journal) { Journal = nullptr; }
     BindStory(nullptr);
     if (const UGameInstance* Game = GetGameInstance())
     {

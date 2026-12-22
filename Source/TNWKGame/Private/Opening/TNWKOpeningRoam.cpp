@@ -269,10 +269,15 @@ void ATNWKOpeningDirector::AddAfterMorning(FName Completed)
 void ATNWKOpeningDirector::AddSetOut(FName Completed)
 {
     const bool bFirst = Completed == FName(TEXT("P01"));
-    Add(Use(bFirst ? LOCTEXT("DayOne", "The day is yours. When you are ready to ride for the mail, go to Rosa's wagon")
-                   : LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"),
-        bFirst ? FPlaces::MercyWagon + FVector(100, 0, 60) : FVector(330, 780, 60),
-        bFirst ? LOCTEXT("RideOut", "Set out with Rosa") : LOCTEXT("RideBea", "Tell Bea you are ready"), 0.0f, 320.0f));
+    if (bFirst)
+    {
+        Add(UseOn(LOCTEXT("DayOne", "The day is yours. When you are ready to ride for the mail, go to Rosa's wagon"), Wagon, FVector(0, 0, 100), LOCTEXT("RideOut", "Set out with Rosa"), 320.0f, 95.0));
+    }
+    else
+    {
+        // Over Bea herself, wherever her morning has taken her.
+        Add(UseOn(LOCTEXT("DayTwo", "The valley is open. When you are ready to ride to the pass, find Bea by the reading room"), Person(TEXT("bea")), FVector(0, 0, 100), LOCTEXT("RideBea", "Tell Bea you are ready"), 320.0f, 125.0));
+    }
 }
 
 #undef LOCTEXT_NAMESPACE
