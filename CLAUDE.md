@@ -10,6 +10,7 @@ Read `AGENTS.md` too: it holds the cross-document decision IDs (`D-CH-*`, `D-WS-
 |---|---|---|
 | `docs/STORY_BIBLE.md` | The story: characters, 36 missions, endings, tracks, guardrails | Story facts, mission IDs. Don't edit without the user asking. |
 | `docs/VISUAL_REQUIREMENTS.html` | Art direction: colour script, cast, places, props, interface, accessibility | Look targets per mission, colour rules |
+| `docs/ART_OVERHAUL_PLAN.md` | Plan to replace every placeholder graphic with painterly art made in Blender (`AGENTS.md` D-ART-01, D-ART-02) | How the art is made, and in what order |
 | `docs/MAP_DESIGN.html` | Map design: Mercy valley zones, the rail corridor, contained town sets, ride-time targets | Where places are, how long rides take |
 | `DESIGN.md` (+ `docs/DESIGN.html`) | Interface design system: tokens, components, layout, scaling | Interface values |
 | `docs/WORLD_STREAMING_ARCHITECTURE.md` (+ `.html`) | World streaming, time of day, weather, seasons: plan and architecture | Layers, lighting system, weather, presets and performance budgets |

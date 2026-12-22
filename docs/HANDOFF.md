@@ -324,7 +324,7 @@ What it does:
 - **Temporary voices** for the three missions and the firesides: `Content/Audio/Voice/TEMP_<line id>`, made on this computer by open voice models. A line without one keeps its silent timing. See "Temporary voices" below.
 - **Settings and keys:** one settings screen (controls, keys and buttons, picture, sound, subtitles, accessibility) from the title or the pause menu. Every key and button can be changed, with a swap when two clash; prompts and the Controls page show the current ones. Escape and Options always pause.
 
-- **Autosaves**, added on 22 December (`TNWKOpeningSave.cpp`), tested in the editor's game and not in a package yet. Three files rotate: `auto_1` to `auto_3`, each with a `.bak`. The game saves when a mission starts, at each checkpoint its record marks (P01 `supper`, P02 `roadside`, C1_01 `stop_coach`), when it ends, after the fireside talk, on sleep, and at quiet moments on free days: a place found, something finished, five calm minutes, or a pause. Saves are at least a minute apart, except at a mission's end and on chapter cards, and none is made during a carry, a choice, a conversation, a fight, the coach stop or the 1891 memory.
+- **Autosaves**, added on 22 December (`TNWKOpeningSave.cpp`), tested in the editor's game and in package 14. Three files rotate: `auto_1` to `auto_3`, each with a `.bak`. The game saves when a mission starts, at each checkpoint its record marks (P01 `supper`, P02 `roadside`, C1_01 `stop_coach`), when it ends, after the fireside talk, on sleep, and at quiet moments on free days: a place found, something finished, five calm minutes, or a pause. Saves are at least a minute apart, except at a mission's end and on chapter cards, and none is made during a carry, a choice, a conversation, a fight, the coach stop or the 1891 memory.
 - **Continue** loads the newest save that loads. If a newer one is damaged, a page says so first. A free day comes back with its date, hour, weather, player, horse and whether he was riding. A mission starts again from its last checkpoint, so choices made after it are made again. New game asks before it writes over a save. A save from before autosaves (one file, `auto_1`) loads as it always did, and isn't replaced until two newer saves exist.
 - **Not kept in a save:** where residents and animals were on their rounds, chores already done to look at (split wood), what is being carried, and up to a minute of a free day if the player quits right after a save.
 
@@ -349,18 +349,24 @@ What it is not:
 
 How it is tested: `TNWK.Game.Opening.WagesReturned` and `.WagesKeptAfterRestart` play it from title to ending and check stages, story flags and saves. Add `-OpeningSpeed=5` to hurry, or `-OpeningFrom=P01` to start after a mission. `TNWK.Game.OpeningKeys` and `TNWK.Game.OpeningContinue` drive the keyboard and need a window. Automated runs keep their saves in a folder of their own, `Saved/AutomationSaves/run_<process>`, and `FStorySaveFile` refuses them the player's `SaveGames` folder whatever slot they name (`FStorySaveFolder`, checked by `TNWK.Save.Isolation`). A process counts as automated if its command line runs automation or has `-unattended`, or as soon as a test starts in it. The `TNWK.Game.Saves*` tests cover free days, each mission's checkpoint, damaged and old saves, the notice, and a process killed while writing; three of them start the game a second time. Run them with `-nullrhi`, except `SavesNotice`, which needs a window or `-RenderOffscreen`. `TNWK.Game.OpeningNight` measures how bright Mercy is at night (needs a window or `-RenderOffscreen`), and `TNWK.Game.OpeningSound` records the game's own mix and checks that voices stand clear of the background (needs an audio device; don't pass `-nosound`).
 
-Last run, on the night of 22 December, in package 13: `WagesReturned`, `WagesKeptAfterRestart`, `OpeningKeys`, `OpeningContinue`, `OpeningLiving`, `OpeningValley`, `OpeningNight` and `OpeningSound` all passed. The unit tests last ran in the editor just before the final lighting and "Not yet" fixes.
+Last run, late morning on 22 December, in package 14, all passing: `WagesReturned`, `WagesKeptAfterRestart`, `OpeningKeys`, `OpeningContinue`, `OpeningRebind`, `OpeningLiving`, `OpeningValley`, `OpeningNight`, `OpeningSound`, `SavesFreeDay`, `SavesMission` (three), `SavesDamaged` and `SavesKilled` (four kills). Of 57 unit tests run in the package, only `TNWK.Save.Codec` failed, on its Node checksums, for the reason given below (capitals); it passes in the editor.
+
+**The player's own saves** are in `Saved/Packaged/Windows/TheNamesWeKeep/Saved/SaveGames`. Tests of package 13 and earlier wrote `auto_2` and `auto_3` there, newer than the owner's `auto_1`, so Continue would have loaded a test's game. They were moved to `Saved/SaveBackups/` before package 14, beside a copy of the owner's saves. From package 14 on, automated runs can't write there.
 
 Frame time on the reference laptop, 1080p from 720p, mains power, runs of about a minute (median / p95, limit 33.3 ms):
 
 | Place | Picture: sharper (TSR) | Picture: smoother (TAA, the default) |
 |---|---|---|
-| Across the valley | 29.6 / 34.0 ms | 16.6 / 18.8 ms (package 12) |
-| Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 18.5 / 24.8 ms |
+| Across the valley | 29.6 / 34.0 ms | 18.2 / 30.4 ms (package 14) |
+| Mercy's campfire at night | 34.7 to 37.2 / 41.9 to 43.3 ms, **over the limit** | 18.1 / 30.3 ms (package 14) |
 
-TSR alone takes about 17 ms of GPU time. The owner chose smoother as the default on 22 December 2026; players coming from the first settings page get it too. Anyone can switch in Settings, and a player who turns it off keeps it off. These figures are from packages 12 and 13, before the default changed.
+TSR alone takes about 17 ms of GPU time. The owner chose smoother as the default on 22 December 2026; players coming from the first settings page get it too. Anyone can switch in Settings, and a player who turns it off keeps it off. The sharper figures are from packages 12 and 13.
 
 **Temporary voices.** `tools/voice-direction.json` describes each character's voice; no real person's voice is copied. The steps, all on this computer: `tools/perform-voices.py voices`, then `lines`, then `node tools/finish-voices.js`, then `UnrealEditor-Cmd TheNamesWeKeep.uproject -run=TNWKImportVoices`. A person's recording saved as `Saved/Voices/recorded/<line id>.wav` (16-bit mono) replaces the made one. `tools/generate-voices.js` is the first, plainer version (Kokoro). None of these voices may ship.
+
+### Art overhaul, started 22 December
+
+The owner finds the graphics below their standard: everything on screen is a placeholder. `docs/ART_OVERHAUL_PLAN.md` has the plan, and the look is painterly (`AGENTS.md` D-ART-01). Step A1, the valley, is under way in `art/`. Blender 5.2.6 is unpacked in `Saved/Tools/blender`, which is not in Git.
 
 ### Found while building it
 

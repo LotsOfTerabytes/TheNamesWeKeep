@@ -14,6 +14,7 @@ Read in this order. When documents disagree, the earlier one wins on story; late
 |---|---|---|
 | `docs/STORY_BIBLE.md` | Story, characters, the 36 required missions (P01–E04), endings, guardrails | Story facts, mission IDs, guardrails |
 | `docs/VISUAL_REQUIREMENTS.html` | Art direction: colour script, cast, places, props, per-mission visual requirements. Published at https://claude.ai/artifact/GCYMcfLgNPygDz6VxQVscT | Look of the world and scenes |
+| `docs/ART_OVERHAUL_PLAN.md` | The plan to replace every placeholder graphic: what is wrong today, the painterly rules, how art is made, and the order of work (A1 to A7) | How the art is made, and in what order |
 | `docs/MAP_DESIGN.html` | Map design: Mercy valley open zones, the rail corridor, contained town sets, ride-time targets. Published at https://claude.ai/artifact/27LjLWcXh3rJZ7ckdCAf3z | Where places are and how long it takes to ride between them. Everything east of the map edge is a schematic of relationships, not a tracing of the established map: check attachment points, especially where the spur leaves the line at Riggs Station, against the established map before block-out |
 | `docs/DIALOGUE_DRAFT.md` | Draft 1 dialogue: one key scene for each of the 36 missions, with choices and variants | Draft only: fixed lines are quoted from the bible; new supporting names and all other lines are proposals for the writers |
 | `docs/DIALOGUE_DRAFT.html` | Rendered copy of the dialogue draft, built by `tools/render-dialogue.js`. Published at https://claude.ai/artifact/UWLhYXPMjHKxMgs9iM6Cgq | Mirror only; edit the `.md` |
@@ -88,6 +89,15 @@ Full rationale in `docs/CHARACTER_PIPELINE_REQUIREMENTS.md`, section 2.
 | D-CH-16 | Prototype-only temporary assets must be prefixed `TEMP_` and never ship | Decided |
 | D-CH-17 | Platform: Windows PC only, no consoles. The reference laptop (Iris Xe integrated graphics) is the minimum machine; every character, animation, cloth, face and dialogue budget is set there | Decided: project owner, 9 December 2026 ("no console just pc", "this or worse"). Replaces the console targets and Series S floor |
 | D-CH-18 | Input designed around the PS4 DualShock 4 on the laptop: PlayStation button symbols, rumble as physical feedback, light bar never a meter | Decided: project owner, 9 December 2026, with full keyboard and mouse support ("Yes, full support", "only PC needed") |
+
+### Art (`D-ART-*`)
+
+Full plan in `docs/ART_OVERHAUL_PLAN.md`.
+
+| ID | Decision | Status |
+|---|---|---|
+| D-ART-01 | The look is painterly: realistic shapes and proportions with simplified, hand-painted surfaces. The colour script, colour rules and silhouettes in `docs/VISUAL_REQUIREMENTS.html` still apply | Decided: project owner, 22 December 2026 |
+| D-ART-02 | Art is made with Blender 5.2 LTS scripts. Public-domain (CC0) scans from Poly Haven and ambientCG may be used as raw material and are always repainted; no other library assets | Decided: project owner, 22 December 2026 (Blender and the CC0 downloads); the repainting rule follows from D-ART-01 |
 
 ### World state (`D-WS-*`)
 
