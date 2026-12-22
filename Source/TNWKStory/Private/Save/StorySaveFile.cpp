@@ -71,7 +71,8 @@ FDateTime FStorySaveFile::SavedAt(const FString& Path)
 	{
 		return FDateTime::MinValue();
 	}
-	const FDateTime Modified = IFileManager::Get().GetTimeStamp(*Path);
+	// Rounded down to a second: take the end of it, so a damaged newest save still counts as the newest, and is spoken of.
+	const FDateTime Modified = IFileManager::Get().GetTimeStamp(*Path) + FTimespan::FromMilliseconds(999);
 	const TUniquePtr<IFileHandle> File(FPlatformFileManager::Get().GetPlatformFile().OpenRead(*Path, true));
 	uint8 Bytes[512];
 	const int64 Wanted = File.IsValid() ? FMath::Min<int64>(File->Size(), UE_ARRAY_COUNT(Bytes)) : 0;

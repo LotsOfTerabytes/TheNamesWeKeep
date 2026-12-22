@@ -95,6 +95,15 @@ void FStoryAutosaveRotation::NoteFinished(int32 Slot, bool bOk)
 	}
 }
 
+void FStoryAutosaveRotation::NoteLoaded(int32 Slot, const FDateTime& When)
+{
+	if (Times.IsValidIndex(Slot))
+	{
+		Times[Slot] = FMath::Max(Times[Slot], When);
+		Good = Slot;
+	}
+}
+
 void FStoryAutosaveRotation::NoteDamaged(int32 Slot)
 {
 	if (Times.IsValidIndex(Slot))

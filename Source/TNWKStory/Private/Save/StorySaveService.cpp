@@ -27,7 +27,7 @@ void FStorySaveService::ResetCarried()
 
 FString FStorySaveSnapshot::ToText() const
 {
-	return World.IsValid() ? FStorySaveCodec::Write(*World, Physical, Options) : FString();
+	return Content.IsValid() ? FStorySaveCodec::Write(FStoryWorld(Content.ToSharedRef(), Journal), Physical, Options) : FString();
 }
 
 FStorySaveSnapshot FStorySaveService::Snapshot(const FStoryJournalState& State, FStorySaveWriteOptions Options)
@@ -47,7 +47,8 @@ FStorySaveSnapshot FStorySaveService::Snapshot(const FStoryJournalState& State, 
 		Options.SavedAt = FDateTime::UtcNow().ToIso8601(); // when it was saved, not when the worker got to it
 	}
 	Out.Options = MoveTemp(Options);
-	Out.World = MakeShared<FStoryWorld>(State.World());
+	Out.Content = State.World().ContentShared();
+	Out.Journal = State.World().Journal();
 	return Out;
 }
 

@@ -162,7 +162,7 @@ bool UTNWKSaveSubsystem::SaveToSlot(const FString& Slot, FString& OutError)
 	{
 		return false;
 	}
-	UE_LOG(LogTNWKSave, Log, TEXT("Saved %s (%d journal events)"), *Slot, Snapshot.World->Journal().Num());
+	UE_LOG(LogTNWKSave, Log, TEXT("Saved %s (%d journal events)"), *Slot, Snapshot.Journal.Num());
 	return true;
 }
 
@@ -313,7 +313,7 @@ FStorySaveLoadResult UTNWKSaveSubsystem::LoadFromSlot(const FString& Slot, bool 
 	if (R.bOk)
 	{
 		Gate.Cancel();
-		Rotation.NoteLoaded(AutosaveIndex(Slot));
+		Rotation.NoteLoaded(AutosaveIndex(Slot), FStorySaveFile::SavedAt(GetSlotPath(Slot, bFromBackup)));
 		if (bUsedBackup)
 		{
 			R.Warnings.Add(TEXT("the save was missing, so its backup was loaded"));

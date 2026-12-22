@@ -8,7 +8,9 @@
 #include "CoreMinimal.h"
 #include "Save/StorySaveCodec.h"
 #include "Save/StorySaveTypes.h"
+#include "WorldState/StoryJournal.h"
 
+class FStoryContent;
 class FStoryJournalState;
 
 /**
@@ -17,7 +19,9 @@ class FStoryJournalState;
  */
 struct TNWKSTORY_API FStorySaveSnapshot
 {
-	TSharedPtr<const FStoryWorld> World;
+	TSharedPtr<const FStoryContent> Content;
+	/** The story is its journal (D-WS-01): the rest is projected again where the text is made, not copied here. */
+	TArray<FStoryEvent> Journal;
 	FStorySavePhysical Physical;
 	FStorySaveWriteOptions Options;
 

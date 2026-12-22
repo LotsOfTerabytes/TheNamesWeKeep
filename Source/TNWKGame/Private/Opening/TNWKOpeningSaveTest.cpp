@@ -41,6 +41,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Tests/AutomationCommon.h"
+#include "UnrealClient.h"
 #include "Weather/TNWKWeatherController.h"
 #include "WorldState/StoryJournalState.h"
 #include "WorldState/TNWKStorySubsystem.h"
@@ -204,6 +205,13 @@ namespace TNWKSavesTest
                 Play()->OpenTitle();
             });
             return true;
+        }
+        /** Saved/Screenshots/Opening/s_<name>.png, for people to look at, when there is a renderer. */
+        void Shoot(const TCHAR* Name)
+        {
+            if (!FApp::CanEverRender()) { return; }
+            Do([Name]() { FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/s_%s.png"), Name), true, false); });
+            Wait(0.4f);
         }
         void NextSave(const FString& What, TFunction<void()> Cause, float Seconds = 20.0f)
         {
@@ -373,12 +381,18 @@ bool FTNWKSavesFreeDayTest::RunTest(const FString& Parameters)
     });
     Run->Wait(1.5f);
     Run->NextSave(TEXT("stopping to rest saves"), [Was]() { *Was = Describe(); Play()->DebugPause(); });
-    Run->Do([this, Was]()
+    Run->Shoot(TEXT("pause"));
+    Run->Do([this]()
     {
         TestEqual(TEXT("The pause page"), MenuTitle(), FString(TEXT("Paused")));
         TestFalse(TEXT("no longer says only after missions"), Hud()->GetMenu()->Footnote.ToString().Contains(TEXT("finished mission")));
         Hud()->ChooseMenuButton(0);
         TestTrue(TEXT("a sign says so, briefly"), Hud()->GetSavedOpacity() > 0.0f);
+    });
+    Run->Wait(0.3f);
+    Run->Shoot(TEXT("saved_sign"));
+    Run->Do([this]()
+    {
         Play()->DebugPlace(FVector2D(0, 690), -90.0f); // Somewhere else, so coming back means something.
         Play()->OpenTitle();
         TestTrue(TEXT("Continue"), Play()->ContinueGame());
@@ -423,6 +437,20 @@ bool FTNWKSavesFreeDayTest::RunTest(const FString& Parameters)
         const double Worst = Saves()->GetWorstSaveMs();
         AddInfo(FString::Printf(TEXT("%d saves; the most game thread one took was %.3f ms"), Saves()->GetAutosavesStarted(), Worst));
         TestTrue(FString::Printf(TEXT("A save takes at most 1 ms of game thread (%.3f)"), Worst), Worst <= 1.0);
+        // And at the other end of the story, with the whole campaign's journal.
+        FString Error;
+        TestTrue(TEXT("the whole campaign"), UTNWKStorySubsystem::Get(Play()->GetWorld())->DebugSetBeat(TEXT("E04"), EStoryBeatPhase::After, Error));
+        TArray<double> Took;
+        for (int32 Index = 0; Index < 20; ++Index)
+        {
+            TestTrue(TEXT("saved"), Saves()->SaveToSlotAsync(UTNWKSaveSubsystem::ManualSlot(1), Error));
+            Took.Add(Saves()->GetLastSaveMs());
+            Saves()->FlushWrites();
+        }
+        // By the clock on the wall, so one of them may hold a moment in which Windows ran something else: the middle one is the cost.
+        Took.Sort();
+        AddInfo(FString::Printf(TEXT("With %d journal events, 20 saves took %.3f to %.3f ms, the middle one %.3f"), Story().Journal().Num(), Took[0], Took.Last(), Took[10]));
+        TestTrue(FString::Printf(TEXT("At the end of the story too (%.3f)"), Took[10]), Took[10] <= 1.0);
     });
     return true;
 }
@@ -593,8 +621,9 @@ bool FTNWKSavesDamagedTest::RunTest(const FString& Parameters)
             Play()->OpenTitle();
             TestTrue(TEXT("Continue still works"), Play()->ContinueGame());
             TestTrue(FString::Printf(TEXT("%s: and says so"), Harm.What), Hud()->IsMenuOpen() && Hud()->GetMenu()->Line.ToString().Contains(Harm.Says));
-            Hud()->ChooseMenuButton(0);
         });
+        if (&Harm == &Harms[0]) { Run->Shoot(TEXT("earlier_save")); }
+        Run->Do([]() { Hud()->ChooseMenuButton(0); });
         Run->Until(TEXT("the day before the harm"), 20.0f, []() { return IsClear() && Play()->IsRoaming(); });
         Run->Do([this, Harm, Kept]()
         {
@@ -635,7 +664,6 @@ bool FTNWKSavesOldBuildTest::RunTest(const FString& Parameters)
     for (const FOld& Old : { FOld{ TEXT("old-build-after-p01.json"), TEXT("P01"), TEXT("Turn in for the night"), false }, FOld{ TEXT("old-build-after-p02.json"), TEXT("P02"), TEXT("Turn in for the night"), false },
         FOld{ TEXT("old-build-after-c1_01.json"), TEXT("C1_01"), TEXT("The valley is open"), true } })
     {
-        // A new level each time, so the rotation is read from a folder with only the old save in it.
         if (!Run->Open()) { return false; }
         const TSharedRef<FString> Bytes = MakeShared<FString>();
         Run->Do([this, Old, Bytes]()
@@ -644,7 +672,7 @@ bool FTNWKSavesOldBuildTest::RunTest(const FString& Parameters)
             IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path), true);
             TestTrue(TEXT("the old save is in place"), IFileManager::Get().Copy(*Path, *FixturePath(Old.File)) == COPY_OK);
             FFileHelper::LoadFileToString(*Bytes, *Path);
-            Saves()->SetAutosaveThrottleForTests(1.0e9); // One save at a time from here, when this test asks.
+            Saves()->SetAutosaveThrottleForTests(1.0e18); // One save at a time from here, when this test asks.
             Play()->OpenTitle();
             TestEqual(TEXT("Continue is offered"), Hud()->GetMenu()->Buttons[0].ToString(), FString(TEXT("Continue")));
             Hud()->ChooseMenuButton(0);
@@ -669,7 +697,7 @@ bool FTNWKSavesOldBuildTest::RunTest(const FString& Parameters)
             Run->NextSave(TEXT("a new save"), []() { Saves()->SetAutosaveThrottleForTests(0.0); Play()->DebugPause(); });
             Run->Do([this, Bytes, Index]()
             {
-                Saves()->SetAutosaveThrottleForTests(1.0e9);
+                Saves()->SetAutosaveThrottleForTests(1.0e18);
                 Hud()->ChooseMenuButton(0);
                 FString Now;
                 FFileHelper::LoadFileToString(Now, *UTNWKSaveSubsystem::GetSlotPath(TEXT("auto_1")));
@@ -693,10 +721,14 @@ bool FTNWKSavesOldBuildTest::RunTest(const FString& Parameters)
     Run->Do([this]()
     {
         Play()->OpenTitle();
-        const int32 Files = Saves()->GetNewest().Num();
         Hud()->ChooseMenuButton(1);
         TestEqual(TEXT("New game asks"), MenuTitle(), FString(TEXT("Begin again?")));
         TestEqual(TEXT("with the careful answer first"), Hud()->GetMenu()->FirstSelected, 0);
+    });
+    Run->Shoot(TEXT("begin_again"));
+    Run->Do([this]()
+    {
+        const int32 Files = Saves()->GetNewest().Num();
         Hud()->ChooseMenuButton(0);
         TestEqual(TEXT("Keep my game goes back"), MenuTitle(), FString(TEXT("The Names We Keep")));
         TestEqual(TEXT("and nothing changed"), Saves()->GetNewest().Num(), Files);

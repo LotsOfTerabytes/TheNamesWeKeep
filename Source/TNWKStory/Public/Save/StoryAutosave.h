@@ -86,7 +86,8 @@ public:
 	int32 Next() const;
 	void NoteStarted(int32 Slot, const FDateTime& When);
 	void NoteFinished(int32 Slot, bool bOk);
-	void NoteLoaded(int32 Slot) { if (Times.IsValidIndex(Slot)) { Good = Slot; } }
+	/** When is the loaded save's own time. */
+	void NoteLoaded(int32 Slot, const FDateTime& When);
 	/** It would not load: use this one first. */
 	void NoteDamaged(int32 Slot);
 

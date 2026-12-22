@@ -117,13 +117,13 @@ bool FTNWKSaveRotationTest::RunTest(const FString& Parameters)
 	// The newest is damaged: it goes first, and the one that did load is kept.
 	Turn.Reset({ At(5), At(9), At(7) });
 	Turn.NoteDamaged(1);
-	Turn.NoteLoaded(2);
+	Turn.NoteLoaded(2, At(7));
 	TestEqual(TEXT("the damaged one is replaced"), Turn.Next(), 1);
 	// Only one is good, and it is the oldest: it is never the next, whatever happens to the others.
 	Turn.Reset({ At(5), At(9), At(7) });
 	Turn.NoteDamaged(1);
 	Turn.NoteDamaged(2);
-	Turn.NoteLoaded(0);
+	Turn.NoteLoaded(0, At(5));
 	for (int32 I = 0; I < 4; ++I)
 	{
 		const int32 Slot = Turn.Next();
@@ -137,7 +137,7 @@ bool FTNWKSaveRotationTest::RunTest(const FString& Parameters)
 	Turn.NoteStarted(First, At(10));
 	const int32 Second = Turn.Next();
 	TestTrue(TEXT("three different files"), First == 0 && Second == 1);
-	Turn.NoteLoaded(INDEX_NONE);
+	Turn.NoteLoaded(INDEX_NONE, At(12));
 	TestEqual(TEXT("a save outside the rotation changes nothing"), Turn.Next(), 1);
 	return !HasAnyErrors();
 }
