@@ -21,6 +21,7 @@ public class TNWKGame : ModuleRules
             "ProceduralMeshComponent",
             "TNWKCore",
             "TNWKPlatform",
+            "TNWKAI",
             "TNWKAnimation",
             "TNWKAudio",
             "TNWKCinematics",

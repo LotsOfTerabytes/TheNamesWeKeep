@@ -17,6 +17,7 @@ public class TNWKAudio : ModuleRules
         // US-AUD-03: TNWKCore for the shared STATGROUP_TNWK (CodingStandard: modules may depend on TNWKCore).
         PrivateDependencyModuleNames.AddRange(new[]
         {
+            "AudioExtensions",
             "Json",
             "TNWKCore"
         });
