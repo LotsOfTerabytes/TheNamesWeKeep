@@ -1,0 +1,147 @@
+[
+  {
+    "mesh": "SK_HorseBay",
+    "kind": "skinned",
+    "surface": "painted",
+    "texture": "T_HorseBay",
+    "texture_size": 2048,
+    "origin": "ground, under the middle of the back",
+    "size": [
+      248,
+      75,
+      218
+    ],
+    "triangles": [
+      15000
+    ],
+    "bones": [
+      "root",
+      "neck",
+      "tail",
+      "hip_fl",
+      "knee_fl",
+      "hip_fr",
+      "knee_fr",
+      "hip_bl",
+      "knee_bl",
+      "hip_br",
+      "knee_br"
+    ]
+  },
+  {
+    "mesh": "SK_HorseDark",
+    "kind": "skinned",
+    "surface": "painted",
+    "texture": "T_HorseDark",
+    "texture_size": 1024,
+    "origin": "ground, under the middle of the back",
+    "size": [
+      248,
+      75,
+      218
+    ],
+    "triangles": [
+      15000
+    ],
+    "bones": [
+      "root",
+      "neck",
+      "tail",
+      "hip_fl",
+      "knee_fl",
+      "hip_fr",
+      "knee_fr",
+      "hip_bl",
+      "knee_bl",
+      "hip_br",
+      "knee_br"
+    ]
+  },
+  {
+    "mesh": "SK_HorseDun",
+    "kind": "skinned",
+    "surface": "painted",
+    "texture": "T_HorseDun",
+    "texture_size": 1024,
+    "origin": "ground, under the middle of the back",
+    "size": [
+      248,
+      75,
+      218
+    ],
+    "triangles": [
+      15000
+    ],
+    "bones": [
+      "root",
+      "neck",
+      "tail",
+      "hip_fl",
+      "knee_fl",
+      "hip_fr",
+      "knee_fr",
+      "hip_bl",
+      "knee_bl",
+      "hip_br",
+      "knee_br"
+    ]
+  },
+  {
+    "mesh": "SK_TeamBrown",
+    "kind": "skinned",
+    "surface": "painted",
+    "texture": "T_TeamBrown",
+    "texture_size": 1024,
+    "origin": "ground, under the middle of the back",
+    "size": [
+      256,
+      68,
+      218
+    ],
+    "triangles": [
+      15000
+    ],
+    "bones": [
+      "root",
+      "neck",
+      "tail",
+      "hip_fl",
+      "knee_fl",
+      "hip_fr",
+      "knee_fr",
+      "hip_bl",
+      "knee_bl",
+      "hip_br",
+      "knee_br"
+    ]
+  },
+  {
+    "mesh": "SK_TeamGrey",
+    "kind": "skinned",
+    "surface": "painted",
+    "texture": "T_TeamGrey",
+    "texture_size": 1024,
+    "origin": "ground, under the middle of the back",
+    "size": [
+      256,
+      68,
+      218
+    ],
+    "triangles": [
+      15000
+    ],
+    "bones": [
+      "root",
+      "neck",
+      "tail",
+      "hip_fl",
+      "knee_fl",
+      "hip_fr",
+      "knee_fr",
+      "hip_bl",
+      "knee_bl",
+      "hip_br",
+      "knee_br"
+    ]
+  }
+]

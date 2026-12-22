@@ -671,11 +671,14 @@ void ATNWKOpeningValley::BuildPlaces()
     {
         ATNWKGreyboxSet* Set = NewSet(X, Y, Yaw);
         Set->Add(EShape::Cylinder, FVector(0, 0, 120), FVector(14, 14, 250), DarkWood, FRotator::ZeroRotator, true);
+        Set->Cover(0, TEXT("SM_SignPost"));
         for (int32 Index = 0; Index < Boards.Num(); ++Index)
         {
             const FRotator Way(0, Boards[Index].Value - Yaw, 0);
             const FVector Middle = Way.RotateVector(FVector(74, 0, 0)) + FVector(0, 0, 214 - 32 * Index);
+            const int32 Before = Set->Mark();
             Set->Add(EShape::Cube, Middle, FVector(176, 5, 25), PaleWood, Way);
+            Set->Cover(Before, TEXT("SM_SignBoard"), Middle, Way);
             for (const double Face : { -1.0, 1.0 })
             {
                 UTextRenderComponent* Letters = NewObject<UTextRenderComponent>(Set);
@@ -712,13 +715,22 @@ void ATNWKOpeningValley::BuildPlaces()
             for (int32 Post = -4; Post <= 4; ++Post) { Set->Add(EShape::Cube, FVector(Post * 330, Side * 184, 20), FVector(14, 14, 150), DarkWood, FRotator::ZeroRotator, true); }
             for (const double Along : { -500.0, 500.0 }) { Set->Add(EShape::Cylinder, FVector(Along, Side * 130, -170), FVector(34, 34, 330), DarkWood); }
         }
+        Set->Cover(0, TEXT("SM_Bridge"));
     }
 
     // Mercy's own yard, beyond the proof map's houses: corral, trough, water tower, bunkhouse, cookhouse.
     {
         ATNWKGreyboxSet* Yard = NewSet(0, 0, 0);
         Yard->Add(EShape::Cube, FVector(-1900, 260, 28), FVector(300, 90, 56), Wood, FRotator::ZeroRotator, true);
-        Yard->Add(EShape::Cube, FVector(-1900, 260, 50), FVector(276, 68, 14), FLinearColor(0.055f, 0.095f, 0.105f));
+        const bool bTrough = Yard->Cover(0, TEXT("SM_Trough"), FVector(-1900, 260, 0)) != nullptr;
+        UStaticMeshComponent* Drink = Yard->Add(EShape::Cube, FVector(-1900, 260, bTrough ? 41 : 50), FVector(276, 68, 14), FLinearColor(0.055f, 0.095f, 0.105f));
+        if (UMaterialInterface* Painted = bTrough ? TNWKArt::Material(TEXT("M_Water")) : nullptr)
+        {
+            UMaterialInstanceDynamic* Calm = UMaterialInstanceDynamic::Create(Painted, this);
+            Calm->SetScalarParameterValue(TEXT("Still"), 1.0f);
+            Drink->SetMaterial(0, Calm);
+        }
+        int32 From = Yard->Mark();
         const FVector Pen(-3200, -1900, 0);
         for (const double Rail : { 60.0, 115.0 })
         {
@@ -730,12 +742,25 @@ void ATNWKOpeningValley::BuildPlaces()
         {
             for (const double Side : { -700.0, 700.0 }) { Yard->Add(EShape::Cube, Pen + FVector(-900 + Post * 300, Side, 65), FVector(16, 16, 140), DarkWood); }
         }
+        // The finished fence in bays of one post and its rails, stretched a little to come out even.
+        const auto Run = [Yard, &From](const FVector& Start, double Yaw, double Length, int32 Bays)
+        {
+            const FRotator Way(0, Yaw, 0);
+            for (int32 Bay = 0; Bay < Bays; ++Bay) { Yard->Cover(From, TEXT("SM_FenceRail"), Start + Way.RotateVector(FVector(Length * Bay / Bays, 0, 0)), Way, FVector(Length / Bays / 300.0, 1, 1)); }
+            Yard->Cover(From, TEXT("SM_FencePost"), Start + Way.RotateVector(FVector(Length, 0, 0)), Way);
+        };
+        Run(Pen + FVector(-900, -700, 0), 0, 1800, 6);
+        Run(Pen + FVector(-900, 700, 0), 0, 1120, 4);
+        Run(Pen + FVector(-900, -700, 0), 90, 1400, 5);
+        Run(Pen + FVector(900, -700, 0), 90, 1400, 5);
+        From = Yard->Mark();
         for (const FVector2D& Leg : { FVector2D(-130, -130), FVector2D(130, -130), FVector2D(-130, 130), FVector2D(130, 130) })
         {
             Yard->Add(EShape::Cube, FVector(3000 + Leg.X, 3000 + Leg.Y, 260), FVector(24, 24, 520), DarkWood, FRotator::ZeroRotator, true);
         }
         Yard->Add(EShape::Cylinder, FVector(3000, 3000, 650), FVector(430, 430, 300), Wood);
         Yard->Add(EShape::Cone, FVector(3000, 3000, 860), FVector(480, 480, 130), DarkWood);
+        Yard->Cover(From, TEXT("SM_WaterTower"), FVector(3000, 3000, 0));
     }
     Cabin(-2700, 2500, 180.0f, FVector(1100, 560, 270), Wood, TEXT("SM_Bunkhouse"));
     Cabin(2700, -1700, 90.0f, FVector(760, 520, 260), PaleWood, TEXT("SM_Cookhouse"));
@@ -745,7 +770,10 @@ void ATNWKOpeningValley::BuildPlaces()
         const FVector2D At = FShape::Pool();
         ATNWKGreyboxSet* Set = NewSet(At.X, At.Y + 2750, 0);
         Set->Add(EShape::Cylinder, FVector(0, 0, 22), FVector(48, 48, 330), DarkWood, FRotator(90, 0, 0), true);
-        for (int32 Stone = 0; Stone < 5; ++Stone) { Set->Add(EShape::Sphere, FVector(-430 + 170 * Stone, -330 - 40 * (Stone % 2), -4), FVector(130, 95, 34), Rock); }
+        Set->Cover(0, TEXT("SM_FallenLog"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(0.52, 0.88, 0.88));
+        const bool bRocks = TNWKArt::Mesh(TEXT("SM_RockB")) != nullptr;
+        for (int32 Stone = 0; Stone < 5 && bRocks; ++Stone) { TNWKArt::Place(*Set, Set->GetRootComponent(), TEXT("SM_RockB"), FVector(-430 + 170 * Stone, -330 - 40 * (Stone % 2), -8), FRotator(0, 70.0 * Stone, 0), FVector(0.75, 0.55, 0.35)); }
+        for (int32 Stone = 0; Stone < 5 && !bRocks; ++Stone) { Set->Add(EShape::Sphere, FVector(-430 + 170 * Stone, -330 - 40 * (Stone % 2), -4), FVector(130, 95, 34), Rock); }
     }
 
     // The Lindqvist claim: a cabin, a turned field and a fence going up.
@@ -764,7 +792,10 @@ void ATNWKOpeningValley::BuildPlaces()
         for (int32 Post = 0; Post < 12; ++Post)
         {
             const FVector World = Field->GetActorRotation().RotateVector(FVector(-1650 + 300 * Post, -1200, 0)) + Field->GetActorLocation();
-            Field->Add(EShape::Cube, FVector(-1650 + 300 * Post, -1200, Land.HeightAt(World.X, World.Y) - Field->GetActorLocation().Z + 55), FVector(14, 14, 140), PaleWood);
+            const int32 Before = Field->Mark();
+            const double Foot = Land.HeightAt(World.X, World.Y) - Field->GetActorLocation().Z;
+            Field->Add(EShape::Cube, FVector(-1650 + 300 * Post, -1200, Foot + 55), FVector(14, 14, 140), PaleWood);
+            Field->Cover(Before, TEXT("SM_FencePost"), FVector(-1650 + 300 * Post, -1200, Foot));
         }
     }
 
@@ -781,6 +812,10 @@ void ATNWKOpeningValley::BuildPlaces()
             House->Add(EShape::Cube, FVector(0, -260, 15), FVector(800, 40, 90 - 14 * Index), Rock, FRotator::ZeroRotator, true);
             House->Add(EShape::Cube, FVector(0, 260, 5), FVector(620, 40, 70), Rock, FRotator::ZeroRotator, true);
             House->Add(EShape::Cube, FVector(150, 40, 20), FVector(520, 26, 22), DarkWood * 0.5f, FRotator(9, 30, 0));
+            House->Cover(0, TEXT("SM_RuinChimney"), FVector(-380, 0, 0));
+            House->Cover(0, TEXT("SM_RuinFooting"), FVector(0, -260, 0));
+            House->Cover(0, TEXT("SM_RuinFooting"), FVector(0, 260, 0), FRotator::ZeroRotator, FVector(0.775, 1, 1));
+            House->Cover(0, TEXT("SM_CharredBeam"), FVector(150, 40, 20), FRotator(9, 30, 0));
         }
     }
 

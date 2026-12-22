@@ -1,0 +1,155 @@
+[
+  {
+    "mesh": "SM_WagonBody",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "ground, under the middle of the bed",
+    "size": [
+      316,
+      157,
+      167
+    ],
+    "triangles": [
+      5772,
+      1568,
+      230
+    ]
+  },
+  {
+    "mesh": "SM_CoachBody",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Coach",
+    "origin": "ground, under the middle of the bed",
+    "size": [
+      316,
+      156,
+      220
+    ],
+    "triangles": [
+      4438,
+      1544,
+      364
+    ]
+  },
+  {
+    "mesh": "SM_PoleAndTrees",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "ground, under the middle of the bed (the same as the body)",
+    "size": [
+      294,
+      161,
+      163
+    ],
+    "triangles": [
+      1732,
+      646,
+      224
+    ]
+  },
+  {
+    "mesh": "SM_Wheel",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "hub; axle along y; made for the right side",
+    "size": [
+      104,
+      19,
+      104
+    ],
+    "triangles": [
+      1776,
+      538,
+      183
+    ]
+  },
+  {
+    "mesh": "SM_CoachWheel",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Coach",
+    "origin": "hub; axle along y; made for the right side",
+    "size": [
+      104,
+      19,
+      104
+    ],
+    "triangles": [
+      1728,
+      522,
+      171
+    ]
+  },
+  {
+    "mesh": "SM_FlourSack",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "floor, middle",
+    "size": [
+      47,
+      70,
+      36
+    ],
+    "triangles": [
+      1500,
+      438,
+      130
+    ]
+  },
+  {
+    "mesh": "SM_Strongbox",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "floor, middle",
+    "size": [
+      70,
+      42,
+      37
+    ],
+    "triangles": [
+      524,
+      112,
+      112
+    ]
+  },
+  {
+    "mesh": "SM_StrongboxOpen",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "floor, middle",
+    "size": [
+      70,
+      42,
+      27
+    ],
+    "triangles": [
+      546,
+      222,
+      126
+    ]
+  },
+  {
+    "mesh": "SM_StrongboxLid",
+    "kind": "static",
+    "surface": "painted",
+    "texture": "T_Wagon",
+    "origin": "its hinge: 27 up and 20 behind (left, +y in Blender) the box's origin",
+    "size": [
+      62,
+      42,
+      13
+    ],
+    "triangles": [
+      172,
+      44,
+      44
+    ]
+  }
+]

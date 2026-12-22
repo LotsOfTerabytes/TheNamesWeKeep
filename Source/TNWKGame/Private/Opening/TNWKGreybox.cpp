@@ -747,14 +747,15 @@ ATNWKGreyboxFire::ATNWKGreyboxFire()
 void ATNWKGreyboxFire::Build()
 {
     using namespace TNWKGreybox;
-    for (int32 Stone = 0; Stone < 11; ++Stone)
+    const bool bArt = TNWKArt::Place(*this, RootComponent, TEXT("SM_Campfire")) != nullptr;
+    for (int32 Stone = 0; Stone < 11 && !bArt; ++Stone)
     {
         const double Angle = 2.0 * PI * Stone / 11.0;
         const double Big = 20.0 + 5.0 * FMath::Sin(Stone * 2.3);
         Add(*this, RootComponent, EShape::Sphere, FVector(FMath::Cos(Angle) * 52.0, FMath::Sin(Angle) * 52.0, 6.0), FVector(Big * 1.2, Big, Big * 0.8), Rock * 0.8f, FRotator(0, Stone * 47.0, 0));
     }
-    Add(*this, RootComponent, EShape::Cylinder, FVector(0, 0, 1), FVector(86, 86, 2), Iron); // Ash.
-    for (int32 Stick = 0; Stick < 5; ++Stick)
+    if (!bArt) { Add(*this, RootComponent, EShape::Cylinder, FVector(0, 0, 1), FVector(86, 86, 2), Iron); } // Ash.
+    for (int32 Stick = 0; Stick < 5 && !bArt; ++Stick)
     {
         const double Turn = Stick * 72.0;
         Add(*this, RootComponent, EShape::Cylinder, FRotator(0, Turn, 0).RotateVector(FVector(16, 0, 15)), FVector(8, 8, 52), DarkWood, FRotator(58, Turn, 0));

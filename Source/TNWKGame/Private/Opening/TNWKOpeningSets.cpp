@@ -82,7 +82,12 @@ namespace
             Set.Scatter(EShape::Sphere, TNWKGreybox::Scrub, Bushes);
             Set.Scatter(EShape::Sphere, TNWKGreybox::Rock, Stones);
         }
-        Set.Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Posts);
+        if (TNWKArt::Mesh(TEXT("SM_FencePost")))
+        {
+            for (FTransform& Post : Posts) { Post = FTransform(FRotator(0, Post.GetLocation().Y * 0.7, 0), Post.GetLocation() * FVector(1, 1, 0)); }
+            TNWKArt::Scatter(Set, Set.GetRootComponent(), TEXT("SM_FencePost"), Posts, true);
+        }
+        else { Set.Scatter(EShape::Cylinder, TNWKGreybox::DarkWood, Posts); }
     }
 
     void AddHills(ATNWKGreyboxSet& Set, const FVector2D& Centre, double Radius, int32 Seed)
@@ -150,19 +155,30 @@ void ATNWKOpeningDirector::BuildSets()
     Mercy->Cover(From, TEXT("SM_Stove"), FPlaces::StoveAt);
     From = Mercy->Mark();
     Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(15, 0, 190), FVector(14, 14, 220), Iron);
-    Mercy->Cover(From, TEXT("SM_StovePipe"), FPlaces::StoveAt);
+    Mercy->Cover(From, TEXT("SM_StovePipe"), FPlaces::StoveAt + FVector(15, 0, 90));
     From = Mercy->Mark();
     Mercy->Add(EShape::Cylinder, FPlaces::StoveAt + FVector(-10, 8, 101), FVector(18, 18, 22), Cloth * 0.6f);
     Mercy->Cover(From, TEXT("SM_CoffeePot"), FPlaces::StoveAt + FVector(-10, 8, 90));
     From = Mercy->Mark();
     Mercy->Add(EShape::Cube, FPlaces::Bedroll + FVector(0, 0, 8), FVector(80, 190, 14), Cloth);
     Mercy->Cover(From, TEXT("SM_Bedroll"), FPlaces::Bedroll);
+    From = Mercy->Mark();
     Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(0, 7, 0), FVector(46, 2, 62), Paper);
     for (int32 Row = 0; Row < 4; ++Row)
     {
         Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(0, 5.4, 12 - 12 * Row), FVector(40, 1, 1), DarkWood);
         Mercy->Add(EShape::Cube, FPlaces::Calendar + FVector(-18 + 12 * Row, 5.4, -8), FVector(1, 1, 44), DarkWood);
     }
+    Mercy->Cover(From, TEXT("SM_CalendarPage"), FPlaces::Calendar + FVector(0, 7, 0));
+    // Things people have left about: against walls and out of every path the missions walk.
+    struct FLeft { const TCHAR* Mesh; FVector At; double Yaw; double Size; };
+    const FLeft LeftAbout[] = {
+        { TEXT("SM_Shelf"), FVector(-250, 1484, 150), 0, 1 }, { TEXT("SM_Crate"), FVector(-345, 1440, 0.8), 12, 1 }, { TEXT("SM_Barrel"), FVector(-350, 960, 0.8), 40, 0.9 },
+        { TEXT("SM_WoodStack"), FVector(345, 1105, 0.8), 90, 0.55 }, { TEXT("SM_Bucket"), FVector(362, 1000, 0.8), 0, 1 },
+        { TEXT("SM_WoodStack"), FVector(-452, 1330, 0), 90, 1 }, { TEXT("SM_Barrel"), FVector(-452, 1060, 0), 15, 1 }, { TEXT("SM_Bucket"), FVector(-458, 995, 0), 70, 1 },
+        { TEXT("SM_LogPile"), FVector(700, 480, 0), 24, 1 }, { TEXT("SM_Crate"), FVector(1108, 205, 0), 82, 1 }, { TEXT("SM_Barrel"), FVector(1105, 1010, 0), 0, 1 },
+        { TEXT("SM_Coil"), FVector(-1120, -560, 0), 0, 1 }, { TEXT("SM_Crate"), FVector(-1390, -560, 0), -14, 1 }, { TEXT("SM_WoodStack"), FVector(1112, 1390, 0), 90, 1 } };
+    for (const FLeft& Each : LeftAbout) { TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), Each.Mesh, Each.At, FRotator(0, Each.Yaw, 0), FVector(Each.Size)); }
     CalendarMark = NewSet(FPlaces::Calendar + FVector(12, 4.6, -4));
     CalendarMark->Add(EShape::Cylinder, FVector::ZeroVector, FVector(9, 9, 1), Iron, FRotator(0, 0, 90));
     CalendarMark->SetActorHiddenInGame(true);
@@ -219,6 +235,14 @@ void ATNWKOpeningDirector::BuildSets()
     Lamp = NewSet(FVector(-210, 1190, 0));
     Lamp->Add(EShape::Cylinder, FVector(0, 0, 232), FVector(16, 16, 22), Paper);
     Lamp->Add(EShape::Cylinder, FVector(0, 0, 280), FVector(2, 2, 76), Iron);
+    if (Lamp->Cover(0, TEXT("SM_HangingLamp"), FVector(0, 0, 232)))
+    {
+        if (UStaticMeshComponent* Glass = TNWKArt::Place(*Lamp, Lamp->GetRootComponent(), TEXT("SM_HangingLampGlass"), FVector(0, 0, 232)))
+        {
+            Glass->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.86f, 0.62f), 1.0f));
+            Glass->SetCastShadow(false);
+        }
+    }
     UPointLightComponent* Glow = NewObject<UPointLightComponent>(Lamp);
     Glow->SetMobility(EComponentMobility::Movable);
     Glow->SetupAttachment(Lamp->GetRootComponent());
@@ -243,13 +267,21 @@ void ATNWKOpeningDirector::BuildSets()
         Mercy->Cover(Before, TEXT("SM_LogSeat"), Seat, FRotator(0, Seat.X * 1.7, 0));
     }
     NightLamps = NewSet(FVector::ZeroVector);
-    const auto Lantern = [this](const FVector& At, float Lumens, float Radius)
+    const auto Lantern = [this, Mercy](const FVector& At, float Lumens, float Radius)
     {
+        const int32 Before = NightLamps->Mark();
         UStaticMeshComponent* Glass = NightLamps->Add(EShape::Cylinder, At, FVector(13, 13, 19), Paper);
         Glass->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.86f, 0.62f), 1.0f));
         Glass->SetCastShadow(false);
         NightLamps->Add(EShape::Cone, At + FVector(0, 0, 14), FVector(22, 22, 10), Iron);
         NightLamps->Add(EShape::Cube, At + FVector(0, 0, 22), FVector(6, 6, 8), Iron);
+        // The lantern itself hangs there by day too; only its light comes out at night.
+        if (UStaticMeshComponent* Lit = TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), TEXT("SM_Lantern"), At) ? NightLamps->Cover(Before, TEXT("SM_LanternGlass"), At) : nullptr)
+        {
+            Lit->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.86f, 0.62f), 1.0f));
+            Lit->SetCastShadow(false);
+            TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), TEXT("SM_LanternGlass"), At, FRotator::ZeroRotator, FVector(0.97));
+        }
         UPointLightComponent* Shine = NewObject<UPointLightComponent>(NightLamps);
         Shine->SetMobility(EComponentMobility::Movable);
         Shine->SetupAttachment(NightLamps->GetRootComponent());
@@ -266,8 +298,10 @@ void ATNWKOpeningDirector::BuildSets()
     Lantern(FPlaces::MercyWagon + FVector(-60, 95, 205), 22.0f, 1400.0f); // On Rosa's wagon.
     for (const FVector& Post : { FVector(-470, -130, 0), FVector(-960, -390, 0) }) // Along the way to the wagon.
     {
+        const int32 Before = NightLamps->Mark();
         NightLamps->Add(EShape::Cylinder, Post + FVector(0, 0, 118), FVector(11, 11, 236), DarkWood);
         NightLamps->Add(EShape::Cube, Post + FVector(16, 0, 232), FVector(44, 7, 7), DarkWood);
+        if (NightLamps->Cover(Before, TEXT("SM_LampPost"), Post)) { TNWKArt::Place(*Mercy, Mercy->GetRootComponent(), TEXT("SM_LampPost"), Post); } // By day as well.
         Lantern(Post + FVector(32, 0, 204), 13.0f, 1300.0f);
     }
     for (const double HouseY : { 0.0, 800.0, 1600.0 })
@@ -275,9 +309,11 @@ void ATNWKOpeningDirector::BuildSets()
         Lantern(FVector(1095, HouseY - 40, 228), 10.0f, 1400.0f);
         for (const double Side : { -140.0, 90.0 })
         {
+            const bool bFramed = TNWKArt::Mesh(TEXT("SM_CompanyHouse")) != nullptr; // The finished house has sashes of its own.
             UStaticMeshComponent* Pane = NightLamps->Add(EShape::Cube, FVector(1148, HouseY + Side, 155), FVector(3, 74, 84), Paper);
             Pane->SetMaterial(0, GlowMaterial(FLinearColor(1.0f, 0.80f, 0.50f), Side < 0.0 ? 0.32f : 0.22f));
             Pane->SetCastShadow(false);
+            if (bFramed) { continue; }
             NightLamps->Add(EShape::Cube, FVector(1146, HouseY + Side, 155), FVector(4, 4, 84), DarkWood);
             NightLamps->Add(EShape::Cube, FVector(1146, HouseY + Side, 155), FVector(4, 74, 4), DarkWood);
         }
@@ -341,6 +377,7 @@ void ATNWKOpeningDirector::BuildSets()
     Creek->SetFixed();
     const FLinearColor Frost(0.16f, 0.18f, 0.21f);
     Creek->Add(EShape::Cube, FVector(0, 0, -50), FVector(9000, 9000, 100), Frost, FRotator::ZeroRotator, true);
+    From = Creek->Mark();
     Creek->Add(EShape::Cube, FVector(-330, 900, 150), FVector(500, 1400, 300), DarkWood, FRotator::ZeroRotator, true);
     Creek->Add(EShape::Cube, FVector(330, 900, 150), FVector(500, 1400, 300), DarkWood, FRotator::ZeroRotator, true);
     Creek->Add(EShape::Cube, FVector(0, 915, 255), FVector(170, 1400, 90), DarkWood);
@@ -351,8 +388,10 @@ void ATNWKOpeningDirector::BuildSets()
         Creek->Add(EShape::Cube, FVector(X, 190, 112), FVector(12, 22, 8), Iron); // Stirrups for the bar.
         Creek->Add(EShape::Cube, FVector(X, 180, 124), FVector(12, 4, 22), Iron);
     }
+    Creek->Cover(From, TEXT("SM_BunkhouseEnd"));
     Bar = NewSet(FPlaces::Bunkhouse + FVector(-190, 170, 0));
     Bar->Add(EShape::Cube, FVector::ZeroVector, FVector(236, 12, 14), PaleWood);
+    Bar->Cover(0, TEXT("SM_DoorBar"));
     // Moonlight on frost: a high, cold, unshadowed fill so the memory reads without any fire on screen.
     UPointLightComponent* Moon = NewObject<UPointLightComponent>(Creek);
     Moon->SetMobility(EComponentMobility::Movable);
@@ -412,6 +451,7 @@ void ATNWKOpeningDirector::BuildSets()
     Strongbox = NewSet(FPlaces::Pass);
     Strongbox->Add(EShape::Cube, FVector(0, 0, 18), FVector(62, 40, 36), Iron);
     Strongbox->Add(EShape::Cube, FVector(0, 0, 38), FVector(40, 24, 5), Paper);
+    Strongbox->Cover(0, TEXT("SM_StrongboxOpen"));
     Strongbox->SetActorHiddenInGame(true);
 
     // ---- Horses, wagon, coach ----

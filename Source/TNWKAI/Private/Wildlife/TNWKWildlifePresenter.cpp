@@ -6,6 +6,9 @@
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Wildlife/TNWKWildlifeSimulation.h"
 
@@ -24,6 +27,49 @@ namespace
         FLinearColor(0.018f, 0.018f, 0.022f),
         FLinearColor(0.035f, 0.05f, 0.05f)
     };
+
+    /**
+     * The painted sets. A piece is /Game/Art/Meshes/SM_<Name>_<Piece>, with its joint at its origin and 100 cm to one
+     * body size. Joints are where art/blender/animals.py cut them, in centimetres; art/blender/look_animals.py reads
+     * these rows and checks that they agree. Y is one side's, and is mirrored for the other.
+     */
+    struct FWildSet
+    {
+        const TCHAR* Species;
+        const TCHAR* Name;
+        const TCHAR* Sheet;
+        /** Every so many grown animals wear SM_<Other>_<Piece> instead, for each piece that has one. */
+        const TCHAR* Other;
+        int32 OtherEvery;
+        FVector Neck;
+        FVector Head;
+        FVector LegFront;
+        FVector LegHind;
+        FVector Tail;
+        FVector Wing;
+        float Reach;
+        float Nod;
+    };
+    const FWildSet WildSets[] = {
+        // Joints in the order of the fields above: Neck, Head, LegFront, LegHind, Tail, Wing; then Reach and Nod.
+        { TEXT("mule_deer"), TEXT("Deer"), TEXT("MI_AnimalsA"), TEXT("Buck"), 4, FVector(35, 0, 80), FVector(65, 0, 130), FVector(33, 9.5, 74), FVector(-43, 9.0, 80), FVector(-61, 0, 91), FVector(0, 0, 0), 100.0f, 58.0f },
+        { TEXT("pronghorn"), TEXT("Pronghorn"), TEXT("MI_AnimalsA"), nullptr, 0, FVector(36, 0, 81), FVector(63, 0, 124), FVector(34, 9.5, 74), FVector(-42, 9.0, 80), FVector(-58, 0, 92), FVector(0, 0, 0), 104.0f, 67.0f },
+        { TEXT("coyote"), TEXT("Coyote"), TEXT("MI_AnimalsA"), nullptr, 0, FVector(34, 0, 79), FVector(63, 0, 104), FVector(33, 8.6, 74), FVector(-42, 8.4, 79), FVector(-59, 0, 89), FVector(0, 0, 0), 92.0f, 32.0f },
+        { TEXT("mountain_lion"), TEXT("Lion"), TEXT("MI_AnimalsA"), nullptr, 0, FVector(43, 0, 78), FVector(76, 0, 99), FVector(43, 9.4, 75), FVector(-58, 9.4, 81), FVector(-81, 0, 92), FVector(0, 0, 0), 86.0f, 25.0f },
+        { TEXT("jackrabbit"), TEXT("Rabbit"), TEXT("MI_AnimalsB"), nullptr, 0, FVector(0, 0, 0), FVector(44, 0, 65), FVector(40, 11.5, 50), FVector(-34, 15.5, 52), FVector(-66, 0, 60), FVector(0, 0, 0), 60.0f, 0.0f },
+        { TEXT("magpie"), TEXT("Magpie"), TEXT("MI_AnimalsB"), nullptr, 0, FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(18, 7, 25.5), 0.0f, 0.0f },
+        { TEXT("crow"), TEXT("Crow"), TEXT("MI_AnimalsB"), nullptr, 0, FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(8, 8, 25.5), 0.0f, 0.0f },
+        { TEXT("red_tailed_hawk"), TEXT("Raptor"), TEXT("MI_AnimalsB"), nullptr, 0, FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(11, 8.5, 4), 0.0f, 0.0f },
+        { TEXT("duck"), TEXT("Waterfowl"), TEXT("MI_AnimalsB"), TEXT("WaterfowlHen"), 2, FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(4, 8.5, 14), 0.0f, 0.0f },
+        { TEXT("pool_fish"), TEXT("Fish"), TEXT("MI_AnimalsB"), nullptr, 0, FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(0, 0, 0), FVector(-28, 0, 0), FVector(0, 0, 0), 0.0f, 0.0f },
+    };
+
+    template <typename AssetType>
+    AssetType* FindPainted(const TCHAR* Folder, const FString& Name)
+    {
+        const FString Package = FString::Printf(TEXT("/Game/Art/%s/%s"), Folder, *Name);
+        return FPackageName::DoesPackageExist(Package) ? LoadObject<AssetType>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, *Name)) : nullptr;
+    }
 }
 
 ATNWKWildlifePresenter::ATNWKWildlifePresenter()
@@ -63,7 +109,7 @@ UMaterialInterface* ATNWKWildlifePresenter::MaterialFor(int32 Colour)
     return Colours[Colour];
 }
 
-int32 ATNWKWildlifePresenter::BucketFor(int32 Shape, int32 Colour)
+int32 ATNWKWildlifePresenter::BucketFor(int32 Shape, int32 Colour, bool bShadow)
 {
     const int32 Found = Buckets.IndexOfByPredicate([Shape, Colour](const FBucket& Bucket) { return Bucket.Shape == Shape && Bucket.Colour == Colour; });
     if (Found != INDEX_NONE)
@@ -80,23 +126,153 @@ int32 ATNWKWildlifePresenter::BucketFor(int32 Shape, int32 Colour)
     Component->SetMaterial(0, MaterialFor(Colour));
     Component->SetCollisionProfileName(TEXT("NoCollision"));
     Component->SetCanEverAffectNavigation(false);
-    Component->SetCastShadow(Shape != WildBox);
+    Component->SetCastShadow(bShadow);
+    Component->SetAffectDistanceFieldLighting(false); // Or each animal shuts out its own sky, and turns black in the shade.
     Component->SetupAttachment(RootComponent);
     Component->RegisterComponent();
     Components.Add(Component);
     return Buckets.Num() - 1;
 }
 
-void ATNWKWildlifePresenter::BuildFigures()
+const ATNWKWildlifePresenter::FFigure& ATNWKWildlifePresenter::FigureFor(const FTNWKWildlifeSpecies& Row)
 {
-    const auto Part = [this](ETNWKWildlifeBody Body, EJoint Joint, int32 Shape, int32 Colour, const FVector& Pivot, const FVector& At, const FVector& Size, float Pitch = 0.0f, bool bFine = false)
+    if (const FFigure* Found = Figures.FindByPredicate([&Row](const FFigure& Each) { return Each.Species == Row.SpeciesId && Each.Body == Row.Body; }))
     {
-        FPart& Added = Figures[static_cast<int32>(Body)].AddDefaulted_GetRef();
-        Added.Bucket = BucketFor(Shape, Colour);
+        return *Found;
+    }
+    FFigure& Figure = Figures.AddDefaulted_GetRef();
+    Figure.Species = Row.SpeciesId;
+    Figure.Body = Row.Body;
+    if (!BuildPainted(Figure))
+    {
+        BuildGrey(Figure);
+    }
+    return Figure;
+}
+
+bool ATNWKWildlifePresenter::BuildPainted(FFigure& Figure)
+{
+    static const bool bGreyBox = FParse::Param(FCommandLine::Get(), TEXT("GreyBox"));
+    const FWildSet* Set = nullptr;
+    for (const FWildSet& Each : WildSets)
+    {
+        if (Figure.Species == FName(Each.Species)) { Set = &Each; }
+    }
+    UMaterialInterface* Sheet = Set != nullptr && !bGreyBox ? FindPainted<UMaterialInterface>(TEXT("Materials"), Set->Sheet) : nullptr;
+    if (Sheet == nullptr)
+    {
+        return false;
+    }
+
+    struct FPiece
+    {
+        const TCHAR* Name;
+        EJoint Joint;
+        EShown Shown;
+        FVector Pivot;
+        UStaticMesh* Mesh = nullptr;
+        UStaticMesh* Other = nullptr;
+    };
+    TArray<FPiece, TInlineAllocator<12>> Pieces;
+    const auto Piece = [&Pieces](const TCHAR* Name, EJoint Joint, EShown Shown, const FVector& Pivot, double Side = 1.0)
+    {
+        FPiece& Added = Pieces.AddDefaulted_GetRef();
+        Added.Name = Name;
         Added.Joint = Joint;
+        Added.Shown = Shown;
+        Added.Pivot = FVector(Pivot.X, Pivot.Y * Side, Pivot.Z) / 100.0;
+    };
+    switch (Figure.Body)
+    {
+    case ETNWKWildlifeBody::Songbird:
+    case ETNWKWildlifeBody::Raptor:
+    case ETNWKWildlifeBody::Waterfowl:
+        Piece(TEXT("BodyGround"), EJoint::Body, EShown::Grounded, FVector::ZeroVector); // Wings folded, on its feet or the water.
+        Piece(TEXT("BodyAir"), EJoint::Body, EShown::Airborne, FVector::ZeroVector);
+        Piece(TEXT("Wing"), EJoint::WingLeft, EShown::Airborne, Set->Wing, -1.0);
+        Piece(TEXT("WingRight"), EJoint::WingRight, EShown::Airborne, Set->Wing);
+        break;
+    case ETNWKWildlifeBody::Fish:
+        Piece(TEXT("Body"), EJoint::Body, EShown::Always, FVector::ZeroVector);
+        Piece(TEXT("Tail"), EJoint::Tail, EShown::Always, Set->Tail);
+        break;
+    default:
+        Piece(TEXT("Body"), EJoint::Body, EShown::Near, FVector::ZeroVector);
+        Piece(TEXT("LegFront"), EJoint::FrontLeft, EShown::Near, Set->LegFront, -1.0);
+        Piece(TEXT("LegFront"), EJoint::FrontRight, EShown::Near, Set->LegFront);
+        Piece(TEXT("LegHind"), EJoint::HindLeft, EShown::Near, Set->LegHind, -1.0);
+        Piece(TEXT("LegHind"), EJoint::HindRight, EShown::Near, Set->LegHind);
+        Piece(TEXT("Tail"), EJoint::Tail, EShown::Near, Set->Tail);
+        Piece(TEXT("Far"), EJoint::Body, EShown::Far, FVector::ZeroVector); // Trunk, legs and tail in one.
+        if (Figure.Body == ETNWKWildlifeBody::Rabbit)
+        {
+            Piece(TEXT("Head"), EJoint::Head, EShown::Always, Set->Head);
+        }
+        else
+        {
+            Piece(TEXT("Neck"), EJoint::Head, EShown::Always, Set->Neck);
+            Piece(TEXT("Head"), EJoint::Skull, EShown::Always, Set->Head);
+        }
+        break;
+    }
+    // All of them, or none: a painted head never goes on a grey body.
+    for (FPiece& Each : Pieces)
+    {
+        Each.Mesh = FindPainted<UStaticMesh>(TEXT("Meshes"), FString::Printf(TEXT("SM_%s_%s"), Set->Name, Each.Name));
+        if (Each.Mesh == nullptr)
+        {
+            return false;
+        }
+        Each.Other = Set->Other != nullptr ? FindPainted<UStaticMesh>(TEXT("Meshes"), FString::Printf(TEXT("SM_%s_%s"), Set->Other, Each.Name)) : nullptr;
+    }
+
+    if (Colours.Num() == 0)
+    {
+        Colours.SetNum(WildColourCount);
+    }
+    const int32 Colour = Colours.AddUnique(Sheet);
+    const auto Add = [this, &Figure, Colour](const FPiece& Each, UStaticMesh* Mesh, EWorn Worn)
+    {
+        const int32 Shape = Shapes.AddUnique(Mesh);
+        FPart& Added = Figure.Parts.AddDefaulted_GetRef();
+        Added.Bucket = BucketFor(Shape, Colour, Each.Joint != EJoint::WingLeft && Each.Joint != EJoint::WingRight);
+        Added.Joint = Each.Joint;
+        Added.Shown = Each.Shown;
+        Added.Worn = Worn;
+        Added.Pivot = Each.Pivot;
+        Added.Local = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.01));
+    };
+    for (const FPiece& Each : Pieces)
+    {
+        Add(Each, Each.Mesh, Each.Other != nullptr ? EWorn::Most : EWorn::All);
+        if (Each.Other != nullptr)
+        {
+            Add(Each, Each.Other, EWorn::Others);
+        }
+    }
+    Figure.Neck = Set->Neck / 100.0;
+    Figure.Reach = Set->Reach;
+    Figure.Nod = Set->Nod;
+    Figure.OtherEvery = Set->OtherEvery;
+    return true;
+}
+
+void ATNWKWildlifePresenter::BuildGrey(FFigure& Figure)
+{
+    Figure.Reach = Figure.Body == ETNWKWildlifeBody::Rabbit ? 60.0f : 118.0f;
+    const auto Part = [this, &Figure](ETNWKWildlifeBody Body, EJoint Joint, int32 Shape, int32 Colour, const FVector& Pivot, const FVector& At, const FVector& Size, float Pitch = 0.0f, bool bFine = false)
+    {
+        if (Body != Figure.Body)
+        {
+            return;
+        }
+        const bool bWing = Joint == EJoint::WingLeft || Joint == EJoint::WingRight; // Folded wings are part of the body.
+        FPart& Added = Figure.Parts.AddDefaulted_GetRef();
+        Added.Bucket = BucketFor(Shape, Colour, Shape != WildBox);
+        Added.Joint = Joint;
+        Added.Shown = bWing ? EShown::Airborne : bFine ? EShown::Near : EShown::Always;
         Added.Pivot = Pivot;
         Added.Local = FTransform(FRotator(Pitch, 0.0f, 0.0f), At, Size / 100.0);
-        Added.bFine = bFine;
     };
 
     struct FBeast
@@ -217,23 +393,28 @@ FTransform ATNWKWildlifePresenter::BodyTransform(const FTNWKWildlifeAgent& Agent
     return FTransform(FRotator(Pitch, Agent.Yaw, Roll), Agent.Position + FVector(0.0, 0.0, Lift * Size), FVector(Size));
 }
 
-FTransform ATNWKWildlifePresenter::JointTransform(const FPart& Part, const FTNWKWildlifeAgent& Agent, const FTNWKWildlifeSpecies& Row) const
+FTransform ATNWKWildlifePresenter::JointTransform(const FPart& Part, const FFigure& Figure, const FTNWKWildlifeAgent& Agent, const FTNWKWildlifeSpecies& Row) const
 {
     const float Quick = FMath::Clamp(Agent.Speed / FMath::Max(Row.RunSpeed, 1.0f), 0.0f, 1.0f);
     const bool bRunning = Quick > 0.3f;
     const float Swing = Agent.Speed < 3.0f ? 0.0f : FMath::Lerp(20.0f, 46.0f, Quick);
     const auto Leg = [&](float Walk, float Run) { return FRotator(Swing * FMath::Sin(UE_TWO_PI * (Agent.Phase + (bRunning ? Run : Walk))), 0.0f, 0.0f); };
+    const auto Neck = [&]()
+    {
+        const float Alert = Agent.State == ETNWKWildlifeState::Alert ? 9.0f : 0.0f;
+        return FRotator(Alert - Figure.Reach * Agent.HeadDown - 12.0f * Quick + 3.0f * FMath::Sin(Agent.StateTime * 1.7f + Agent.Id), Agent.bLooking ? 38.0f * FMath::Sin(Agent.StateTime * 0.9f + Agent.Id) : 0.0f, 0.0f);
+    };
     FRotator Turn = FRotator::ZeroRotator;
     switch (Part.Joint)
     {
     case EJoint::Head:
         if (Row.IsGround())
         {
-            const float Reach = Row.Body == ETNWKWildlifeBody::Rabbit ? 60.0f : 118.0f;
-            const float Alert = Agent.State == ETNWKWildlifeState::Alert ? 9.0f : 0.0f;
-            Turn = FRotator(Alert - Reach * Agent.HeadDown - 12.0f * Quick + 3.0f * FMath::Sin(Agent.StateTime * 1.7f + Agent.Id), Agent.bLooking ? 38.0f * FMath::Sin(Agent.StateTime * 0.9f + Agent.Id) : 0.0f, 0.0f);
+            Turn = Neck();
         }
         break;
+    case EJoint::Skull: // Carried by the neck, and lifted as it goes down, so the mouth meets the grass and not the chest.
+        return FTransform(FRotator(Figure.Nod * Agent.HeadDown, 0.0f, 0.0f), Part.Pivot - Figure.Neck) * FTransform(Neck(), Figure.Neck);
     case EJoint::FrontLeft: Turn = Leg(0.0f, 0.0f); break;
     case EJoint::FrontRight: Turn = Leg(0.5f, 0.09f); break;
     case EJoint::HindLeft: Turn = Leg(0.75f, 0.52f); break;
@@ -257,16 +438,19 @@ FTransform ATNWKWildlifePresenter::JointTransform(const FPart& Part, const FTNWK
 
 void ATNWKWildlifePresenter::Draw(const FTNWKWildlifeSimulation& Simulation, const FVector& ViewLocation)
 {
-    if (Buckets.Num() == 0)
+    const TArray<FTNWKWildlifeSpecies>& Rows = Simulation.GetSpecies();
+    if (Figures.Num() == 0)
     {
-        BuildFigures();
+        for (const FTNWKWildlifeSpecies& Row : Rows) // All at once, before play, so none is loaded as it comes into view.
+        {
+            FigureFor(Row);
+        }
     }
     for (FBucket& Bucket : Buckets)
     {
         Bucket.Used = 0;
     }
 
-    const TArray<FTNWKWildlifeSpecies>& Rows = Simulation.GetSpecies();
     for (const FTNWKWildlifeAgent& Agent : Simulation.GetAgents())
     {
         const FTNWKWildlifeSpecies& Row = Rows[Agent.Species];
@@ -275,12 +459,15 @@ void ATNWKWildlifePresenter::Draw(const FTNWKWildlifeSimulation& Simulation, con
         {
             continue;
         }
-        const bool bFine = DistanceSquared < FMath::Square(Row.DrawDistance * 0.55);
+        const bool bNear = DistanceSquared < FMath::Square(Row.DrawDistance * 0.55);
         const FTransform Body = BodyTransform(Agent, Row);
-        for (const FPart& Part : Figures[static_cast<int32>(Row.Body)])
+        const FFigure& Figure = FigureFor(Row);
+        const bool bOther = Figure.OtherEvery > 0 && Agent.Id % Figure.OtherEvery == 0 && Agent.Scale > 0.8f; // This year's young look like their mothers.
+        for (const FPart& Part : Figure.Parts)
         {
-            const bool bWing = Part.Joint == EJoint::WingLeft || Part.Joint == EJoint::WingRight;
-            if ((Part.bFine && !bFine) || (bWing && !Agent.bAirborne)) // Folded wings are part of the body.
+            const bool bShown = Part.Shown == EShown::Always || (Part.Shown == EShown::Near && bNear) || (Part.Shown == EShown::Far && !bNear)
+                || (Part.Shown == EShown::Airborne && Agent.bAirborne) || (Part.Shown == EShown::Grounded && !Agent.bAirborne);
+            if (!bShown || (Part.Worn == EWorn::Most && bOther) || (Part.Worn == EWorn::Others && !bOther))
             {
                 continue;
             }
@@ -290,7 +477,7 @@ void ATNWKWildlifePresenter::Draw(const FTNWKWildlifeSimulation& Simulation, con
                 Bucket.Transforms.AddDefaulted();
             }
             // Local sizes are shapes 100 cm across in body sizes, so the body's scale brings them to centimetres.
-            const FTransform Joint = JointTransform(Part, Agent, Row);
+            const FTransform Joint = JointTransform(Part, Figure, Agent, Row);
             const FTransform Placed(Joint.TransformRotation(Part.Local.GetRotation()), Joint.TransformPosition(Part.Local.GetLocation()), Part.Local.GetScale3D());
             const FVector Scale = Part.Local.GetScale3D() * Body.GetScale3D().X;
             Bucket.Transforms[Bucket.Used++] = FTransform(Body.TransformRotation(Placed.GetRotation()), Body.TransformPosition(Placed.GetLocation()), Scale);

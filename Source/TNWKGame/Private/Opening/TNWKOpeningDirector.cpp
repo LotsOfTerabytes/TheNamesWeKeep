@@ -382,6 +382,7 @@ void ATNWKOpeningDirector::DressLevel()
                 ATNWKGreyboxSet* Room = NewSet(FVector(0, 1200, 0));
                 for (const TCHAR* Piece : { TEXT("SM_ReadingRoom"), TEXT("SM_ReadingRoomFloor"), TEXT("SM_ReadingRoomRoof") }) { Room->Cover(0, Piece); }
                 Room->Cover(0, TEXT("SM_ChalkPress"), FVector(0, 100, 0));
+                for (const double Window : { -150.0, 150.0 }) { Room->Cover(0, TEXT("SM_WindowBoards"), FVector(413, Window, 150), FRotator(0, 90, 0)); }
             }
             continue;
         }

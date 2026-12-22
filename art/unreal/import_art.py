@@ -65,6 +65,18 @@ def textures():
         ASSETS.save_loaded_asset(texture, False)
 
 
+def clothe(mesh, made):
+    """A tiled piece names each of its surfaces after the texture on it; a painted one has a single texture."""
+    for slot in range(len(mesh.static_materials)):
+        called = str(mesh.static_materials[slot].material_slot_name)
+        if made["surface"] == "painted":
+            mesh.set_material(slot, dress(made["texture"]))
+        elif called.startswith("T_"):
+            mesh.set_material(slot, dress(called, "MT_", "M_Surface"))
+        else:
+            raise RuntimeError(f"{mesh.get_name()}: slot {slot} is called {called}, not a texture")
+
+
 def meshes():
     names = sorted({os.path.basename(f).rsplit("_LOD", 1)[0] for f in glob.glob(os.path.join(OUT, "meshes", "*.fbx"))})
     for name in names:
@@ -86,21 +98,20 @@ def meshes():
             data.set_editor_property("generate_lightmap_u_vs", False)
             data.set_editor_property("remove_degenerates", False)
             parts.append(bring(file, "/Game/Art/Meshes" if index == 0 else "/Game/Art/Import", name if index == 0 else f"{name}_{index}", ui))
+        made = MADE.get(name)
+        for part in parts if made else []:
+            clothe(part, made)  # Before they are joined: levels share a slot by wearing the same thing.
         mesh = parts[0]
         for index, part in enumerate(parts[1:], 1):
             if MESHES.set_lod_from_static_mesh(mesh, index, part, 0, name in MADE) < 0:
                 raise RuntimeError(f"{name}: level {index} was not added")
         far = len(parts) == 4
-        made = MADE.get(name)
         sizes = [1.0, 0.42, 0.20, 0.10] if far else [1.0, 0.16, 0.06] if "Grass" in name or "Scrub" in name else [1.0, 0.25, 0.08]
+        if made and made.get("screen"):
+            sizes = made["screen"]
         MESHES.set_lod_screen_sizes(mesh, sizes[:len(parts)])
         plant = unreal.load_asset("/Game/Art/Materials/M_Plant")
         stone = unreal.load_asset("/Game/Art/Materials/M_Stone")
-        for slot in range(len(mesh.static_materials) if made else 0):
-            # A tiled piece names each of its surfaces after the texture on it; a painted one has a single texture.
-            called = str(mesh.static_materials[slot].material_slot_name)
-            sheet = made.get("texture") if made["surface"] == "painted" else called if called.startswith("T_") else (made.get("materials") or [made.get("texture")])[min(slot, len(made.get("materials") or [0]) - 1)]
-            mesh.set_material(slot, dress(sheet) if made["surface"] == "painted" else dress(sheet, "MT_", "M_Surface"))
         for slot in range(0 if made else len(mesh.static_materials)):
             mesh.set_material(slot, unreal.load_asset("/Game/Art/Materials/M_Crag") if "Crag" in name else stone if "Rock" in name else plant)
         if far:
@@ -111,6 +122,8 @@ def meshes():
         mesh.set_editor_property("nanite_settings", nanite)
         ASSETS.save_loaded_asset(mesh, False)
         size = mesh.get_bounding_box()
+        if made:
+            unreal.log(f"ART {name} wears {[str(m.material_interface.get_name()) for m in mesh.static_materials]}")
         unreal.log(f"ART {name}: {[mesh.get_num_triangles(i) for i in range(mesh.get_num_lods())]} triangles, {size.min} to {size.max}")
     if ASSETS.does_directory_exist("/Game/Art/Import"):
         ASSETS.delete_directory("/Game/Art/Import")
