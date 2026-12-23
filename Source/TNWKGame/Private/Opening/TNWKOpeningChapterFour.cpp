@@ -9,6 +9,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Cover/TNWKCoverSubsystem.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "Horse/TNWKHorse.h"
@@ -336,7 +337,7 @@ void ATNWKOpeningDirector::BuildSetsC4()
         AddPerson(FName(*FString::Printf(TEXT("c4_hand_%d"), Hand)), LOCTEXT("Hand", "Worker"), FLinearColor(0.20f + 0.03f * (Hand % 3), 0.23f, 0.28f - 0.03f * (Hand % 2)), Hand % 2 == 0, false, 0.96f + 0.02f * Hand, Hand % 2 == 0 ? TEXT("WorkerB") : TEXT("Worker"));
     }
     AddPerson(TEXT("sixmile_guard"), LOCTEXT("Hired", "Hired man"), FLinearColor(0.09f, 0.10f, 0.12f), true, false, 1.02f, TEXT("Hired"));
-    for (int32 Man = 2; Man <= 6; ++Man) { AddPerson(FName(*FString::Printf(TEXT("c4_guard_%d"), Man)), LOCTEXT("Hired", "Hired man"), FLinearColor(0.09f, 0.10f, 0.12f), true, false, 0.97f + 0.015f * Man, TEXT("Hired")); }
+    for (int32 Man = 2; Man <= 10; ++Man) { AddPerson(FName(*FString::Printf(TEXT("c4_guard_%d"), Man)), LOCTEXT("Hired", "Hired man"), FLinearColor(0.09f, 0.10f, 0.12f), true, false, 0.97f + 0.012f * (Man % 7), TEXT("Hired")); }
 
     // ---- Sixmile: ground, two tracks, a cut to come out of ----
     MakeGround(TEXT("c4_ground"), C4Rail, 14000.0, 61);
@@ -355,6 +356,7 @@ void ATNWKOpeningDirector::BuildSetsC4()
         for (const double Side : { -72.0, 72.0 }) { Rails->Add(EShape::Cube, (From + To) * 0.5 + Way.RotateVector(FVector(0, Side, 13)), FVector(Along.Size2D() + 4.0, 8, 12), Iron * 2.2f, Way); }
         for (double At = 30.0; At < Along.Size2D(); At += 62.0) { Ties.Add(FTransform(Way, From + Way.RotateVector(FVector(At, 0, 4)), FVector(0.24, 2.4, 0.1))); }
     };
+    for (const TPair<FVector, FVector>& Stub : { TPair<FVector, FVector>(FVector(1300, 5300, 0), FVector(2650, 5300, 0)), TPair<FVector, FVector>(FVector(1500, 5920, 0), FVector(2800, 5920, 0)), TPair<FVector, FVector>(FVector(1250, 16000, 0), FVector(1250, 17600, 0)) }) { Lay(Stub.Key, Stub.Value); }
     for (double Y = -5000.0; Y < 21000.0; Y += 1000.0) { Lay(FVector(C4MainX, Y, 0), FVector(C4MainX, Y + 1000.0, 0)); }
     for (double Y = 500.0; Y < C4StraightY; Y += 900.0) { Lay(FVector(C4SideX, Y, 0), FVector(C4SideX, Y + 900.0, 0)); }
     for (double Y = C4StraightY; Y < C4PointsY; Y += 400.0) { Lay(FVector(C4TrackX(Y, true), Y, 0), FVector(C4TrackX(Y + 400.0, true), Y + 400.0, 0)); }
@@ -484,7 +486,7 @@ void ATNWKOpeningDirector::BuildSetsC4()
     Shed->Add(EShape::Cube, FVector(0, 105, 290), FVector(530, 240, 10), DarkWood, FRotator(0, 0, 28));
     Shed->Add(EShape::Cube, FVector(-60, -192, 100), FVector(100, 6, 200), DarkWood);
     Shed->Cover(0, TEXT("SM_TrackShed"));
-    ATNWKGreyboxSet* Red = NewSet(C4Shed + FVector(212, 150, 138)); // On a nail by the shed's door.
+    ATNWKGreyboxSet* Red = NewSet(C4Shed + FVector(236, 150, 138)); // On a nail by the shed's door.
     int32 Before = Red->Mark();
     Red->Add(EShape::Cylinder, FVector::ZeroVector, FVector(15, 15, 32), Iron);
     Red->Cover(Before, TEXT("SM_Lantern"));
@@ -545,6 +547,7 @@ void ATNWKOpeningDirector::BuildSetsC4()
     TNWKSolid::Box(Tender->GetRootComponent(), FVector(0, 0, 140), FVector(550, 260, 280));
     Things.Add(TEXT("c4_tender"), Tender);
     Wagonette(TEXT("c4_pay_car"), C4Rail + FVector(C4MainX, 20000, 0), 90.0f, TEXT("SM_PayrollCar"), FVector(1100, 280, 380), true);
+    Wagonette(TEXT("c4_pay_open"), C4Rail + FVector(C4SideX, C4PayY, 0), 90.0f, TEXT("SM_PayrollCarOpen"), FVector(1100, 280, 380), true);
     Wagonette(TEXT("c4_crew_car"), C4Rail + FVector(C4MainX, 20000, 0), 90.0f, TEXT("SM_WorkersCar"), FVector(1200, 280, 380), false);
     ATNWKGreyboxSet* Smoke = NewSet(C4Rail);
     if (UMaterialInterface* const Coal = TNWKArt::Material(TEXT("M_Smoke")))
@@ -566,7 +569,13 @@ void ATNWKOpeningDirector::BuildSetsC4()
     ATNWKGreyboxSet* Safe = NewSet(C4Rail);
     Before = Safe->Mark();
     Safe->Add(EShape::Cube, FVector(0, 0, 30), FVector(64, 52, 60), Iron * 1.4f);
-    if (!Safe->Cover(Before, TEXT("SM_CashBox"))) { Safe->Cover(Before, TEXT("SM_StrongboxOpen")); }
+    Safe->Cover(Before, TEXT("SM_StrongboxOpen"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(1.25));
+    for (const FVector& Each : { FVector(-30, 62, 0), FVector(20, 66, 0), FVector(-6, 64, 24.3) })
+    {
+        Before = Safe->Mark();
+        Safe->Add(EShape::Cube, Each + FVector(0, 0, 12), FVector(42, 28, 24), Iron * 1.6f);
+        Safe->Cover(Before, TEXT("SM_CashBox"), Each, FRotator(0, Each.X * 0.3, 0));
+    }
     Things.Add(TEXT("c4_safe"), Safe);
     ATNWKGreyboxSet* Spilled = MakeThing(TEXT("c4_sack"), C4Rail, 0.0f, EShape::Sphere, FVector(46, 60, 40), Cloth, TEXT("SM_FlourSack"));
     for (int32 Each = 0; Each < 7; ++Each) { Spilled->Add(EShape::Cube, FVector(38.0 + 13.0 * (Each % 4), -30.0 + 15.0 * (Each % 5), 1.0), FVector(17, 9, 1.4), Paper, FRotator(0, 47.0 * Each, 0)); }
@@ -716,9 +725,10 @@ void ATNWKOpeningDirector::DressC4()
     Thing(TEXT("c4_arm"))->SetActorLocationAndRotation(C4Arm, C4ArmStop);
     ShowThing(TEXT("c4_cross"), IsDone(TEXT("C4_02")));
     ShowThing(TEXT("c4_red_lamp"), !IsDone(TEXT("C4_02")));
-    PlaceThing(TEXT("c4_red_lamp"), C4Shed + FVector(212, 150, 138));
+    PlaceThing(TEXT("c4_red_lamp"), C4Shed + FVector(236, 150, 138));
     ShowThing(TEXT("c4_red_lamp"), !IsDone(TEXT("C4_02")));
     for (const TCHAR* Each : C4Train) { ShowThing(Each, false); }
+    ShowThing(TEXT("c4_pay_open"), false);
     for (const TCHAR* Each : { TEXT("c4_receipt"), TEXT("c4_smoke"), TEXT("c4_safe"), TEXT("c4_sack"), TEXT("c4_lap"), TEXT("c4_timetable"), TEXT("c4_sacks"), TEXT("c4_bier"), TEXT("c4_tally"), TEXT("c4_glasses"), TEXT("c4_envelope"), TEXT("c4_tack_1"), TEXT("c4_tack_2"), TEXT("c4_tack_3"), TEXT("c4_wash"), TEXT("c4_bundles"), TEXT("c4_pile") })
     {
         Thing(Each)->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -1005,7 +1015,7 @@ void ATNWKOpeningDirector::BuildC4_02(FName Stage)
             Silas->WalkTo(BehindB + FVector(-6, -130, 0), 330.0f);
             Caption(LOCTEXT("OffHeGoes", "[He goes off down the line to talk to the man on the crate.]"), 4.0f);
         }));
-        Add(Use(LOCTEXT("SeeGate", "Look at the service gate"), C4Gate + FVector(-20, 0, 105), LOCTEXT("SeeChain", "Try the chain"), 0.8f, 200.0f));
+        Add(Use(LOCTEXT("SeeGate", "Look at the service gate"), C4Gate + FVector(-20, 130, 105), LOCTEXT("SeeChain", "Try the chain"), 0.8f, 200.0f));
         Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Knock, C4Gate, 0.5f, 1.5f); Caption(LOCTEXT("ChainNew", "[A new chain on an old gate. It opens outward, and the ground beyond it is clear.]"), 4.5f); }));
         Add(TurnToPerson(TEXT("silas")));
         Add(Say({ TEXT("c4_02_silas_0050"), TEXT("c4_02_amos_0090") }));
@@ -1038,7 +1048,7 @@ void ATNWKOpeningDirector::BuildC4_02(FName Stage)
         };
         if (CoverApi->IsCovered()) { Shed(); }
         else { Add(Cover(Card, Shed)); }
-        const FVector Nail = C4Shed + FVector(235, 150, 130);
+        const FVector Nail = C4Shed + FVector(262, 150, 130);
         Add(Use(LOCTEXT("GetLamp", "Get what the switch needs from the track shed"), Nail, LOCTEXT("TakeLamp", "Take the red lamp"), 0.6f, 200.0f));
         Add(Do([this]() { ShowThing(TEXT("c4_red_lamp"), false); }));
         Add(Use(FText(), Nail - FVector(0, 0, 20), LOCTEXT("TakeKey", "Take the switch key off the nail"), 0.6f, 200.0f));
@@ -1114,12 +1124,20 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
     ATNWKGreyboxPerson* Rosa = Person(TEXT("rosa"));
     const bool bQuiet = FlagOf(TEXT("c4_02.approach")) != TEXT("armed");
     const FVector Ditch = C4Rail + FVector(-880, 6700, 0);
-    const FVector AtPost = C4Rail + FVector(C4FenceX - 34.0, C4GateY - 176.0, 0);
-    const FTransform GateOpen(FRotator(0, 180, 0), C4Hinge + FVector(210, 0, 0));
+    const FVector AtPost = C4Rail + FVector(C4FenceX - 44.0, C4GateY - 186.0, 0);
+    /** At the open leaf, where the wind would have it. */
+    const FVector AtLeaf = C4Hinge + FVector(190, 40, 105);
+    const FTransform GateOpen(FRotator::ZeroRotator, C4Hinge);
     const auto Show = [this](FName Id) { ShowThing(Id, true); return Thing(Id); };
     /** The train's own work each frame, and whatever else the stage needs. */
     const auto Drive = [this](const TSharedRef<FC4Train>& Train, TFunction<void(float)> More = nullptr)
     {
+        if (ATNWKGreyboxPerson* Driver = ShowPerson(TEXT("driver"), C4Rail, 0.0f))
+        {
+            Driver->AttachToActor(Thing(TEXT("c4_engine")), FAttachmentTransformRules::KeepRelativeTransform);
+            Driver->SetActorRelativeLocation(FVector(-330, -48, 150));
+            Driver->SetActorRelativeRotation(FRotator::ZeroRotator);
+        }
         Train->Whom = [this]() { return PlayerLocation(); };
         Train->Clear = [this](const FVector& Aside) { if (Player() && !Player()->IsMounted()) { Player()->AddActorWorldOffset(Aside, false, nullptr, ETeleportType::TeleportPhysics); } };
         Escort = [this, Train, More = MoveTemp(More)](float DeltaSeconds)
@@ -1145,6 +1163,14 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         ShowPerson(TEXT("sixmile_guard"), C4Rail + FVector(800, 3560, 0), 100.0f);
         ShowPerson(TEXT("c4_guard_4"), C4Rail + FVector(585, 3130, 0), 80.0f);
         ShowPerson(TEXT("c4_guard_6"), C4Rail + FVector(900, 2600, 0), 95.0f);
+    };
+    /** Her strong door slid back, and the safe inside it stood open. */
+    const auto OpenPayCar = [this]()
+    {
+        ShowThing(TEXT("c4_pay_car"), false);
+        ShowThing(TEXT("c4_pay_open"), true);
+        PlaceThing(TEXT("c4_safe"), C4Rail + FVector(C4SideX + 62.0, C4PayY, 130), 90.0f);
+        Thing(TEXT("c4_safe"))->SetActorEnableCollision(false);
     };
     /** Everyone where the gate stands open and the train is in the siding. */
     const auto Opened = [this, Storm, Show, GateOpen]()
@@ -1207,16 +1233,18 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             First.Who = TEXT("c4_guard_2");
             First.At = C4Rail + FVector(-590, 8420, 0);
             First.Nerve = 0.35f;
+            First.Class = TEXT("security");
             FTNWKGunman Second;
             Second.Who = TEXT("c4_guard_3");
             Second.At = C4Rail + FVector(-520, 8900, 0);
             Second.After = 2.0f;
             Second.Nerve = 0.25f;
+            Second.Class = TEXT("security");
             FTNWKGunfightRules Rules;
             Rules.Friends = { TEXT("silas") };
             Add(Fight->Gunfight(LOCTEXT("TwoDown", "Two hired men are down off the engine. Make them put their guns away"), { First, Second }, Rules));
             Throw(LOCTEXT("NowSwitch", "Turn the switch, so the train can go into the siding"));
-            Add(Use(LOCTEXT("ToDriver", "Tell the driver where to take her"), C4Rail + FVector(-440, C4AtSignal + 290.0, 140), LOCTEXT("CallUp", "Call up to the cab"), 0.0f, 260.0f));
+            Add(Use(LOCTEXT("ToDriver", "Tell the driver where to take her"), C4Rail + FVector(-440, C4AtSignal + 370.0, 140), LOCTEXT("CallUp", "Call up to the cab"), 0.0f, 260.0f));
             Add(Say({ TEXT("c4_03_amos_0020") }));
             Add(Do([this, Train]() { Train->bSiding = true; Train->Cruise = 700.0; Train->StopAt = C4AtGate; Train->Blow(); }));
         }
@@ -1259,6 +1287,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Out.Cover = MoveTemp(Behind);
             Out.After = After;
             Out.Nerve = Nerve;
+            Out.Class = TEXT("security");
             return Out;
         };
         FTNWKGunfightRules Rules;
@@ -1272,12 +1301,12 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         {
             bHoldSaves = false;
             Bea->WalkTo(C4Rail + FVector(800, 4560, 0), 300.0f);
-            for (const TCHAR* Gone : { TEXT("sixmile_guard"), TEXT("c4_guard_4"), TEXT("c4_guard_6") }) { if (!Person(Gone)->IsHidden() && !Fight->IsStillFighting(Gone)) { Person(Gone)->WalkTo(C4Rail + FVector(700, 200, 0), 330.0f); } }
+            for (const TCHAR* Gone : { TEXT("sixmile_guard"), TEXT("c4_guard_4"), TEXT("c4_guard_6") }) { if (!Person(Gone)->IsHidden() && Fight->GetPosture(Gone) == ETNWKPosture::Standing) { Person(Gone)->WalkTo(C4Rail + FVector(700, 200, 0), 330.0f); } }
         }));
-        Add(WaitFor(TEXT("silas"), C4Rail + FVector(C4FenceX - 80.0, C4GateY - 120.0, 0), 380.0f, 6.0f));
+        Add(WaitFor(TEXT("silas"), C4Rail + FVector(C4FenceX - 80.0, C4GateY + 190.0, 0), 380.0f, 6.0f));
         Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Knock, C4Gate + FVector(0, 0, 100), 1.0f, 1.7f); }));
         Add(Say({ TEXT("c4_03_silas_0030") }));
-        Add(Use(LOCTEXT("OpenGate", "Open the service gate"), C4Gate + FVector(-20, -40, 105), LOCTEXT("SwingGate", "Put your shoulder to it"), 1.4f, 190.0f));
+        Add(Use(LOCTEXT("OpenGate", "Open the service gate"), C4Gate + FVector(-20, 90, 105), LOCTEXT("SwingGate", "Put your shoulder to it"), 1.4f, 190.0f));
         Add(Do([this, Silas]() { Sound->PlayAt(ETNWKSynthSound::Scrape, C4Gate, 1.0f, 0.6f); Silas->WalkTo(C4Rail + FVector(860, 4395, 0), 200.0f); }));
         Add(Slide(Thing(TEXT("c4_gate")), GateOpen, 1.1f));
     }
@@ -1287,8 +1316,15 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         /** Whoever is on the way out, and when each sets off. */
         struct FLeaver { const TCHAR* Who; float Wait; FVector To; };
         const TSharedRef<TArray<FLeaver>> Leaving = MakeShared<TArray<FLeaver>>();
-        Drive(C4TakeTrain(Show, Sound, C4AtGate, true), [this, Leaving](float DeltaSeconds)
+        /** Shots that are still being traded somewhere behind them, until somebody has the sense to stop. */
+        const TSharedRef<bool> bFiring = MakeShared<bool>(false);
+        Drive(C4TakeTrain(Show, Sound, C4AtGate, true), [this, Leaving, bFiring, NextShot = MakeShared<float>(1.0f)](float DeltaSeconds)
         {
+            if (*bFiring && (*NextShot -= DeltaSeconds) <= 0.0f)
+            {
+                *NextShot = FMath::FRandRange(1.1f, 3.4f);
+                Sound->PlayAt(ETNWKSynthSound::Shot, C4Rail + FVector(FMath::FRandRange(-300.0f, 500.0f), FMath::FRandRange(6100.0f, 7300.0f), 130), 1.6f);
+            }
             for (int32 Index = Leaving->Num() - 1; Index >= 0; --Index)
             {
                 if (((*Leaving)[Index].Wait -= DeltaSeconds) > 0.0f) { continue; }
@@ -1314,7 +1350,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Leaving->Append({ { TEXT("c4_hand_2"), 0.0f, FVector(2050, 4700, 0) }, { TEXT("c4_hand_3"), 1.6f, FVector(2150, 4480, 0) }, { TEXT("c4_hand_4"), 4.5f, FVector(2010, 4320, 0) }, { TEXT("c4_hand_5"), 7.5f, FVector(2180, 4800, 0) } });
             for (int32 Index = 0; Index < 4; ++Index)
             {
-                const TCHAR* const Late[] = { TEXT("c4_guard_2"), TEXT("c4_guard_3"), TEXT("c4_guard_5"), TEXT("c4_guard_6") };
+                const TCHAR* const Late[] = { TEXT("c4_guard_5"), TEXT("c4_guard_7"), TEXT("c4_guard_8"), TEXT("c4_guard_9") };
                 ShowPerson(Late[Index], C4Rail + FVector(-420 + 130 * Index, 10500 + 160 * (Index % 2), 0), -90.0f)->WalkTo(C4Rail + FVector(-330 + 260 * Index, 7300 + 200 * (Index % 2), 0), 420.0f);
             }
             bHoldSaves = true;
@@ -1330,6 +1366,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Out.Cover = MoveTemp(Behind);
             Out.After = After;
             Out.Nerve = Nerve;
+            Out.Class = TEXT("security");
             Out.bShotgun = bShotgun;
             return Out;
         };
@@ -1337,18 +1374,21 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         Rules.Friends = { TEXT("silas") };
         Rules.Over = AllOut;
         Add(Fight->Gunfight(LOCTEXT("KeepBack", "Keep them back while the crew gets out through the gate"),
-            { Man(TEXT("c4_guard_2"), FVector(-60, 6500, 0), { C4StackF + FVector(0, 130, 0) }, 0.0f, 0.6f, false),
-              Man(TEXT("c4_guard_3"), FVector(520, 6900, 0), { C4StackE + FVector(-60, 110, 0) }, 1.0f, 0.6f, false),
-              Man(TEXT("c4_guard_5"), FVector(680, 7000, 0), { C4StackE + FVector(70, 110, 0) }, 3.0f, 0.5f, false),
-              Man(TEXT("c4_guard_6"), FVector(-250, 7000, 0), { C4StackF + FVector(-90, 130, 0) }, 5.0f, 0.5f, true) }, Rules));
+            { Man(TEXT("c4_guard_5"), FVector(-60, 6500, 0), { C4StackF + FVector(0, 130, 0) }, 0.0f, 0.6f, false),
+              Man(TEXT("c4_guard_7"), FVector(520, 6900, 0), { C4StackE + FVector(-60, 110, 0) }, 1.0f, 0.6f, false),
+              Man(TEXT("c4_guard_8"), FVector(680, 7000, 0), { C4StackE + FVector(70, 110, 0) }, 3.0f, 0.5f, false),
+              Man(TEXT("c4_guard_9"), FVector(-250, 7000, 0), { C4StackF + FVector(-90, 130, 0) }, 5.0f, 0.5f, true) }, Rules));
         Add(Until(LOCTEXT("CrewOut", "See the crew through the gate"), [AllOut, Waited = MakeShared<float>(0.0f)](float DeltaSeconds) { return AllOut() || (*Waited += DeltaSeconds) > 14.0f; }));
-        Add(Do([this, Bea, Silas]()
+        Add(Do([this, Bea, Silas, OpenPayCar, bFiring]()
         {
+            *bFiring = true;
+            for (const TPair<const TCHAR*, FVector>& Each : { TPair<const TCHAR*, FVector>(TEXT("c4_guard_5"), C4StackF + FVector(0, 130, 0)), TPair<const TCHAR*, FVector>(TEXT("c4_guard_7"), C4StackE + FVector(-60, 110, 0)), TPair<const TCHAR*, FVector>(TEXT("c4_guard_8"), C4StackE + FVector(70, 110, 0)) }) { if (Fight->GetPosture(Each.Key) == ETNWKPosture::Standing && !Person(Each.Key)->IsHidden()) { Person(Each.Key)->WalkTo(Each.Value, 300.0f); } }
+            ShowPerson(TEXT("c4_guard_10"), C4Rail + FVector(-60, 8900, 0), -90.0f)->WalkTo(C4Rail + FVector(20, 6650, 0), 300.0f);
             Person(TEXT("camp_cook"))->Sit(C4Rail + FVector(485, C4GateY + 130.0, 0), 20.0f, 16.0f);
             Person(TEXT("section_hand"))->WalkTo(C4Rail + FVector(470, C4GateY - 60.0, 0), 150.0f);
             Bea->WalkTo(C4Rail + FVector(900, 4110, 0), 200.0f);
-            Silas->WalkTo(C4Rail + FVector(455, 3085, 0), 380.0f); // The pay car.
-            PlaceThing(TEXT("c4_safe"), C4Rail + FVector(352, 3030, 121), 90.0f);
+            Silas->WalkTo(C4Rail + FVector(500, C4PayY - 25.0, 0), 380.0f); // The pay car.
+            OpenPayCar();
         }));
         const FVector Down = C4Rail + FVector(485, C4GateY + 130.0, 60);
         Add(GoTo(LOCTEXT("CookDown", "The camp's cook is down by the car. Go to her"), Down, 150.0f));
@@ -1362,9 +1402,9 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         Add(Do([this, Bea]()
         {
             Bea->WalkTo(C4Rail + FVector(560, C4GateY - 40.0, 0), 260.0f);
-            Caption(LOCTEXT("OneMore", "[One more. The old hand has stayed to the last, and Bea has gone in for him.]"), 5.0f);
+            Caption(LOCTEXT("OneMore", "[One more. The old hand has seen everybody else out first, and Bea has gone in for him.]"), 5.0f);
         }));
-        Add(Use(LOCTEXT("HoldForBea", "The wind has the gate. Hold it for Bea"), C4Gate + FVector(50, 150, 105), LOCTEXT("HoldGate", "Hold the gate open"), 0.8f, 150.0f));
+        Add(Use(LOCTEXT("HoldForBea", "The wind has the gate. Hold it for Bea"), AtLeaf, LOCTEXT("HoldGate", "Hold the gate open"), 0.8f, 150.0f));
         Add(TurnTo(C4Rail + FVector(520, C4GateY - 60.0, 0)));
         Add(Do([this, Bea, AtPost]()
         {
@@ -1373,7 +1413,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
         }));
         Add(Until(FText(), [Bea, AtPost, Waited = MakeShared<float>(0.0f)](float DeltaSeconds) { return FVector::Dist2D(Bea->GetActorLocation(), AtPost) < 60.0 || (*Waited += DeltaSeconds) > 6.0f; }));
         // One shot, and she sits down against the post. Nothing slows, and nobody says a word more than she does.
-        Add(Do([this]() { Sound->PlayFlat(ETNWKSynthSound::Shot, 0.8f); }));
+        Add(Do([this, bFiring]() { *bFiring = false; Sound->PlayFlat(ETNWKSynthSound::Shot, 0.8f); }));
         Add(Until(FText(), [this, Bea, AtPost, Done = MakeShared<float>(0.0f)](float DeltaSeconds)
         {
             *Done = FMath::Min(1.0f, *Done + DeltaSeconds / 0.6f);
@@ -1387,7 +1427,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Bea->LookAt(Thing(TEXT("c4_lap")));
             Person(TEXT("section_hand"))->WalkTo(C4Rail + FVector(2000, 4560, 0), 330.0f);
         }));
-        Add(Use(LOCTEXT("KeepItOpen", "Keep it open"), C4Gate + FVector(50, 150, 105), LOCTEXT("HoldOn", "Hold the gate"), 2.4f, 200.0f));
+        Add(Use(LOCTEXT("KeepItOpen", "Keep it open"), AtLeaf, LOCTEXT("HoldOn", "Hold the gate"), 2.4f, 220.0f));
         Add(Say({ TEXT("c4_03_sixmile_guard_0020") }));
     }
     else if (Stage == TEXT("cash"))
@@ -1397,8 +1437,8 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Opened();
             PlacePlayer(C4Rail + FVector(1040, 4380, 0), 190.0f);
             Bea->Sit(AtPost, 172.0f, 15.0f);
-            Silas->Place(C4Rail + FVector(455, 3085, 0), 0.0f);
-            PlaceThing(TEXT("c4_safe"), C4Rail + FVector(352, 3030, 121), 90.0f);
+            Silas->Place(C4Rail + FVector(500, C4PayY - 25.0, 0), 0.0f);
+            OpenPayCar();
             PlaceThing(TEXT("c4_lap"), AtPost + FVector(-70, 10, -50));
             for (int32 Index = 0; Index < UE_ARRAY_COUNT(C4Crew); ++Index) { ShowPerson(C4Crew[Index], C4Rail + FVector(1980 + 60 * (Index % 3), 4250 + 110 * Index, 0), 180.0f); }
         }
@@ -1409,7 +1449,7 @@ void ATNWKOpeningDirector::BuildC4_03(FName Stage)
             Thing(TEXT("c4_lap"))->SetActorLocation(Bea->GetActorLocation() + Bea->GetActorForwardVector() * 70.0 + FVector(0, 0, 15));
             Bea->LookAt(Thing(TEXT("c4_lap")));
         });
-        const FVector Beside = C4Rail + FVector(520, 3110, 0);
+        const FVector Beside = C4Rail + FVector(610, C4PayY + 130.0, 0);
         Add(Do([this]() { Caption(LOCTEXT("TheyStop", "[The hired men have stopped shooting. It won't last.]"), 4.5f); }));
         Add(GoTo(LOCTEXT("PayCar", "The safe is open, and Silas is at it. Go to the pay car"), Beside, 130.0f));
         Add(TurnToPerson(TEXT("silas")));
@@ -1870,11 +1910,13 @@ void ATNWKOpeningDirector::BuildC4_05(FName Stage)
                         First.Who = TEXT("sixmile_guard");
                         First.At = Block + FVector(-60, -150, 0);
                         First.Nerve = 0.2f;
+                        First.Class = TEXT("security");
                         FTNWKGunman Second;
                         Second.Who = TEXT("c4_guard_2");
                         Second.At = Block + FVector(170, -110, 0);
                         Second.Cover = { Block + FVector(120, 320, 0) };
                         Second.Nerve = 0.3f;
+                        Second.Class = TEXT("security");
                         FTNWKGunfightRules Rules;
                         Rules.Friends = { TEXT("rosa") };
                         Add(Fight->Gunfight(LOCTEXT("StandAside", "Make them stand aside. Nobody has to be hurt over a letter"), { First, Second }, Rules));
@@ -1932,6 +1974,7 @@ void ATNWKOpeningDirector::BuildC4_05(FName Stage)
                 Out.At = At;
                 Out.After = After;
                 Out.Nerve = Nerve;
+            Out.Class = TEXT("security");
                 return Out;
             };
             Add(Fight->Gunfight(LOCTEXT("HoldStep", "Hold the step. They were paid to break a machine, not to be shot at"),
@@ -1939,7 +1982,7 @@ void ATNWKOpeningDirector::BuildC4_05(FName Stage)
             Add(Do([this]()
             {
                 int32 Along = 0;
-                for (const TCHAR* Who : { TEXT("sixmile_guard"), TEXT("c4_guard_2"), TEXT("c4_guard_3") }) { if (!Fight->IsStillFighting(Who)) { Person(Who)->WalkTo(FVector(-700 + 150 * Along++, -1700, 0), 300.0f); } }
+                for (const TCHAR* Who : { TEXT("sixmile_guard"), TEXT("c4_guard_2"), TEXT("c4_guard_3") }) { if (Fight->GetPosture(Who) == ETNWKPosture::Standing) { Person(Who)->WalkTo(FVector(-700 + 150 * Along++, -1700, 0), 300.0f); } }
                 Caption(LOCTEXT("LeavesHammer", "[They leave the hammer. Tom will find a use for it.]"), 4.5f);
             }));
             Add(Wait(2.0f));

@@ -22,6 +22,7 @@ from rail import Yard, PI2
 
 def door_at(kit, hole, mat, glass="T_Pane", town=False, trim="T_Planks", back=6, wide=9, proud=3.6, z=0):
     b.frame(kit, *hole, wide=wide, proud=proud, mat=trim, sill=False, depth=back + 2, head=2)
+    kit.panel((0, back + 4, 0), X, Z, -Y, hole[0] - 4, hole[1] + 4, hole[2] - 4, hole[3] + 4, "T_TarPaper", 0.05)  # So no light shows round the leaf.
     kit.push(0, (hole[0] + (0 if town else 1), back, hole[2]))
     if town:
         panel_door(kit, hole[1] - hole[0], hole[3] - hole[2], mat, glass)
@@ -141,6 +142,7 @@ def lark_hall(d):
         for hole in own:
             if hole is doors:
                 b.frame(kit, *hole, wide=13, proud=4.4, mat="T_Planks", sill=False, depth=8, head=3)
+                kit.panel((0, 10, 0), X, Z, -Y, -80, 80, 8, 240, "T_TarPaper", 0.05)
                 for a, turn in ((-75, False), (75, True)):
                     kit.push(0, (a - (74 if turn else 0), 6, 14)); b.leaf(kit, 74, 221, mat="T_PaintSage", ledges=False, straps=(46, 180), handle=not turn); kit.pop()
             elif hole[2] == 14:
@@ -156,7 +158,7 @@ def lark_hall(d):
     kit.push(0, (0, -hy, 0))
     # A blank board over the doors, and a square light above it.
     kit.push(0, (0, -2.6, 0)); sign(kit, 0, 268, 250, 34, field="T_PaintCream", trim="T_Planks"); kit.pop()
-    window_at(kit, (-26, 26, 330, 382), bars=(2, 2)); kit.pop()
+    kit.push(0, (0, -1.2, 0)); window_at(kit, (-26, 26, 330, 382), bars=(2, 2), back=0.8); kit.pop(); kit.pop()
     # The vent.
     def vent(name, h):
         b.siding(kit, "clap", name, h, 418, 452, [], "T_Planks")
@@ -372,10 +374,10 @@ def reading_room_done(d):
     # Outside, 1.5 clear of the old battens. In each wall's own frame the old boards' faces are at y 5.1 and their battens at 3.3.
     def outside(name, half):
         holes = {"front": [door], "right": windows}.get(name, [])
-        kit.fill((0, 2.4, 0), Z, X, -Y, 13, 312, -half - 12, half + 12, body, step=17, thick=1.6, lap=1.4, joint=430, tilt=0.1, gap=0.3, holes=[(c, e, a, q) for a, q, c, e in holes], sides="low" if d == 0 else False, wander=0.05)
-        for a, q in ([(-half - 15, -43), (43, half + 15)] if name == "front" else [(-half - 15, half + 15)]):
+        kit.fill((0, 2.4, 0), Z, X, -Y, 13, 312, -half - 0.4, half + 0.4, body, step=17, thick=1.6, lap=1.4, joint=430, tilt=0.1, gap=0.3, holes=[(c, e, a, q) for a, q, c, e in holes], sides="low" if d == 0 else False, wander=0.05)
+        for a, q in ([(-half - 2.4, -43), (43, half + 2.4)] if name == "front" else [(-half - 2.4, half + 2.4)]):
             kit.board((0, 0, 0), X, Z, -Y, (-2, 16), a, q, 2.4, trim, 0.46, ends=(True, True), segs=[0, 0.5, 1])
-        kit.board((0, 0, 0), X, Z, -Y, (290, 313), -half - 15, half + 15, 2.6, trim, 0.5, ends=(True, True), segs=[0, 0.5, 1])
+        kit.board((0, 0, 0), X, Z, -Y, (290, 313), -half - 2.6, half + 2.6, 2.6, trim, 0.5, ends=(True, True), segs=[0, 0.5, 1])
     four_walls(kit, RX + 10, RY + 10, 0, 300, lambda n, h: outside(n, h))
     # Corner boards, wide enough to hide the old ones.
     def corners(name, half):
@@ -417,7 +419,14 @@ def reading_room_done(d):
         hy = RY + 6; half = lambda z: max(0.5, hy * (1 - (z - foot) / rise) - 3)
         if d < 2:
             kit.fill((0, 1.6, 0), Z, X, -Y, foot, foot + rise - 12, lambda z: -half(z), half, body, step=17, thick=1.6, lap=1.3, tilt=0.1, gap=0.3, sides=False, wander=0.05)
-            kit.board((0, 0, 0), Z, X, -Y, (-7, 7), foot + rise * 0.42, foot + rise * 0.72, 1.4, trim, 0.5, segs=[0, 1]); kit.board((0, 0, foot + rise * 0.57), X, Z, -Y, (-7, 7), -24, 24, 1.5, trim, 0.5, segs=[0, 1])
+            z0 = foot + rise * 0.40  # A louvred vent, square.
+            kit.board((0, 0.4, 0), X, Z, -Y, (z0, z0 + 40), -20, 20, 0.6, "T_PaintDark", 0.2, segs=[0, 1])
+            for z in np.arange(z0 + 5, z0 + 38, 7) if d == 0 else ():
+                kit.board((0, 0, z), X, Z, -Y, (-2.6, 2.6), -20, 20, 1.8, trim, 0.56, segs=[0, 1])
+            for u0, u1 in ((-25, -20), (20, 25)):
+                kit.board((0, 0, 0), Z, X, -Y, (u0, u1), z0 - 5, z0 + 45, 2.6, trim, 0.54, segs=[0, 1])
+            for c0, c1 in ((z0 - 5, z0), (z0 + 40, z0 + 45)):
+                kit.board((0, 0, 0), X, Z, -Y, (c0, c1), -25, 25, 2.8, trim, 0.56, segs=[0, 1])
         else:
             kit.fill((0, 1.6, 0), X, Z, -Y, -hy, hy, foot, lambda u: foot + (rise - 8) * (1 - abs(u) / hy), body, breaks=(0,), thick=1.6)
         kit.pop()
@@ -440,9 +449,7 @@ def reading_room_done(d):
         for x in (-292, 292):
             kit.board((x, 0, 0), Z, X, -Y, (-3.4, 3.4), 217, 286, 5.2, body, 0.54, segs=[0, 1])
         kit.block(-302, 302, -11, 8, 286.4, 291, trim, 0.62, edge=0.8)
-        for x in (-262, 262):  # An open book, painted: two pages and a line between.
-            for s in (-1, 1):
-                kit.face([(x, -2.9, 240), (x + s * 17, -2.9, 244), (x + s * 17, -2.9, 264), (x, -2.9, 260)], -Y, [(0, 0), (0.1, 0), (0.1, 0.1), (0, 0.1)], body, 0.62 if s < 0 else 0.5)
+        kit.block(103, 117, -5.2, -2, 226, 280, body, 0.55, edge=0.8)  # The old lantern's arm comes through here.
     for x in (-292, 292):
         kit.panel((x, 0, 0), Y, Z, X * np.sign(x), -2.6, 6, 218, 286, trim, 0.4)
     kit.pop()

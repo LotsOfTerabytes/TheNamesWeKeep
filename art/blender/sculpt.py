@@ -261,7 +261,7 @@ def unwrap(thing, corner, size, angle=66, groups=None):
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.select_all(action="SELECT")
         bpy.ops.uv.average_islands_scale()
-        bpy.ops.uv.pack_islands(margin=0.004)
+        bpy.ops.uv.pack_islands(margin=0.004, shape_method="AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
     layer = thing.data.uv_layers.active.data
     uv = np.empty(len(layer) * 2, dtype=F); layer.foreach_get("uv", uv)

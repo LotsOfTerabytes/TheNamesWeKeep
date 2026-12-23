@@ -8,8 +8,11 @@
 #include "Opening/TNWKOpeningDirector.h"
 
 #include "Atmosphere/TNWKAtmosphereTypes.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Cover/TNWKCoverSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -39,10 +42,10 @@ using TNWKGreybox::EShape;
 
 namespace
 {
-    // Three rooms, 60 m apart. Their floors stand clear of the ground, so no grass comes up through the boards.
-    const FVector C6Court(300000, -58000, 120);
-    const FVector C6Cell(300000, -64000, 120);
-    const FVector C6Office(300000, -70000, 120);
+    // Three rooms, 60 m apart, on empty ground: the ride maps' hills and yards come down across X = 300000.
+    const FVector C6Court(200000, -58000, 120);
+    const FVector C6Cell(200000, -64000, 120);
+    const FVector C6Office(200000, -70000, 120);
 
     // The courtroom: the bench at the far wall, the stand on its left, the rail, and the public's benches by the door.
     const FVector C6Stand = C6Court + FVector(-285, 205, 0);
@@ -61,23 +64,112 @@ namespace
     const FVector C6CellDoor = C6Cell + FVector(0, -150, 0);
     const FVector C6DaneAt = C6Cell + FVector(48, -138, 0);
     const FVector C6Page = C6Cell + FVector(84, 42, 76.6);
-    constexpr int32 C6PageLines = 9;
+    constexpr int32 C6PageRows = 18;
+    constexpr int32 C6RowWide = 33;
 
     // The receiver's desk.
     const FVector C6Desk = C6Office + FVector(0, 60, 0);
     const FVector C6NellSeat = C6Office + FVector(-25, -42, 0);
-    const FVector C6Clause = C6Office + FVector(-20, 42, 77);
+    const FVector C6Clause = C6Office + FVector(-22, 40, 77);
 
-    /** A still view of the scene: from here, at that. It cuts from one to the next; the first may ease in. */
-    void C6Shot(ATNWKPlayerCharacter* Who, const FVector& From, const FVector& At, float Fov, float Ease = 0.01f)
+    /** Whoever is too near the lens is left out of the picture, which goes by where the camera is: so it moves at once, not next frame. */
+    void C6CutNow(const ATNWKPlayerCharacter& Who)
     {
-        if (Who) { Who->GetGameplayCamera()->BeginFixedCloseView(FTransform((At - From).Rotation(), From), Fov, Ease); }
+        const APlayerController* PC = Cast<APlayerController>(Who.GetController());
+        if (PC && PC->PlayerCameraManager) { PC->PlayerCameraManager->UpdateCamera(0.02f); }
     }
 
-    void C6OwnEyes(ATNWKPlayerCharacter* Who, float Ease = 0.6f)
+    /** A still view of the scene: from here, at that. Always a cut. */
+    void C6Shot(ATNWKPlayerCharacter* Who, const FVector& From, const FVector& At, float Fov)
     {
-        if (Who) { Who->GetGameplayCamera()->EndFixedCloseView(Ease); }
+        if (!Who) { return; }
+        Who->GetGameplayCamera()->BeginFixedCloseView(FTransform((At - From).Rotation(), From), Fov, 0.01f);
+        C6CutNow(*Who);
     }
+
+    /** Back to the player's own view. */
+    void C6OwnEyes(ATNWKPlayerCharacter* Who)
+    {
+        if (Who) { Who->GetGameplayCamera()->EndFixedCloseView(0.01f); }
+    }
+
+    /**
+     * Words on a page. A page lies flat with its head to its own +Y, so its left edge, as it is read, is at +X; words start at At.
+     * Ink for print, a softer grey for his pencil.
+     */
+    UTextRenderComponent* C6Words(ATNWKGreyboxSet& Page, const FText& Words, const FVector& At, float Size, const FColor& Colour, float Tilt = 0.0f, EHorizTextAligment Align = EHTA_Left)
+    {
+        UTextRenderComponent* Out = NewObject<UTextRenderComponent>(&Page);
+        Out->SetMobility(EComponentMobility::Movable);
+        Out->SetupAttachment(Page.GetRootComponent());
+        Out->SetText(Words);
+        Out->SetHorizontalAlignment(Align);
+        Out->SetVerticalAlignment(EVRTA_TextCenter);
+        Out->SetWorldSize(Size);
+        Out->SetTextRenderColor(Colour);
+        const FVector Head = FRotator(0, Tilt, 0).RotateVector(FVector(0, 1, 0));
+        Out->SetRelativeLocationAndRotation(At, FRotationMatrix::MakeFromXZ(FVector(0, 0, 1), Head).Rotator());
+        Out->SetCastShadow(false);
+        Out->RegisterComponent();
+        return Out;
+    }
+    const FColor C6Ink(30, 28, 30);
+    const FColor C6Pencil(74, 70, 68);
+
+    /** One sentence broken into rows no wider than the page. */
+    TArray<FString> C6Rows(const FString& Words, int32 Wide)
+    {
+        TArray<FString> Each, Out;
+        Words.ParseIntoArray(Each, TEXT(" "));
+        for (const FString& Word : Each)
+        {
+            if (Out.IsEmpty() || Out.Last().Len() + 1 + Word.Len() > Wide) { Out.Add(Word); }
+            else { Out.Last() += TEXT(" ") + Word; }
+        }
+        return Out;
+    }
+
+    /** The hand writes it out from the next empty row, letter by letter. The page's rows are its text pieces, top to bottom. */
+    FTNWKOpeningStep C6Write(ATNWKGreyboxSet* Page, const TSharedRef<int32>& NextRow, TFunction<FText()> Words, float LettersASecond = 34.0f)
+    {
+        FTNWKOpeningStep Step;
+        const TWeakObjectPtr<ATNWKGreyboxSet> Weak(Page);
+        const TSharedRef<TArray<FString>> Rows = MakeShared<TArray<FString>>();
+        const TSharedRef<float> Written = MakeShared<float>(0.0f);
+        const TSharedRef<int32> First = MakeShared<int32>(0);
+        Step.Begin = [Rows, First, NextRow, Words = MoveTemp(Words)]()
+        {
+            *Rows = C6Rows(Words().ToString(), C6RowWide);
+            *First = *NextRow;
+            *NextRow += Rows->Num();
+        };
+        Step.Tick = [Weak, Rows, Written, First, LettersASecond](float DeltaSeconds)
+        {
+            if (!Weak.IsValid()) { return true; }
+            TInlineComponentArray<UTextRenderComponent*> Lines(Weak.Get());
+            *Written += DeltaSeconds * LettersASecond;
+            int32 Left = FMath::FloorToInt32(*Written);
+            bool bAll = true;
+            for (int32 Row = 0; Row < Rows->Num(); ++Row)
+            {
+                const FString& Whole = (*Rows)[Row];
+                if (Lines.IsValidIndex(*First + Row)) { Lines[*First + Row]->SetText(FText::FromString(Whole.Left(FMath::Clamp(Left, 0, Whole.Len())))); }
+                bAll &= Left >= Whole.Len();
+                Left -= Whole.Len();
+            }
+            return bAll;
+        };
+        return Step;
+    }
+
+    void C6WipePage(ATNWKGreyboxSet* Page)
+    {
+        TInlineComponentArray<UTextRenderComponent*> Lines(Page);
+        for (UTextRenderComponent* Line : Lines) { Line->SetText(FText::GetEmpty()); }
+    }
+
+    /** Pinned to the +X wall, head up. */
+    FRotator C6Pinned() { return FRotationMatrix::MakeFromYZ(FVector(0, 0, 1), FVector(-1, 0, 0)).Rotator(); }
 
     /** Stays where they stand until StandPlayer or PlacePlayer moves them on. */
     void C6Rooted(ATNWKPlayerCharacter* Who)
@@ -307,7 +399,7 @@ void ATNWKOpeningDirector::BuildSetsC6()
     Hung(TEXT("c6_court_door"), C6Court + FVector(-42, -441, 0));
     Put(TEXT("c6_court_hall"), C6Court + FVector(0, -474, 0), 0.0f, EShape::Cube, FVector(150, 8, 230), DarkWood * 0.5f, nullptr); // The passage behind the door.
     Put(TEXT("c6_bench"), C6Court + FVector(0, 330, 0), 0.0f, EShape::Cube, FVector(320, 90, 128), DarkWood, TEXT("SM_JudgeBench"), true);
-    Put(TEXT("c6_stand"), C6Stand + FVector(0, 0, 0), 0.0f, EShape::Cube, FVector(118, 108, 74), Wood, TEXT("SM_WitnessStand"));
+    Put(TEXT("c6_stand"), C6Stand + FVector(0, 0, 0), 0.0f, EShape::Cube, FVector(118, 108, 96), Wood, TEXT("SM_WitnessStand"));
     Put(TEXT("c6_clerk_table"), C6Court + FVector(260, 198, 0), 0.0f, EShape::Cube, FVector(120, 65, 76), Wood, TEXT("SM_OfficeTable"), true);
     Chair(TEXT("c6_clerk_chair"), C6ClerkSeat, -90.0f);
     Put(TEXT("c6_counsel_table"), C6Court + FVector(250, -34, 0), 180.0f, EShape::Cube, FVector(120, 60, 76), Wood, TEXT("SM_OfficeTable"), true);
@@ -348,24 +440,35 @@ void ATNWKOpeningDirector::BuildSetsC6()
     Things.Add(TEXT("c6_plan"), Plan);
     Put(TEXT("c6_book"), C6Stand + FVector(42, -8, 100), 14.0f, EShape::Cube, FVector(24, 17, 6), DarkWood, TEXT("SM_CourtBook"));
     // The roster from C2_04, and the page he signs: the same size, on the rail of the stand.
-    const auto Page = [this](const TCHAR* Id, const FVector& At, float Yaw, int32 Lines, const FVector2D& Size)
+    const auto Sheet_ = [this](const TCHAR* Id, const FVector& At, float Yaw, const FVector2D& Size)
     {
         ATNWKGreyboxSet* Out = NewSet(At, Yaw);
         Out->Add(EShape::Cube, FVector(0, 0, 0.2), FVector(Size.X, Size.Y, 0.4), Paper);
-        FRandomStream Hand(GetTypeHash(FString(Id)));
-        for (int32 Line = 0; Line < Lines; ++Line)
-        {
-            const double Wide = Size.X * Hand.FRandRange(0.55f, 0.84f);
-            Out->Add(EShape::Cube, FVector((Wide - Size.X * 0.86) * 0.5, Size.Y * (0.40 - 0.80 * Line / FMath::Max(1, Lines - 1)), 0.45), FVector(Wide, 0.45, 0.15), Iron * 1.6f);
-        }
         Things.Add(Id, Out);
         return Out;
     };
-    Page(TEXT("c6_roster"), C6Stand + FVector(6, -44, 98), 180.0f, 11, FVector2D(26, 34));
-    Page(TEXT("c6_record"), C6Stand + FVector(6, -44, 98), 180.0f, 9, FVector2D(26, 34));
-    ATNWKGreyboxSet* Name = NewSet(C6Stand + FVector(6, -44, 98), 180.0f); // His name, which the hand writes.
-    Name->Add(EShape::Cube, FVector(0, 0, 0), FVector(12, 0.7, 0.2), Iron);
-    Name->Add(EShape::Cube, FVector(-4.4, 1.3, 0), FVector(0.7, 3.2, 0.2), Iron, FRotator(0, 24, 0));
+    /** A line of somebody else's writing, too small to read. */
+    const auto Scrawl = [](ATNWKGreyboxSet& On, double Left, double Y, double Wide) { On.Add(EShape::Cube, FVector(Left - Wide * 0.5, Y, 0.42), FVector(Wide, 0.35, 0.08), Iron * 2.4f); };
+    const FVector OnRail = C6Stand + FVector(6, -40, 96.4);
+    ATNWKGreyboxSet* Roster = Sheet_(TEXT("c6_roster"), OnRail, 180.0f, FVector2D(26, 34));
+    C6Words(*Roster, LOCTEXT("RosterHead", "MERIDIAN COMPANY"), FVector(0, 13.6, 0.5), 2.2f, C6Ink, 0.0f, EHTA_Center);
+    C6Words(*Roster, LOCTEXT("RosterPlace", "Black Creek. Night duty"), FVector(0, 10.6, 0.5), 1.8f, C6Ink, 0.0f, EHTA_Center);
+    const FText Posts[] = { LOCTEXT("PostYard", "Yard gate"), LOCTEXT("PostWest", "West door"), LOCTEXT("PostStore", "Store") };
+    for (int32 Post = 0; Post < 3; ++Post)
+    {
+        C6Words(*Roster, Posts[Post], FVector(11.2, 6.2 - 3.6 * Post, 0.5), 1.7f, C6Ink);
+        Scrawl(*Roster, 0.0, 6.0 - 3.6 * Post, 8.5 + 1.2 * Post);
+    }
+    C6Words(*Roster, LOCTEXT("PostEast", "East door"), FVector(11.2, -4.6, 0.5), 1.7f, C6Ink);
+    C6Words(*Roster, LOCTEXT("PostEastName", "A. Rook"), FVector(1.0, -4.4, 0.5), 2.6f, C6Pencil, 3.0f);
+    for (int32 Post = 0; Post < 2; ++Post) { Scrawl(*Roster, 11.2, -9.2 - 3.2 * Post, 18.0 - 4.0 * Post); }
+    ATNWKGreyboxSet* Record = Sheet_(TEXT("c6_record"), OnRail, 180.0f, FVector2D(26, 34));
+    C6Words(*Record, LOCTEXT("RecordHead", "Amos Rook, sworn"), FVector(0, 13.6, 0.5), 2.2f, C6Ink, 0.0f, EHTA_Center);
+    const FText Said[] = { LOCTEXT("Record1", "He barred the east door."), LOCTEXT("Record2", "He knew there were people inside."), LOCTEXT("Record3", "When the fire began, he went"), LOCTEXT("Record4", "on guarding it.") };
+    for (int32 Row = 0; Row < 4; ++Row) { C6Words(*Record, Said[Row], FVector(11.4, 8.6 - 3.4 * Row, 0.5), 1.62f, C6Ink); }
+    Scrawl(*Record, 9.0, -11.2, 18.0);
+    ATNWKGreyboxSet* Name = NewSet(OnRail + FVector(0, 0, 0.1), 180.0f); // His name, which the hand writes.
+    C6Words(*Name, FText::GetEmpty(), FVector(7.0, -8.8, 0.5), 3.0f, C6Ink, 3.0f);
     Things.Add(TEXT("c6_name"), Name);
 
     // ---- The receiver's office ----
@@ -381,16 +484,25 @@ void ATNWKOpeningDirector::BuildSetsC6()
     Put(TEXT("c6_papers"), C6Office + FVector(-225, -30, 76), 0.0f, EShape::Cube, FVector(45, 35, 30), Wood, TEXT("SM_RecordBox"));
     for (int32 Column = 0; Column < 4; ++Column)
     {
-        Put(*FString::Printf(TEXT("c6_column_%d"), Column), C6Desk + FVector(-66 + 37 * Column, -20, 76), 3.0f * Column - 4.0f, EShape::Cube, FVector(24, 32, 3.5 + 1.5 * Column), Paper, TEXT("SM_PaperBundle"));
+        Put(*FString::Printf(TEXT("c6_column_%d"), Column), C6Desk + FVector(-70 + 28 * Column, 17, 76), 3.0f * Column - 4.0f, EShape::Cube, FVector(22, 30, 1.0 + 0.8 * Column), Paper, TEXT("SM_PaperBundle"));
     }
-    Page(TEXT("c6_clause"), C6Clause, 0.0f, 10, FVector2D(26, 36));
-    ATNWKGreyboxSet* Strike = NewSet(C6Clause + FVector(-11, 1.6, 0.9), 1.5f); // Drawn from its left end.
-    for (const double Y : { -1.5, 1.7 }) { Strike->Add(EShape::Cube, FVector(11, Y, 0), FVector(22, 0.6, 0.2), Iron * 0.6f); }
+    ATNWKGreyboxSet* Clause = Sheet_(TEXT("c6_clause"), C6Clause, 0.0f, FVector2D(27, 36));
+    C6Words(*Clause, LOCTEXT("ClauseHead", "SETTLEMENT"), FVector(0, 15.0, 0.5), 2.2f, C6Ink, 0.0f, EHTA_Center);
+    for (int32 Row = 0; Row < 3; ++Row) { Scrawl(*Clause, 11.6, 11.4 - 2.2 * Row, 23.0 - 3.0 * (Row % 2)); }
+    const FText Terms[] = { LOCTEXT("Clause1", "11. The residents release all historic"), LOCTEXT("Clause2", "claims arising from the Black Creek"), LOCTEXT("Clause3", "property. And the parties will make"),
+        LOCTEXT("Clause4", "no further mention of the persons"), LOCTEXT("Clause5", "concerned.") };
+    ATNWKGreyboxSet* Strike = NewSet(C6Clause + FVector(11.9, 0, 0.6)); // Drawn from its left end, as she sees it.
+    for (int32 Row = 0; Row < 5; ++Row)
+    {
+        const double Y = 3.4 - 2.7 * Row;
+        C6Words(*Clause, Terms[Row], FVector(11.6, Y, 0.5), 1.42f, C6Ink);
+        const double Wide = Row == 4 ? 7.6 : 22.8 - 0.8 * (Row % 3);
+        Strike->Add(EShape::Cube, FVector(-Wide * 0.5, Y + 0.1 * (Row % 2), 0.1), FVector(Wide, 0.42, 0.12), Iron * 0.7f, FRotator(0, 0.6 * (Row % 2) - 0.3, 0));
+    }
+    Scrawl(*Clause, 11.6, -13.6, 14.0);
     Things.Add(TEXT("c6_strike"), Strike);
-    ATNWKGreyboxSet* Initials = NewSet(C6Clause + FVector(12.2, 6.4, 0.9));
-    Initials->Add(EShape::Cube, FVector(-1.1, 0, 0), FVector(0.5, 2.4, 0.2), Iron * 0.6f);
-    Initials->Add(EShape::Cube, FVector(-0.2, 0, 0), FVector(0.45, 2.6, 0.2), Iron * 0.6f, FRotator(0, 35, 0));
-    Initials->Add(EShape::Cube, FVector(0.7, 0, 0), FVector(0.5, 2.4, 0.2), Iron * 0.6f);
+    ATNWKGreyboxSet* Initials = NewSet(C6Clause + FVector(0, 0, 0.6));
+    C6Words(*Initials, LOCTEXT("Initials", "N. D."), FVector(1.5, -10.2, 0.1), 3.0f, C6Pencil, -4.0f);
     Things.Add(TEXT("c6_initials"), Initials);
 
     // ---- The cell ----
@@ -405,45 +517,55 @@ void ATNWKOpeningDirector::BuildSetsC6()
     Put(TEXT("c6_table"), C6Table, 0.0f, EShape::Cube, FVector(120, 65, 76), Wood, TEXT("SM_OfficeTable"), true);
     Chair(TEXT("c6_his_chair"), C6HisSeat, 180.0f);
     Chair(TEXT("c6_her_chair"), C6SpareChair, 90.0f);
-    Put(TEXT("c6_jug"), C6Table + FVector(-8, 22, 76), 0.0f, EShape::Cylinder, FVector(14, 14, 22), Iron * 3.0f, TEXT("SM_WaterJug"));
+    Put(TEXT("c6_jug"), C6Table + FVector(-8, 22, 76), 0.0f, EShape::Cylinder, FVector(14, 14, 22), Iron * 3.0f, TNWKArt::Mesh(TEXT("SM_WaterJug")) ? TEXT("SM_WaterJug") : TEXT("SM_CoffeePot"));
     Put(TEXT("c6_water"), C6Table + FVector(-34, 18, 76), 0.0f, EShape::Cylinder, FVector(8, 8, 9), Iron * 3.0f, TEXT("SM_Cup"));
     // The square the window throws on the wall over the cot. It climbs, and warms, from month to month. Pale daylight: fire's colours are fire's.
-    const FLinearColor Suns[] = { FLinearColor(0.72f, 0.80f, 0.88f), FLinearColor(0.88f, 0.87f, 0.78f), FLinearColor(1.0f, 0.93f, 0.74f) };
+    const FLinearColor Suns[] = { FLinearColor(0.80f, 0.90f, 1.0f), FLinearColor(1.0f, 0.96f, 0.84f), FLinearColor(1.0f, 0.90f, 0.68f) };
     for (int32 Month = 0; Month < 3; ++Month)
     {
-        ATNWKGreyboxSet* Sun = NewSet(C6Cell + FVector(-208.6, 10 + 18 * Month, 92 + 42 * Month));
-        for (int32 Pane = 0; Pane < 4; ++Pane)
-        {
-            UStaticMeshComponent* Light = Sun->Add(EShape::Cube, FVector(0, -25.5 + 17.0 * Pane, 0.18 * (-25.5 + 17.0 * Pane)), FVector(0.6, 13.5, 58), Suns[Month]);
-            Light->SetMaterial(0, GlowMaterial(Suns[Month], 0.55f + 0.35f * Month));
-            Light->SetCastShadow(false);
-        }
+        const FVector Window(204, 30, 198);
+        const FVector Falls(-210, 24, 88 + 36 * Month);
+        ATNWKGreyboxSet* Sun = NewSet(C6Cell + Window);
+        URectLightComponent* Beam = NewObject<URectLightComponent>(Sun);
+        Beam->SetMobility(EComponentMobility::Movable);
+        Beam->SetupAttachment(Sun->GetRootComponent());
+        Beam->SetRelativeRotation((Falls - Window).Rotation());
+        Beam->SetSourceWidth(12.0f);
+        Beam->SetSourceHeight(11.0f);
+        Beam->SetBarnDoorAngle(3.0f);
+        Beam->SetBarnDoorLength(100.0f);
+        Beam->SetAttenuationRadius(560.0f);
+        Beam->SetIntensityUnits(ELightUnits::Candelas);
+        Beam->SetIntensity(30000.0f + 16000.0f * Month);
+        Beam->SetLightColor(Suns[Month]);
+        Beam->SetSpecularScale(0.0f);
+        Beam->SetCastShadows(false);
+        Beam->RegisterComponent();
         Things.Add(*FString::Printf(TEXT("c6_sun_%d"), Month), Sun);
     }
-    // Lined paper, seen from his side of the table, and what gets written on it.
-    ATNWKGreyboxSet* Blank = NewSet(C6Page);
-    Blank->Add(EShape::Cube, FVector::ZeroVector, FVector(38, 27, 0.4), Paper);
-    for (int32 Rule = 0; Rule < 11; ++Rule) { Blank->Add(EShape::Cube, FVector(-15.5 + 3.1 * Rule, 0, 0.22), FVector(0.12, 26, 0.06), FLinearColor(0.42f, 0.50f, 0.58f)); }
-    Things.Add(TEXT("c6_page"), Blank);
-    FRandomStream Hand(1904);
-    for (int32 Line = 0; Line < C6PageLines; ++Line)
+    // Lined paper, and the rows his hand fills. It lies with its head away from him.
+    ATNWKGreyboxSet* Blank = Sheet_(TEXT("c6_page"), C6Page, 90.0f, FVector2D(28, 40));
+    for (int32 Row = 0; Row < C6PageRows; ++Row)
     {
-        // Blocky and uneven: words, not a rule.
-        ATNWKGreyboxSet* Written = NewSet(C6Page + FVector(-14.8 + 3.1 * Line, 0, 0.35));
-        for (double At = -11.5; At < 9.0; )
-        {
-            const double Word = Hand.FRandRange(1.6f, 4.6f);
-            Written->Add(EShape::Cube, FVector(Hand.FRandRange(-0.25f, 0.25f), -(At + Word * 0.5), 0), FVector(1.1, Word, 0.1), Iron * 2.2f, FRotator(0, Hand.FRandRange(-3.0f, 3.0f), 0));
-            At += Word + 1.2;
-        }
-        Things.Add(*FString::Printf(TEXT("c6_line_%d"), Line), Written);
+        const double Y = 17.6 - 2.08 * Row;
+        Blank->Add(EShape::Cube, FVector(0, Y - 1.0, 0.42), FVector(27, 0.07, 0.04), FLinearColor(0.42f, 0.50f, 0.58f));
+        C6Words(*Blank, FText::GetEmpty(), FVector(12.6 - 0.5 * FMath::Abs(FMath::Sin(Row * 2.3)), Y, 0.55), 1.56f, C6Pencil, 0.7f * FMath::Sin(Row * 1.7f));
     }
-    ATNWKGreyboxSet* Crossed = NewSet(C6Page + FVector(-14.8 + 3.1 * 5, 0, 0.5));
-    for (const double X : { -0.45, 0.35 }) { Crossed->Add(EShape::Cube, FVector(X, 0, 0), FVector(0.35, 23, 0.1), Iron, FRotator(0, X * 3.0, 0)); }
+    ATNWKGreyboxSet* Crossed = NewSet(C6Page, 90.0f); // Moved to the row it crosses out.
+    for (const double Y : { -0.25, 0.2 }) { Crossed->Add(EShape::Cube, FVector(7.6, Y, 0), FVector(10.8, 0.24, 0.08), Iron, FRotator(0, Y * 7.0, 0)); }
     Things.Add(TEXT("c6_crossed"), Crossed);
     Put(TEXT("c6_pencil"), C6Page + FVector(6, -19, -0.4), 70.0f, EShape::Cube, FVector(14, 0.9, 0.9), PaleWood, TEXT("SM_Pencil"));
     Put(TEXT("c6_letter"), C6Page, 0.0f, EShape::Cube, FVector(13, 20, 1.2), Paper, TEXT("SM_LetterFolded"));
-    Page(TEXT("c6_tariff"), C6Page + FVector(-4, 0, 0.6), 90.0f, 8, FVector2D(24, 34));
+    ATNWKGreyboxSet* Tariff = Sheet_(TEXT("c6_tariff"), C6Page + FVector(-4, 0, 0.6), 90.0f, FVector2D(25, 34));
+    C6Words(*Tariff, LOCTEXT("TariffHead", "SALCEDO FREIGHT"), FVector(0, 13.2, 0.5), 2.3f, C6Ink, 0.0f, EHTA_Center);
+    C6Words(*Tariff, LOCTEXT("TariffDays", "Riggs. Tuesdays and Fridays"), FVector(0, 10.0, 0.5), 1.5f, C6Ink, 0.0f, EHTA_Center);
+    for (int32 Row = 0; Row < 6; ++Row)
+    {
+        Scrawl(*Tariff, 10.4, 6.4 - 2.3 * Row, 9.0 + 1.7 * ((Row * 3) % 4));
+        Scrawl(*Tariff, -7.0, 6.4 - 2.3 * Row, 3.0);
+    }
+    C6Words(*Tariff, LOCTEXT("TariffRook1", "No freight will be carried"), FVector(0, -10.6, 0.5), 1.62f, C6Ink, 0.0f, EHTA_Center);
+    C6Words(*Tariff, LOCTEXT("TariffRook2", "by A. Rook at any price."), FVector(0, -13.0, 0.5), 1.62f, C6Ink, 0.0f, EHTA_Center);
     // What is his.
     Put(TEXT("c6_coat"), FVector::ZeroVector, 0.0f, EShape::Cube, FVector(42, 34, 10), FLinearColor(0.20f, 0.16f, 0.11f), TEXT("SM_WorkCoat"));
     Put(TEXT("c6_cup"), FVector::ZeroVector, 0.0f, EShape::Cylinder, FVector(8, 8, 9), Iron * 4.0f, TEXT("SM_Cup"));
@@ -504,7 +626,8 @@ void ATNWKOpeningDirector::DressC6()
         ShowThing(*FString::Printf(TEXT("c6_column_%d"), Index), false);
         ShowThing(*FString::Printf(TEXT("c6_cloth_%d"), Index), false);
     }
-    for (int32 Index = 0; Index < C6PageLines; ++Index) { ShowThing(*FString::Printf(TEXT("c6_line_%d"), Index), false); }
+    C6WipePage(Thing(TEXT("c6_page")));
+    C6WipePage(Thing(TEXT("c6_name")));
     for (int32 Month = 0; Month < 3; ++Month) { ShowThing(*FString::Printf(TEXT("c6_sun_%d"), Month), false); }
     for (const FC6Car& Car : C6Train) { Home(Car.Id, FVector(0, 0, -30000), 90.0f, false); }
     Home(TEXT("c6_court_door"), C6Court + FVector(-42, -441, 0), 0.0f, true);
@@ -519,9 +642,9 @@ void ATNWKOpeningDirector::DressC6()
 
     ATNWKPlayerCharacter* Self = Player();
     if (!Self || !PlayerFigure) { return; }
-    C6OwnEyes(Self, 0.01f);
+    C6OwnEyes(Self);
     PlayerFigure->SetHands({}, {});
-    // What the county gives him to wear, from the sentence on, once there is art for it.
+    // What the county gives him to wear, from the morning he walked to Dane, once there is art for it.
     if (TNWKArt::Figure(TEXT("AmosPrison")) && !LeadFigures.Contains(TEXT("amos_prison")))
     {
         UTNWKGreyboxFigure* Prison = NewObject<UTNWKGreyboxFigure>(Self);
@@ -534,7 +657,7 @@ void ATNWKOpeningDirector::DressC6()
     }
     if (Lead == FName(TEXT("amos")))
     {
-        const bool bPrison = IsDone(TEXT("C6_03")) && !IsDone(TEXT("C6_05")) && LeadFigures.Contains(TEXT("amos_prison"));
+        const bool bPrison = IsDone(TEXT("C5_05")) && !IsDone(TEXT("C6_05")) && LeadFigures.Contains(TEXT("amos_prison"));
         UTNWKGreyboxFigure* Wear = LeadFigures[bPrison ? TEXT("amos_prison") : TEXT("amos")];
         if (Wear != PlayerFigure)
         {
@@ -550,9 +673,9 @@ void ATNWKOpeningDirector::DressC6()
 
 void ATNWKOpeningDirector::BuildC6_01(FName Stage)
 {
-    const auto Shot = [this](const FVector& From, const FVector& At, float Fov, float Ease = 0.01f) { return Do([this, From, At, Fov, Ease]() { C6Shot(Player(), C6Court + From, C6Court + At, Fov, Ease); }); };
+    const auto Shot = [this](const FVector& From, const FVector& At, float Fov) { return Do([this, From, At, Fov]() { C6Shot(Player(), C6Court + From, C6Court + At, Fov); }); };
     // Him in the stand; the room as he sees it; the bench; the public.
-    const auto OnHim = [Shot](float Ease = 0.01f) { return Shot(FVector(-200, -98, 158), FVector(-282, 205, 124), 45.0f, Ease); };
+    const auto OnHim = [Shot]() { return Shot(FVector(-200, -98, 158), FVector(-282, 205, 124), 45.0f); };
     const auto OnRoom = [Shot]() { return Shot(FVector(-352, 300, 188), FVector(-62, -40, 112), 62.0f); };
     const auto OnJudge = [Shot]() { return Shot(FVector(-190, 40, 150), FVector(0, 392, 182), 40.0f); };
     const auto OnNell = [Shot]() { return Shot(FVector(-168, 30, 146), FVector(-118, -208, 112), 38.0f); };
@@ -566,8 +689,8 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
         ShowPerson(TEXT("nell"), C6Court, 90.0f)->Sit(C6Court + FVector(-95, C6BenchY, 0), 98.0f);
         ShowPerson(TEXT("bertha"), C6Court, 90.0f)->Sit(C6Court + FVector(-205, C6BenchY, 0), 94.0f);
         ShowPerson(TEXT("pike"), C6Court, 90.0f)->Sit(C6Court + FVector(112, C6BenchY, 0), 104.0f);
-        ShowPerson(TEXT("suit"), C6Court, 90.0f)->Sit(C6Court + FVector(310, C6BenchY, 0), 110.0f); // Meridian sends somebody to write it down.
-        ShowPerson(TEXT("suit_2"), C6Court, 90.0f)->Sit(C6Court + FVector(382, C6BenchY, 0), 110.0f);
+        ShowPerson(TEXT("suit"), C6Court, 90.0f)->Sit(C6Court + FVector(330, -322, 0), 112.0f); // Meridian sends somebody to write it down.
+        ShowPerson(TEXT("suit_2"), C6Court, 90.0f)->Sit(C6Court + FVector(398, -322, 0), 112.0f);
         ShowPerson(TEXT("dane"), C6Court + FVector(110, -402, 0), 100.0f)->LookAt(Player());
         if (bSworn)
         {
@@ -594,7 +717,7 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
             StandPlayer(C6Stand, -20.0f);
             C6Rooted(Player());
         }));
-        Add(OnHim(0.7f));
+        Add(OnHim());
         Add(Say({ TEXT("c6_01_clerk_0020") }));
         Add(C6Act(this, &Goal, LOCTEXT("TakeOath", "Take the oath"), LOCTEXT("HandOnBook", "Put your hand on the book"), 1.2f));
         Add(Do([this]()
@@ -623,7 +746,7 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
     else if (Stage == TEXT("testimony"))
     {
         if (CoverApi->IsCovered()) { Court(true); }
-        const auto OnRoster = [Shot]() { return Shot(FVector(-280, 188, 150), FVector(-279, 160, 98), 46.0f); };
+        const auto OnRoster = [Shot]() { return Shot(FVector(-279, 190, 150), FVector(-279, 162, 96), 56.0f); };
         Add(OnRoom());
         Add(Do([this]() { ShowThing(TEXT("c6_roster"), true); }));
         Add(Say({ TEXT("c6_01_prosecutor_0010") }));
@@ -632,9 +755,9 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
         Add(Do([this]()
         {
             Sound->PlayAt(ETNWKSynthSound::Paper, C6Stand + FVector(0, -40, 100), 0.4f);
-            Caption(LOCTEXT("RosterReads", "[Guard, night. West door. Yard gate. East door: A. Rook.]"), 4.5f);
+            Caption(LOCTEXT("RosterReads", "[East door: A. Rook. The R is made like a four.]"), 3.6f);
         }));
-        Add(Wait(4.0f));
+        Add(Wait(3.2f));
         Add(OnRoom());
         Add(Say({ TEXT("c6_01_prosecutor_0020") }));
         Add(OnHim());
@@ -655,7 +778,7 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
     {
         if (CoverApi->IsCovered()) { Court(true); }
         const auto OnPlan = [Shot]() { return Shot(FVector(-345, 210, 160), FVector(-428, 66, 142), 48.0f); };
-        const auto OnPage = [Shot]() { return Shot(FVector(-280, 188, 150), FVector(-279, 160, 98), 46.0f); };
+        const auto OnPage = [Shot]() { return Shot(FVector(-279, 190, 150), FVector(-279, 162, 96), 56.0f); };
         Add(OnRoom());
         Add(Say({ TEXT("c6_01_prosecutor_0080") }));
         Add(OnHim());
@@ -721,12 +844,8 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
             }));
             Add(OnPage());
             Add(C6Act(this, &Goal, LOCTEXT("SignRecord", "Put your name to it"), LOCTEXT("SignIt", "Sign the record"), 1.8f));
-            Add(Do([this]()
-            {
-                PlaceThing(TEXT("c6_name"), C6Stand + FVector(2, -31, 98.9), 180.0f);
-                Thing(TEXT("c6_name"))->SetActorScale3D(FVector(0.05, 1, 1));
-            }));
-            Add(Slide(Thing(TEXT("c6_name")), FTransform(FRotator(0, 180, 0), C6Stand + FVector(2, -31, 98.9)), 1.4f));
+            Add(Do([this]() { ShowThing(TEXT("c6_name"), true); }));
+            Add(C6Write(Thing(TEXT("c6_name")), MakeShared<int32>(0), []() { return LOCTEXT("HisName", "Amos Rook"); }, 6.0f));
             Add(Wait(1.6f));
             Add(OnJudge());
             Add(Say({ TEXT("c6_01_judge_0040") }));
@@ -742,11 +861,11 @@ void ATNWKOpeningDirector::BuildC6_01(FName Stage)
 
 void ATNWKOpeningDirector::BuildC6_02(FName Stage)
 {
-    const auto Shot = [this](const FVector& From, const FVector& At, float Fov, float Ease = 0.01f) { return Do([this, From, At, Fov, Ease]() { C6Shot(Player(), C6Office + From, C6Office + At, Fov, Ease); }); };
-    const auto OnCrane = [Shot](float Ease = 0.01f) { return Shot(FVector(-118, -92, 150), FVector(14, 138, 112), 48.0f, Ease); };
+    const auto Shot = [this](const FVector& From, const FVector& At, float Fov) { return Do([this, From, At, Fov]() { C6Shot(Player(), C6Office + From, C6Office + At, Fov); }); };
+    const auto OnCrane = [Shot]() { return Shot(FVector(-118, -92, 150), FVector(14, 138, 112), 48.0f); };
     const auto OnNell = [Shot]() { return Shot(FVector(-128, 238, 160), FVector(18, -32, 112), 48.0f); };
     const auto OnPike = [Shot]() { return Shot(FVector(-84, 60, 146), FVector(122, 4, 112), 44.0f); };
-    const auto OnClause = [Shot]() { return Shot(FVector(-19, 14, 131), FVector(-20, 41, 77), 46.0f); };
+    const auto OnClause = [Shot]() { return Shot(FVector(-22, 8, 132), FVector(-22, 37, 77), 52.0f); };
     const auto Column = [](int32 Index) { return FName(*FString::Printf(TEXT("c6_column_%d"), Index)); };
     const auto Office = [this, Column](int32 Laid, bool bSeated)
     {
@@ -755,7 +874,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         ShowPerson(TEXT("crane"), C6Office, -90.0f)->Sit(C6Office + FVector(0, 138, 0), -90.0f);
         ShowPerson(TEXT("pike"), C6Office, 150.0f)->Sit(C6Office + FVector(124, 6, 0), 150.0f);
         for (int32 Index = 0; Index < Laid; ++Index) { ShowThing(Column(Index), true); }
-        if (Laid > 0) { PlaceThing(TEXT("c6_papers"), C6Desk + FVector(62, 22, 76), 8.0f); }
+        if (Laid > 0) { PlaceThing(TEXT("c6_papers"), C6Desk + FVector(58, 14, 76), 8.0f); }
         if (bSeated)
         {
             SeatPlayer(C6NellSeat, 88.0f);
@@ -773,7 +892,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         Add(Use(Lay, C6Office + FVector(-225, -30, 95), LOCTEXT("TakeBox", "Take up the box of papers"), 0.0f, 210.0f));
         Add(TakeUp(Thing(TEXT("c6_papers")), FVector(44, 0, -14)));
         Add(Use(FText(), C6Desk + FVector(-10, -30, 90), LOCTEXT("SetBox", "Set it on the desk"), 0.0f, 210.0f));
-        Add(PutDown(Thing(TEXT("c6_papers")), nullptr, C6Desk + FVector(62, 22, 76), 8.0f));
+        Add(PutDown(Thing(TEXT("c6_papers")), nullptr, C6Desk + FVector(58, 14, 76), 8.0f));
         Add(Say({ TEXT("c6_02_pike_0010") }));
         const auto LayDown = [this, Lay, Column](int32 Index, const FText& Verb)
         {
@@ -803,7 +922,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         const FString Town = C6TownWillBe(Story->GetJournalState()->World());
         Add(Use(LOCTEXT("SitToTalk", "Sit down and hear his price"), C6NellSeat + FVector(0, 0, 60), LOCTEXT("SitDesk", "Sit down"), 0.0f, 230.0f));
         Add(Do([this]() { SeatPlayer(C6NellSeat, 88.0f); }));
-        Add(OnCrane(0.7f));
+        Add(OnCrane());
         Add(Say({ TEXT("c6_02_crane_0030") }));
         Add(OnNell());
         Add(Say({ TEXT("c6_02_nell_0060") }));
@@ -815,7 +934,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         Add(Say({ TEXT("c6_02_crane_0050"), TEXT("c6_02_pike_0040"), TEXT("c6_02_crane_0060") }));
         Add(OnNell());
         Add(Say({ TEXT("c6_02_nell_0070") }));
-        Add(Shot(FVector(-14, -22, 158), FVector(-8, 44, 78), 58.0f));
+        Add(Shot(FVector(-24, -14, 160), FVector(-24, 62, 78), 60.0f));
         Add(C6Act(this, &Goal, LOCTEXT("AddUp", "See what it comes to"), LOCTEXT("AddColumns", "Add up the columns"), 2.0f));
         Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Paper, C6Desk + FVector(0, 0, 80), 0.5f); }));
         Add(OnNell());
@@ -831,10 +950,10 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         Add(OnCrane());
         Add(Do([this]()
         {
-            PlaceThing(TEXT("c6_clause"), C6Desk + FVector(6, 24, 77), 0.0f);
+            PlaceThing(TEXT("c6_clause"), C6Desk + FVector(6, 8, 81), 0.0f);
             Sound->PlayAt(ETNWKSynthSound::Paper, C6Desk + FVector(0, 0, 80), 0.6f);
         }));
-        Add(Slide(Thing(TEXT("c6_clause")), FTransform(FRotator(0, 0, 0), C6Clause + FVector(0, 0, 0.6)), 1.1f));
+        Add(Slide(Thing(TEXT("c6_clause")), FTransform(FRotator(0, 0, 0), C6Clause), 1.1f));
         Add(Say({ TEXT("c6_02_crane_0110") }));
         Add(OnClause());
         Add(C6Act(this, &Goal, LOCTEXT("ReadClause", "Read the clause"), LOCTEXT("ReadIt", "Read it"), 1.4f));
@@ -849,11 +968,11 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         Add(C6Act(this, &Goal, LOCTEXT("StrikeClause", "Strike the clause that leaves out the dead"), LOCTEXT("StrikeOut", "Strike it out"), 1.8f));
         Add(Do([this]()
         {
-            PlaceThing(TEXT("c6_strike"), C6Clause + FVector(-11, 1.6, 1.4), 1.5f);
+            PlaceThing(TEXT("c6_strike"), C6Clause + FVector(11.9, 0, 0.6));
             Thing(TEXT("c6_strike"))->SetActorScale3D(FVector(0.03, 1, 1));
             Sound->PlayAt(ETNWKSynthSound::Scrape, C6Clause, 0.12f, 1.7f);
         }));
-        Add(Slide(Thing(TEXT("c6_strike")), FTransform(FRotator(0, 1.5, 0), C6Clause + FVector(-11, 1.6, 1.4)), 0.8f));
+        Add(Slide(Thing(TEXT("c6_strike")), FTransform(FRotator(0, 0, 0), C6Clause + FVector(11.9, 0, 0.6)), 1.1f));
         Add(Wait(0.6f));
         Add(OnNell());
         Add(Say({ TEXT("c6_02_nell_0100") }));
@@ -861,7 +980,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
         Add(Say({ TEXT("c6_02_pike_0060") }));
         Add(OnClause());
         Add(C6Act(this, &Goal, LOCTEXT("InitialIt", "Put your initials by it"), LOCTEXT("WriteND", "Write N. D."), 1.0f));
-        Add(Do([this]() { PlaceThing(TEXT("c6_initials"), C6Clause + FVector(10.6, 6.4, 1.4)); }));
+        Add(Do([this]() { PlaceThing(TEXT("c6_initials"), C6Clause + FVector(0, 0, 0.6)); }));
         Add(Wait(1.6f));
         Add(OnCrane());
         if (Town == TEXT("cooperative"))
@@ -906,7 +1025,7 @@ void ATNWKOpeningDirector::BuildC6_02(FName Stage)
 void ATNWKOpeningDirector::BuildC6_03(FName Stage)
 {
     const FVector Town = FTNWKOpeningPlaces::CountySeat;
-    const auto Shot = [this](const FVector& From, const FVector& At, float Fov, float Ease = 0.01f) { return Do([this, From, At, Fov, Ease]() { C6Shot(Player(), C6Court + From, C6Court + At, Fov, Ease); }); };
+    const auto Shot = [this](const FVector& From, const FVector& At, float Fov) { return Do([this, From, At, Fov]() { C6Shot(Player(), C6Court + From, C6Court + At, Fov); }); };
     const auto Court = [this]()
     {
         StageMercy(true, true);
@@ -975,7 +1094,7 @@ void ATNWKOpeningDirector::BuildC6_03(FName Stage)
             ATNWKGreyboxPerson* Harker = Person(TEXT("harker"));
             Harker->LookAt(nullptr);
             Harker->Place(C6Court + FVector(60, -70, 0), 180.0f);
-            C6Shot(Player(), C6Court + FVector(178, -36, 168), C6Court + FVector(-78, -196, 112), 50.0f);
+            C6Shot(Player(), C6Court + FVector(-312, -34, 164), C6Court + FVector(-72, -184, 118), 58.0f);
         }));
         Add(WaitFor(TEXT("harker"), C6Court + FVector(-14, -146, 0), 120.0f));
         Add(Do([this]() { Person(TEXT("harker"))->LookAt(Player()); }));
@@ -996,23 +1115,54 @@ void ATNWKOpeningDirector::BuildC6_03(FName Stage)
             PlaceHorse(Town + FVector(900, 200, 0), 90.0f);
             PlacePlayer(Town + FVector(-190, 3560, 0), 44.0f);
             ShowPerson(TEXT("dane"), Town + FVector(-300, 3600, 0), 20.0f);
-            ShowPerson(TEXT("bertha"), Town + FVector(40, 3850, 0), -60.0f)->LookAt(Person(TEXT("nell")));
-            ShowPerson(TEXT("nell"), Town + FVector(170, 3830, 0), 170.0f)->LookAt(Person(TEXT("bertha")));
-            ShowPerson(TEXT("pike"), Town + FVector(120, 3950, 0), -110.0f)->LookAt(Person(TEXT("bertha")));
+            ShowPerson(TEXT("bertha"), Town + FVector(20, 3900, 0), -10.0f)->LookAt(Person(TEXT("nell")));
+            ShowPerson(TEXT("nell"), Town + FVector(150, 3896, 0), 180.0f)->LookAt(Person(TEXT("bertha")));
+            ShowPerson(TEXT("pike"), Town + FVector(92, 3972, 0), -100.0f)->LookAt(Person(TEXT("bertha")));
+            C6Shot(Player(), Town + FVector(70, 3620, 168), Town + FVector(86, 3900, 122), 50.0f);
         };
         if (CoverApi->IsCovered()) { Steps_(); }
         else { Add(Cover(C6Card(ETNWKCoverCardKind::Dated, LOCTEXT("StepsCard", "The courthouse steps"), LOCTEXT("StepsLine", "The same afternoon. Dane is walking Amos back to the jail")), Steps_)); }
         Add(Say({ TEXT("c6_03_bertha_0010"), TEXT("c6_03_nell_0010"), TEXT("c6_03_pike_0010"), TEXT("c6_03_nell_0020") }));
+        Add(Do([this, Town]()
+        {
+            C6Shot(Player(), Town + FVector(60, 3800, 160), Town + FVector(-215, 3575, 126), 46.0f); // He has heard all of it.
+            for (const TCHAR* Each : { TEXT("bertha"), TEXT("nell"), TEXT("pike"), TEXT("dane") }) { Person(Each)->LookAt(Player()); }
+        }));
+        Add(Wait(2.2f));
         Add(Do([this]()
         {
-            Person(TEXT("bertha"))->LookAt(Player());
+            C6OwnEyes(Player());
+            FaceCamera();
             Caption(LOCTEXT("BerthaSees", "[Bertha Kells has seen him. She waits.]"), 3.5f);
         }));
         Add(UseOn(LOCTEXT("ToBertha", "Go to Bertha Kells"), Person(TEXT("bertha")), FVector(0, 0, 100), LOCTEXT("SayName", "Say her husband's name"), 240.0f, 125.0));
+        /** Across one's shoulder at the other's face, wherever the two of them have come to stand. */
+        const auto Across = [this](bool bAtHer)
+        {
+            return Do([this, bAtHer]()
+            {
+                C6Rooted(Player());
+                const FVector Her = Person(TEXT("bertha"))->GetActorLocation() + FVector(0, 0, 146);
+                const FVector Him = Player()->GetActorLocation() + FVector(0, 0, 66);
+                Player()->SetActorRotation(FRotator(0, (Her - Him).Rotation().Yaw, 0));
+                const FVector Way = ((bAtHer ? Her - Him : Him - Her) * FVector(1, 1, 0)).GetSafeNormal();
+                const FVector Aside = FVector(-Way.Y, Way.X, 0) * (bAtHer ? 44.0 : -78.0);
+                C6Shot(Player(), (bAtHer ? Him - Way * 42.0 : Her - Way * 96.0) + Aside + FVector(0, 0, 6), (bAtHer ? Her : Him) - FVector(0, 0, 10), bAtHer ? 40.0f : 44.0f);
+            });
+        };
+        Add(Across(false));
         Add(Say({ TEXT("c6_03_amos_0050") }));
-        Add(Wait(1.6f));
+        Add(Wait(0.8f));
+        Add(Across(true));
+        Add(Wait(1.0f));
         Add(Say({ TEXT("c6_03_bertha_0020") }));
-        Add(Wait(1.4f));
+        Add(Wait(1.6f));
+        Add(Do([this]()
+        {
+            C6OwnEyes(Player());
+            StandPlayer(Player()->GetActorLocation() - FVector(0, 0, Player()->GetSimpleCollisionHalfHeight()), static_cast<float>(Player()->GetActorRotation().Yaw));
+            FaceCamera();
+        }));
         Add(Do([this, Town]() { Person(TEXT("dane"))->WalkTo(Town + FVector(-270, 3330, 0), 150.0f); }));
         Add(Say({ TEXT("c6_03_dane_0030") }));
         Add(GoTo(LOCTEXT("WalkJail", "Walk on to the jail with the sheriff"), Town + FVector(-200, 3240, 0), 170.0f));
@@ -1025,12 +1175,11 @@ void ATNWKOpeningDirector::BuildC6_03(FName Stage)
 
 void ATNWKOpeningDirector::BuildC6_04(FName Stage)
 {
-    const auto Shot = [this](const FVector& From, const FVector& At, float Fov, float Ease = 0.01f) { return Do([this, From, At, Fov, Ease]() { C6Shot(Player(), C6Cell + From, C6Cell + At, Fov, Ease); }); };
-    const auto OnHim = [Shot](float Ease = 0.01f) { return Shot(FVector(-142, -150, 158), FVector(132, 40, 108), 46.0f, Ease); };
+    const auto Shot = [this](const FVector& From, const FVector& At, float Fov) { return Do([this, From, At, Fov]() { C6Shot(Player(), C6Cell + From, C6Cell + At, Fov); }); };
+    const auto OnHim = [Shot]() { return Shot(FVector(-142, -150, 158), FVector(132, 40, 108), 46.0f); };
     const auto OnDoor = [Shot]() { return Shot(FVector(168, 104, 146), FVector(44, -138, 132), 46.0f); };
     const auto OnGuest = [Shot]() { return Shot(FVector(188, -62, 142), FVector(-48, 42, 108), 46.0f); };
-    const auto OnPage = [Shot](float Ease = 0.01f) { return Shot(FVector(123, 42, 138), FVector(85, 42, 77), 40.0f, Ease); };
-    const auto Line = [](int32 Index) { return FName(*FString::Printf(TEXT("c6_line_%d"), Index)); };
+    const auto OnPage = [Shot]() { return Shot(FVector(122, 42, 137), FVector(81, 42, 77), 48.0f); };
     const bool bReturned = FlagOf(TEXT("c1_01.wage_packets")) == TEXT("returned");
     // The cell in its month: 0 May, 1 June, 2 July.
     const auto Cell = [this](int32 Month)
@@ -1047,17 +1196,15 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         if (Month > 0)
         {
             PlaceThing(TEXT("c6_tariff"), C6Cell + FVector(206.5, -66, 152), 90.0f); // Rosa's sheet, pinned up since June.
-            Thing(TEXT("c6_tariff"))->SetActorRotation(FRotationMatrix::MakeFromXZ(FVector(0, 1, 0), FVector(-1, 0, 0)).Rotator());
+            Thing(TEXT("c6_tariff"))->SetActorRotation(C6Pinned());
             ShowThing(TEXT("c6_tariff"), Month == 2);
         }
     };
-    const auto Written = [this, Line](int32 From, int32 To)
+    const TSharedRef<int32> Row = MakeShared<int32>(0);
+    const auto Written = [this, Row](const FText& Words) // One after another down the page.
     {
-        return Do([this, Line, From, To]()
-        {
-            for (int32 Index = From; Index < To; ++Index) { ShowThing(Line(Index), true); }
-            Sound->PlayAt(ETNWKSynthSound::Scrape, C6Page, 0.08f, 2.2f);
-        });
+        Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Scrape, C6Page, 0.08f, 2.2f); }));
+        Add(C6Write(Thing(TEXT("c6_page")), Row, [Words]() { return Words; }));
     };
     const auto Quote = [this](const FText& Words, float Seconds) { return Do([this, Words, Seconds]() { Caption(Words, Seconds); }); };
 
@@ -1071,21 +1218,19 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Say({ TEXT("c6_04_dane_0010"), TEXT("c6_04_amos_0010") }));
         Add(Use(LOCTEXT("SitWrite", "Sit at the table and write down what has to go back"), C6HisSeat + FVector(0, 0, 60), LOCTEXT("SitTable", "Sit down"), 0.0f, 250.0f));
         Add(Do([this]() { SeatPlayer(C6HisSeat, 180.0f); }));
-        Add(OnPage(0.8f));
+        Add(OnPage());
         const FText Write = LOCTEXT("WriteBack", "Write down what has to go back");
         Add(C6Act(this, &Goal, Write, LOCTEXT("WriteTin", "Write about the tin"), 1.6f));
-        Add(Written(0, 2));
-        Add(Quote(LOCTEXT("TinReads", "[\"A TIN. Third board from the stove, the bunkhouse at Mercy. NOT MINE.\"]"), 4.5f));
-        Add(Wait(2.6f));
+        Written(LOCTEXT("TinReads", "A TIN. Third board from the stove, the bunkhouse at Mercy. Not mine."));
+        Add(Wait(1.4f));
         Add(OnDoor());
         Add(Say({ TEXT("c6_04_dane_0020") }));
         Add(OnHim());
         Add(Say({ TEXT("c6_04_amos_0020") }));
         Add(OnPage());
         Add(C6Act(this, &Goal, Write, LOCTEXT("WriteShack", "Write about the line shack"), 1.6f));
-        Add(Written(2, 4));
-        Add(Quote(LOCTEXT("ShackReads", "[\"A LINE SHACK past Hollow Pass. Look for the initials. Ask who they belongs to.\"]"), 4.5f));
-        Add(Wait(2.6f));
+        Written(LOCTEXT("ShackReads", "A LINE SHACK past Hollow Pass. Look for initials. Ask who it bilongs to. Who each belongs. Belonges."));
+        Add(Wait(1.6f));
         Add(OnHim());
         Add(Say({ TEXT("c6_04_amos_0030") }));
         Add(OnDoor());
@@ -1095,21 +1240,21 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Say({ bReturned ? TEXT("c6_04_amos_0050") : TEXT("c6_04_amos_0060") }));
         Add(OnPage());
         Add(C6Act(this, &Goal, Write, bReturned ? LOCTEXT("WriteWagesBack", "Write that the wages went back") : LOCTEXT("WriteWages", "Write down the wages"), 1.6f));
-        Add(Written(4, 6));
-        Add(Wait(1.0f));
+        Written(bReturned ? LOCTEXT("WagesBackReads", "WAGES. Gone back. Paid.") : LOCTEXT("WagesReads", "WAGES. 41 dollars, named. The names are in Bea's book."));
+        Add(Wait(1.2f));
         Add(OnHim());
         Add(Say({ TEXT("c6_04_amos_0070") }));
         Add(OnPage());
         Add(C6Act(this, &Goal, Write, LOCTEXT("WriteGuard", "Write about the guard"), 1.6f));
-        Add(Written(6, 8));
-        Add(Wait(1.0f));
+        Written(LOCTEXT("GuardReads", "A GUARD, hurt before this. Find the doctor. Pay him what it cost."));
+        Add(Wait(1.2f));
         Add(OnDoor());
         Add(Say({ TEXT("c6_04_dane_0040") }));
         Add(OnHim());
         Add(Say({ TEXT("c6_04_amos_0080") }));
         Add(OnPage());
         Add(C6Act(this, &Goal, LOCTEXT("SignInstructions", "Sign it, for Harriet Pike"), LOCTEXT("SignName", "Sign it"), 1.2f));
-        Add(Written(8, 9));
+        Written(LOCTEXT("SignedReads", "A. Rook"));
         Add(Wait(1.6f));
     }
     else if (Stage == TEXT("rosa"))
@@ -1165,7 +1310,7 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Say({ TEXT("c6_04_rosa_0050") }));
         Add(Do([this]()
         {
-            C6OwnEyes(Player(), 0.01f);
+            C6OwnEyes(Player());
             StandPlayer(C6Cell + FVector(140, -36, 0), 0.0f);
             FaceCamera();
             Person(TEXT("rosa"))->Place(C6Cell + FVector(-66, -46, 0), 0.0f);
@@ -1175,7 +1320,7 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Do([this]()
         {
             PlaceThing(TEXT("c6_tariff"), C6Cell + FVector(206.5, -66, 152));
-            Thing(TEXT("c6_tariff"))->SetActorRotation(FRotationMatrix::MakeFromXZ(FVector(0, 1, 0), FVector(-1, 0, 0)).Rotator());
+            Thing(TEXT("c6_tariff"))->SetActorRotation(C6Pinned());
             Sound->PlayAt(ETNWKSynthSound::Knock, C6Cell + FVector(200, -66, 152), 0.3f, 1.4f);
             C6Rooted(Player());
         }));
@@ -1196,7 +1341,7 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Say({ TEXT("c6_04_rosa_0080") }));
         Add(Wait(1.0f));
         Add(Do([this]() { Person(TEXT("rosa"))->LookAt(nullptr); }));
-        Add(OnDoor());
+        Add(Shot(FVector(-152, 154, 168), FVector(4, -130, 112), 60.0f));
         Add(Slide(Thing(TEXT("c6_cell_door")), FTransform(FRotator(0, 80, 0), C6Cell + FVector(-50, -174, 0)), 0.8f));
         Add(WaitFor(TEXT("rosa"), C6CellDoor, 120.0f));
         Add(Do([this]() { Person(TEXT("rosa"))->SetActorHiddenInGame(true); }));
@@ -1206,7 +1351,7 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
             Sound->PlayAt(ETNWKSynthSound::Knock, C6CellDoor + FVector(0, 0, 100), 0.6f, 1.2f);
             Caption(LOCTEXT("WagonGoes", "[Outside, a wagon pulls away. It takes the south road.]"), 4.5f);
         }));
-        Add(OnHim());
+        Add(Shot(FVector(-160, 110, 158), FVector(140, -40, 134), 42.0f));
         Add(Wait(4.0f));
     }
     else if (Stage == TEXT("belongings"))
@@ -1225,7 +1370,10 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         };
         if (CoverApi->IsCovered()) { July(); }
         else { Add(Cover(C6Card(ETNWKCoverCardKind::TimePasses, LOCTEXT("JulyCard", "July 1904"), LOCTEXT("JulyLine", "The plea for clemency was refused")), July)); }
+        const auto OnTwo = [Shot]() { return Shot(FVector(176, 146, 164), FVector(-6, -76, 112), 62.0f); };
+        Add(OnTwo());
         Add(Say({ TEXT("c6_04_dane_0050") }));
+        Add(Do([this]() { C6OwnEyes(Player()); FaceCamera(); }));
 
         // In any order: take a thing up, say whose it is, put it in the box.
         struct FHis { const TCHAR* Id; FText Take; FText Put; FName Said; FVector In; };
@@ -1235,12 +1383,14 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
             { TEXT("c6_rule"), LOCTEXT("TakeRule", "Take the rule"), LOCTEXT("TagRule", "Tag it for Nell"), TEXT("c6_04_amos_0160"), FVector(8, -8, 21) } });
         const TSharedRef<TFunction<void()>> Next = MakeShared<TFunction<void()>>();
         const TWeakPtr<TFunction<void()>> Again = Next; // The steps hold it; it must not hold itself.
-        *Next = [this, His, Again, Box, OnDoor, OnHim]()
+        *Next = [this, His, Again, Box, OnTwo]()
         {
             const TSharedPtr<TFunction<void()>> Self = Again.Pin();
             if (His->IsEmpty())
             {
+                Add(OnTwo());
                 Add(Say({ TEXT("c6_04_dane_0060"), TEXT("c6_04_amos_0170") }));
+                Add(Do([this]() { C6OwnEyes(Player()); }));
                 Add(Use(LOCTEXT("GiveBox", "Give the sheriff the box"), Box + FVector(0, 0, 12), LOCTEXT("LiftBox", "Lift the box"), 0.0f, 230.0f));
                 Add(TakeUp(Thing(TEXT("c6_box")), FVector(44, 0, -14)));
                 Add(UseOn(FText(), Person(TEXT("dane")), FVector(0, 0, 100), LOCTEXT("HandOver", "Hand it over"), 240.0f, 125.0));
@@ -1300,55 +1450,54 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
             Person(TEXT("dane"))->SetActorHiddenInGame(true);
             ShowThing(TEXT("c6_box"), false);
             for (const TCHAR* Id : { TEXT("c6_coat"), TEXT("c6_cup"), TEXT("c6_rule") }) { ShowThing(Id, false); }
-            for (int32 Index = 0; Index < C6PageLines; ++Index) { ShowThing(*FString::Printf(TEXT("c6_line_%d"), Index), false); }
+            C6WipePage(Thing(TEXT("c6_page")));
             ShowThing(TEXT("c6_page"), true);
             Sound->PlayAt(ETNWKSynthSound::Knock, C6CellDoor + FVector(0, 0, 100), 0.5f, 1.2f);
         }));
         Add(Slide(Thing(TEXT("c6_cell_door")), FTransform(FRotator(0, 0, 0), C6Cell + FVector(-50, -174, 0)), 0.6f));
         Add(Use(LOCTEXT("SitLetter", "Sit down and write to Nell"), C6HisSeat + FVector(0, 0, 60), LOCTEXT("SitTable", "Sit down"), 0.0f, 250.0f));
         Add(Do([this]() { SeatPlayer(C6HisSeat, 180.0f); }));
-        Add(OnPage(0.8f));
+        Add(OnPage());
 
         // Only what is true, and only what happened in this game. Nothing here asks her for anything.
         const TSharedRef<TArray<FText>> Letter = MakeShared<TArray<FText>>();
         const FText First = LOCTEXT("LetterFirst", "Nell. I barred the door, and I knew who was behind it.");
         const FText Last = LOCTEXT("LetterLast", "You don't owe me a name, a visit or an answer. Live where you want and print what's true. A.");
         const FText WriteIt = LOCTEXT("WriteLetter", "Write to Nell. Put down only what is true");
-        const auto Pick = [this, Letter, Written](int32 At, const FText& One, const FText& Other)
+        const auto Pick = [this, Letter, Row](const FText& One, const FText& Other)
         {
             Add(Choose({ One, Other }, [Letter, One, Other](int32 Option) { Letter->Add(Option == 0 ? One : Other); }));
-            Add(Written(At, At + 1));
+            Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Scrape, C6Page, 0.08f, 2.2f); }));
+            Add(C6Write(Thing(TEXT("c6_page")), Row, [Letter]() { return Letter->Last(); }));
             Add(Wait(1.0f));
         };
         const bool bThere = FlagOf(TEXT("c1_04.press_promise")) == TEXT("kept");
         Add(C6Act(this, &Goal, WriteIt, LOCTEXT("WriteFirst", "Write the first line"), 2.0f));
         Add(Do([Letter, First]() { Letter->Reset(); Letter->Add(First); }));
-        Add(Written(0, 2));
-        Add(Quote(FText::Format(LOCTEXT("Quoted", "[\"{0}\"]"), First), 4.5f));
-        Add(Wait(3.6f));
-        Pick(2, LOCTEXT("Smaller", "Nothing I did after makes that smaller."), LOCTEXT("WentBack", "I went back in. It doesn't move where I stood before that."));
-        Pick(3, LOCTEXT("Accounts", "You kept the accounts better than Bea, and she knew it."), LOCTEXT("Roller", "The press roller sticks on the left. Shim it, don't force it."));
-        Pick(4, bThere ? LOCTEXT("PressKept", "I was there the Saturday we built the press. It was a good day's work.") : LOCTEXT("PressLate", "I came late to your press. You had started without me. You were right to."),
+        Written(First);
+        Add(Wait(1.8f));
+        Pick(LOCTEXT("Smaller", "Nothing I did after makes that smaller."), LOCTEXT("WentBack", "I went back in. It doesn't move where I stood before that."));
+        Pick(LOCTEXT("Accounts", "You kept the accounts better than Bea, and she knew it."), LOCTEXT("Roller", "The press roller sticks on the left. Shim it, don't force it."));
+        Pick(bThere ? LOCTEXT("PressKept", "I was there the Saturday we built the press. It was a good day's work.") : LOCTEXT("PressLate", "I came late to your press. You had started without me. You were right to."),
             bReturned ? LOCTEXT("BeansBack", "We sent those men their wages and ate beans. I have had worse suppers and paid more.") : LOCTEXT("MeatKept", "We ate on other men's wages. I have written down whose."));
         // What he can't ask. He starts to, and sees it.
         Add(OnHim());
         Add(Wait(1.4f));
         Add(OnPage());
-        Add(Written(5, 6));
-        Add(Quote(LOCTEXT("StartsTo", "[\"I hope you can\"]"), 2.6f));
-        Add(Wait(2.4f));
+        Written(LOCTEXT("StartsTo", "I hope you can"));
+        Add(Wait(2.0f));
         Add(C6Act(this, &Goal, LOCTEXT("CantAsk", "That isn't his to ask for"), LOCTEXT("CrossOut", "Cross it out"), 1.0f));
-        Add(Do([this]()
+        Add(Do([this, Row]()
         {
-            ShowThing(TEXT("c6_crossed"), true);
+            PlaceThing(TEXT("c6_crossed"), C6Page + FVector(-(17.6 - 2.08 * (*Row - 1)), 0, 0.7), 90.0f);
             Sound->PlayAt(ETNWKSynthSound::Scrape, C6Page, 0.12f, 1.8f);
         }));
         Add(Wait(1.6f));
-        Pick(6, LOCTEXT("Doorway", "Measure the doorway first."), LOCTEXT("Deck", "Tom's deck isn't short. He just loses."));
+        Pick(LOCTEXT("Doorway", "Measure the doorway first."), LOCTEXT("Deck", "Tom's deck isn't short. He just loses."));
         Add(C6Act(this, &Goal, WriteIt, LOCTEXT("WriteLast", "Write the last lines"), 2.4f));
         Add(Do([Letter, Last]() { Letter->Add(Last); }));
-        Add(Written(7, 9));
-        Add(Wait(1.4f));
+        Written(Last);
+        Add(Wait(1.6f));
         Add(C6Read(this, [Letter]()
         {
             FTNWKPlayMenu Page;
@@ -1361,7 +1510,6 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         }, AutoOption != INDEX_NONE));
         Add(Do([this]()
         {
-            for (int32 Index = 0; Index < C6PageLines; ++Index) { ShowThing(*FString::Printf(TEXT("c6_line_%d"), Index), false); }
             ShowThing(TEXT("c6_crossed"), false);
             ShowThing(TEXT("c6_page"), false);
             ShowThing(TEXT("c6_letter"), true);
@@ -1372,7 +1520,7 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
         Add(Wait(1.2f));
         Add(Do([this]()
         {
-            C6OwnEyes(Player(), 0.01f);
+            C6OwnEyes(Player());
             StandPlayer(C6Cell + FVector(146, -44, 0), 200.0f);
             FaceCamera();
             Thing(TEXT("c6_letter"))->AttachToComponent(Player()->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
@@ -1384,6 +1532,8 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
             ShowThing(TEXT("c6_letter"), false);
             Thing(TEXT("c6_letter"))->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
         }));
+        Add(Shot(FVector(-150, 130, 160), FVector(70, -100, 126), 52.0f));
+        Add(Do([this]() { C6Rooted(Player()); }));
         Add(Say({ TEXT("c6_04_dane_0070"), TEXT("c6_04_amos_0180") }));
         Add(Do([this]() { Caption(LOCTEXT("Delivered", "[She had it the same evening.]"), 3.5f); }));
         Add(Wait(3.2f));
@@ -1395,10 +1545,11 @@ void ATNWKOpeningDirector::BuildC6_04(FName Stage)
 
 void ATNWKOpeningDirector::BuildC6_05(FName Stage)
 {
-    const auto Shot = [this](const FVector& From, const FVector& At, float Fov, float Ease = 0.01f) { return Do([this, From, At, Fov, Ease]() { C6Shot(Player(), C6Cell + From, C6Cell + At, Fov, Ease); }); };
-    const auto OnHim = [Shot](float Ease = 0.01f) { return Shot(FVector(-146, -152, 158), FVector(122, 38, 106), 48.0f, Ease); };
+    const auto Shot = [this](const FVector& From, const FVector& At, float Fov) { return Do([this, From, At, Fov]() { C6Shot(Player(), C6Cell + From, C6Cell + At, Fov); }); };
+    const auto OnHim = [Shot]() { return Shot(FVector(-146, -152, 158), FVector(122, 38, 106), 48.0f); };
     const auto OnHer = [Shot]() { return Shot(FVector(188, -56, 142), FVector(-50, 42, 110), 44.0f); };
     const auto OnDoor = [Shot]() { return Shot(FVector(168, 104, 150), FVector(-10, -140, 122), 56.0f); };
+    const auto OnBoth = [Shot]() { return Shot(FVector(-22, -166, 146), FVector(52, 40, 102), 62.0f); };
     // How far apart they sit is hers to say, and follows what is between them. Nothing else does.
     const FString Tone = FlagOf(TEXT("c6_05.visit_tone"));
     const bool bFormal = Tone == TEXT("formal");
@@ -1411,7 +1562,7 @@ void ATNWKOpeningDirector::BuildC6_05(FName Stage)
         ShowThing(TEXT("c6_sun_2"), true);
         ShowThing(TEXT("c6_blanket"), false);
         PlaceThing(TEXT("c6_tariff"), C6Cell + FVector(206.5, -66, 152));
-        Thing(TEXT("c6_tariff"))->SetActorRotation(FRotationMatrix::MakeFromXZ(FVector(0, 1, 0), FVector(-1, 0, 0)).Rotator());
+        Thing(TEXT("c6_tariff"))->SetActorRotation(C6Pinned());
         if (UPointLightComponent* Day = Thing(TEXT("c6_cell"))->FindComponentByClass<UPointLightComponent>())
         {
             Day->SetIntensity(8600.0f);
@@ -1474,7 +1625,7 @@ void ATNWKOpeningDirector::BuildC6_05(FName Stage)
             SeatPlayer(C6HisSeat, 180.0f);
             bHoldSaves = true; // One sitting: it starts again at the chair or not at all.
         }));
-        Add(OnHim(0.8f));
+        Add(OnHim());
         Add(Wait(2.6f));
 
         // Nell, with something in a cloth.
@@ -1504,7 +1655,7 @@ void ATNWKOpeningDirector::BuildC6_05(FName Stage)
             Sound->PlayAt(ETNWKSynthSound::Knock, C6Table + FVector(0, 0, 80), 0.25f, 0.8f);
         }));
         Add(Wait(1.0f));
-        Add(Slide(Thing(TEXT("c6_her_chair")), FTransform(FRotator(0, 180, 0), HerSeat), 0.8f));
+        Add(Slide(Thing(TEXT("c6_her_chair")), FTransform(FRotator(0, 90, 0), HerSeat), 0.8f));
         Add(Do([this, HerSeat, bWarm, bFormal]()
         {
             Person(TEXT("nell"))->Sit(HerSeat, 0.0f);
@@ -1582,24 +1733,15 @@ void ATNWKOpeningDirector::BuildC6_05(FName Stage)
             Add(Say({ TEXT("c6_05_nell_0100") }));
         }
         Add(Wait(1.6f));
-        Add(OnHer());
-        Add(Say({ TEXT("c6_05_nell_0120") }));
-        Add(OnHim());
-        Add(Say({ TEXT("c6_05_amos_0080") }));
-        Add(OnHer());
-        Add(Say({ TEXT("c6_05_nell_0130") }));
-        Add(OnHim());
-        Add(Say({ TEXT("c6_05_amos_0090") }));
+        Add(OnBoth()); // One view for all of it: what will be printed, and what he says to that.
+        Add(Say({ TEXT("c6_05_nell_0120"), TEXT("c6_05_amos_0080"), TEXT("c6_05_nell_0130"), TEXT("c6_05_amos_0090") }));
         Add(Wait(1.8f));
         Add(OnHer());
         Add(Say({ TEXT("c6_05_nell_0140"), TEXT("c6_05_nell_0150"), TEXT("c6_05_nell_0160") }));
         Add(OnHim());
-        Add(Say({ TEXT("c6_05_amos_0100") }));
-        Add(OnHer());
-        Add(Say({ TEXT("c6_05_nell_0170") }));
-        Add(OnHim());
-        Add(Say({ TEXT("c6_05_amos_0110") }));
+        Add(Say({ TEXT("c6_05_amos_0100"), TEXT("c6_05_nell_0170"), TEXT("c6_05_amos_0110") }));
         Add(Wait(1.4f));
+        Add(OnBoth());
         Add(Do([this]()
         {
             Sound->PlayFlat(ETNWKSynthSound::Whistle, 0.10f);
@@ -1662,12 +1804,12 @@ void ATNWKOpeningDirector::BuildC6_05(FName Stage)
                 Sound->PlayAt(ETNWKSynthSound::Paper, At, 0.22f, 0.6f);
             });
         };
-        const FText Cloth = LOCTEXT("FoldCloth", "Fold the cloth");
+        const FText FoldIt = LOCTEXT("FoldCloth", "Fold the cloth");
         Add(Do(Alone));
         Add(Fold(0));
         Add(Shot(FVector(-146, -112, 176), FVector(92, 40, 88), 36.0f));
         Add(Wait(2.0f));
-        Add(C6Act(this, &Goal, Cloth, LOCTEXT("FoldCorners", "Fold the corners in"), 1.4f));
+        Add(C6Act(this, &Goal, FoldIt, LOCTEXT("FoldCorners", "Fold the corners in"), 1.4f));
         Add(Fold(1));
         Add(Wait(0.9f));
         Add(C6Act(this, &Goal, FText(), LOCTEXT("FoldHalf", "Fold it in half"), 1.4f));

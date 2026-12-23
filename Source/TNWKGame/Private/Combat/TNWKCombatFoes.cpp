@@ -145,6 +145,12 @@ void FTNWKCombatFoes::StepLongGun(const FTNWKCombatMachine& Machine, const FTNWK
         if (Foe.Seconds >= LiftSeconds) { Begin(Foe, ETNWKFoeAct::Levelled); }
         return;
     case ETNWKFoeAct::Levelled:
+        if (Input.bSheltered)
+        {
+            // He waits for him to show himself, and needs a moment again when he does.
+            Foe.Seconds = FMath::Min(Foe.Seconds, (Foe.Shots == 0 ? LevelSeconds : SecondShotSeconds) - 0.9f);
+            return;
+        }
         if (Foe.Seconds < (Foe.Shots == 0 ? LevelSeconds : SecondShotSeconds)) { return; }
         Foe.Seconds = 0.0f;
         if (++Foe.Shots == 1)

@@ -10,12 +10,13 @@
 #include "Components/StaticMeshComponent.h"
 #include "Cover/TNWKCoverSubsystem.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "TextureResource.h"
 #include "Engine/World.h"
 #include "FrontEnd/TNWKFrontEndSubsystem.h"
 #include "GameFramework/HUD.h"
 #include "Horse/TNWKHorse.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningDirector.h"
 #include "Opening/TNWKOpeningSound.h"
@@ -462,7 +463,14 @@ void ATNWKOpeningFight::WatchCover(float DeltaSeconds)
 void ATNWKOpeningFight::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (Director && Director->PlayerFigure && bAmosLow) { Director->PlayerFigure->SetPose(ETNWKGreyPose::Sit); }
+    if (!Director || !Director->PlayerFigure) { return; }
+    if (bAmosLow) { Director->PlayerFigure->SetPose(ETNWKGreyPose::Sit); }
+    if (const APlayerController* PC = Director->Controller(); bSaddleAim && PC && PC->PlayerCameraManager)
+    {
+        // The lens is nearer in the saddle than the director lets it be on foot: he is still wanted in the picture.
+        const double Near = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), Director->PlayerFigure->GetComponentLocation() + FVector(0, 0, 150));
+        Director->PlayerFigure->SetVisibility(Near > 80.0, true);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -630,6 +638,14 @@ void ATNWKOpeningFight::PoseGang(float DeltaSeconds)
         Hold(Figure, How, {}, Right, DeltaSeconds);
     }
 
+    // The coach's driver wants no part of it: his hands are up from the start, and stay up.
+    if (ATNWKGreyboxPerson* Driver = PersonOf(TEXT("driver")); Mode == EMode::Guard && Driver && !Driver->IsHidden() && Driver->IsSeated()) { bDriverMinds = true; }
+    if (ATNWKGreyboxPerson* Driver = PersonOf(TEXT("driver")); bDriverMinds && Driver && !Driver->IsHidden())
+    {
+        const FHands Up = Both(10, 27, 170);
+        Hold(*Driver->GetFigure(), Held.FindOrAdd(TEXT("driver")), Up.Key, Up.Value, DeltaSeconds);
+    }
+
     // People with a shot gone off too near them.
     for (auto It = Ducks.CreateIterator(); It; ++It)
     {
@@ -657,9 +673,29 @@ void ATNWKOpeningFight::PoseGang(float DeltaSeconds)
 
 void ATNWKOpeningFight::Smoke(const FVector& At, const FVector& Along, float Size)
 {
-    UMaterialInterface* const Look = TNWKArt::Material(TEXT("M_Smoke"));
+    UMaterialInterface* const Look = SmokeCard;
     UStaticMesh* const Card = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
     if (!Look || !Card) { return; }
+    if (!SmokeRound)
+    {
+        // A ragged round, thicker in the middle, made from arithmetic.
+        constexpr int32 Wide = 64;
+        SmokeRound = UTexture2D::CreateTransient(Wide, Wide, PF_B8G8R8A8);
+        FTexture2DMipMap& Mip = SmokeRound->GetPlatformData()->Mips[0];
+        FColor* Pixels = static_cast<FColor*>(Mip.BulkData.Lock(LOCK_READ_WRITE));
+        for (int32 Y = 0; Y < Wide; ++Y)
+        {
+            for (int32 X = 0; X < Wide; ++X)
+            {
+                const FVector2D P((X + 0.5) / Wide * 2.0 - 1.0, (Y + 0.5) / Wide * 2.0 - 1.0);
+                const float Cloud = 0.6f * FMath::PerlinNoise2D(P * 2.3 + FVector2D(7.3, 1.9)) + 0.4f * FMath::PerlinNoise2D(P * 5.1 + FVector2D(2.7, 9.1));
+                const float Thick = FMath::SmoothStep(0.0f, 0.85f, static_cast<float>(1.0 - P.Size()) + 0.34f * Cloud * static_cast<float>(1.0 - P.SizeSquared()));
+                Pixels[Y * Wide + X] = FColor(255, 255, 255, static_cast<uint8>(255.0f * FMath::Clamp(P.Size() >= 1.0 ? 0.0f : Thick, 0.0f, 1.0f)));
+            }
+        }
+        Mip.BulkData.Unlock();
+        SmokeRound->UpdateResource();
+    }
     if (Puffs.Num() < TNWKGunStage::MostPuffs)
     {
         UStaticMeshComponent* Mesh = TNWKGreybox::Add(*this, RootComponent, TNWKGreybox::EShape::Cube, At, FVector(20), TNWKGreybox::Paper);
@@ -667,8 +703,9 @@ void ATNWKOpeningFight::Smoke(const FVector& At, const FVector& Along, float Siz
         Mesh->SetCastShadow(false);
         Mesh->SetCullDistance(0.0f);
         UMaterialInstanceDynamic* Own = UMaterialInstanceDynamic::Create(Look, this);
-        Own->SetScalarParameterValue(TEXT("Own"), 0.37f * Puffs.Num());
-        Own->SetScalarParameterValue(TEXT("Lit"), 0.35f);
+        Own->SetTextureParameterValue(TEXT("SlateUI"), SmokeRound);
+        Own->SetScalarParameterValue(TEXT("OpacityFromTexture"), 1.0f);
+        Own->SetVectorParameterValue(TEXT("BackColor"), FLinearColor(0, 0, 0, 0));
         Mesh->SetMaterial(0, Own);
         Kept.Add(Own);
         Kept.Add(Mesh);
@@ -777,6 +814,9 @@ void ATNWKOpeningFight::TickShots(float DeltaSeconds)
         if (FlashFor[Index] > 0.0f && (FlashFor[Index] -= DeltaSeconds) <= 0.0f) { MuzzleGlow[Index]->SetHiddenInGame(true); }
     }
     const APlayerCameraManager* Lens = Director->Controller() ? Director->Controller()->PlayerCameraManager.Get() : nullptr;
+    // It gives no light of its own, so it is as pale as the hour lets it be.
+    const int32 Hour = Director->DressedHour;
+    const float Tone = Hour >= 7 && Hour < 18 ? 0.62f : Hour == 6 || Hour == 18 ? 0.22f : 0.035f;
     for (FPuff& Puff : Puffs)
     {
         UStaticMeshComponent* Card = Puff.Card.Get();
@@ -790,9 +830,9 @@ void ATNWKOpeningFight::TickShots(float DeltaSeconds)
         }
         Puff.Drift *= FMath::Exp(-4.5 * DeltaSeconds);
         const FVector At = Card->GetComponentLocation() + (Puff.Drift + FVector(0, 0, 14)) * DeltaSeconds;
-        Card->SetWorldLocationAndRotation(At, FRotationMatrix::MakeFromZX(Lens->GetCameraLocation() - At, FVector::UpVector).ToQuat());
+        Card->SetWorldLocationAndRotation(At, FRotationMatrix::MakeFromZX(Lens->GetCameraLocation() - At, -FVector::UpVector).ToQuat());
         Card->SetWorldScale3D(FVector(Puff.Size * (0.3f + 0.7f * FMath::Sqrt(Part)) / 100.0f));
-        if (Puff.Look.IsValid()) { Puff.Look->SetScalarParameterValue(TEXT("Fade"), 0.62f * FMath::Min(1.0f, Part * 12.0f) * FMath::Square(1.0f - Part)); }
+        if (Puff.Look.IsValid()) { Puff.Look->SetVectorParameterValue(TEXT("TintColorAndOpacity"), FLinearColor(Tone, Tone * 0.985f, Tone * 0.95f, 0.7f * FMath::Min(1.0f, Part * 14.0f) * FMath::Square(1.0f - Part))); }
     }
     for (int32 Index = Echoes.Num() - 1; Index >= 0; --Index)
     {
@@ -816,7 +856,7 @@ void ATNWKOpeningFight::TickShots(float DeltaSeconds)
     QuietFor = FMath::Max(0.0f, QuietFor - DeltaSeconds);
     ComplainIn = FMath::Max(0.0f, ComplainIn - DeltaSeconds);
     Sting = FMath::Max(0.0f, Sting - DeltaSeconds * 1.6f);
-    Dim = FMath::FInterpTo(Dim, Mode == EMode::Guns ? Gunplay.GetHurt() : 0.0f, DeltaSeconds, 5.0f);
+    Dim = FMath::FInterpTo(Dim, Mode == EMode::Guns ? Gunplay.GetHurt() : Mode == EMode::Road ? 0.8f * Foes.GetHurt() : 0.0f, DeltaSeconds, 5.0f);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -827,8 +867,11 @@ void ATNWKOpeningFight::DrawGunfight(AHUD& Screen, float Wide, float ScreenHeigh
     // Hurt: the edges of the picture close in, and open again as he gets his breath. Slow both ways: nothing flashes.
     if (const float Dark = FMath::Clamp(0.85f * Dim + 0.25f * Sting, 0.0f, 0.9f); Dark > 0.01f)
     {
-        constexpr int32 Bands = 18;
-        const float Step = ScreenHeight * 0.021f;
+        // Whole pixels, so that no seam shows between one band and the next.
+        constexpr int32 Bands = 30;
+        const float Step = FMath::Max(1.0f, FMath::RoundToFloat(ScreenHeight * 0.0125f));
+        Wide = FMath::FloorToFloat(Wide);
+        ScreenHeight = FMath::FloorToFloat(ScreenHeight);
         for (int32 Band = 0; Band < Bands; ++Band)
         {
             const FLinearColor Shade(0.03f, 0.012f, 0.008f, Dark * FMath::Square(1.0f - static_cast<float>(Band) / Bands));

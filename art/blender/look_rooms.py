@@ -208,6 +208,11 @@ def things_cargo():
 
 
 @view
+def yard_near():
+    table_of("yard_near", [("LumberStack", (-170, 90, 0), 0), ("RafterPile", (150, 170, 0), 0), ("Sawhorse", (-20, -70, 0), 14), ("Sawhorse", (120, -40, 0), -5)], (40, -430, 175), (0, 40, 30))
+
+
+@view
 def things_small():
     table_of("things_small", [("PaperBundle", (-70, 0, 0), 5), ("FoodCloth", (-10, 0, 0), 9), ("FoodClothFolded", (45, 8, 0), 9), ("Cards", (76, -6, 0), 0), ("PencilCup", (-44, -34, 0), 0), ("LedgerOpen", (24, -46, 0), 0), ("SewingBox", (76, -44, 0), -12), ("RecordBox", (-110, 20, 0), 12), ("Cup", (-20, -40, 0), 0)], (0, -165, 105), (0, -8, 5))
 

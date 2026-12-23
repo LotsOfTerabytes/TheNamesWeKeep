@@ -30,6 +30,12 @@ def kept(path):
     return held
 
 
+def current(file, path):
+    """Already brought in since it was last painted. Several people paint at once; this leaves their work, and unfinished files, alone."""
+    asset = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_content_dir()) + path[len("/Game/"):] + ".uasset"
+    return os.path.exists(asset) and os.path.getmtime(asset) > os.path.getmtime(file)
+
+
 def chosen(name):
     return any(part in name for part in os.environ.get("TNWK_MESH", "").split(","))
 
@@ -53,7 +59,7 @@ def textures():
         name = os.path.splitext(os.path.basename(file))[0]
         if name in people:
             continue  # Brought in with their figures.
-        if kept(f"/Game/Art/Textures/{name}"):
+        if kept(f"/Game/Art/Textures/{name}") or current(file, f"/Game/Art/Textures/{name}"):
             continue
         texture = bring(file, "/Game/Art/Textures", name)
         texture.set_editor_property("srgb", True)

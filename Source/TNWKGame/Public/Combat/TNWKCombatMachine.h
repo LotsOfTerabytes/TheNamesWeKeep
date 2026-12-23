@@ -228,6 +228,7 @@ public:
     bool HasWeapon() const { return bWeapon; }
     int32 GetLoaded() const { return Loaded; }
     int32 GetSpare() const { return Spare; }
+    bool IsLoading() const { return bLoading; }
     int32 AddRounds(int32 Count);
     void GiveWeapon(int32 LoadedRounds);
     ETNWKCombatMove GetMove() const { return Move; }

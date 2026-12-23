@@ -32,17 +32,5 @@
   { "mesh": "SK_Walt", "kind": "skinned", "surface": "painted", "texture": "T_Walt", "scale": 1.02 },
   { "mesh": "SK_Ida", "kind": "skinned", "surface": "painted", "texture": "T_Ida", "scale": 0.95 },
   { "mesh": "SK_Lucy", "kind": "skinned", "surface": "painted", "texture": "T_Lucy", "scale": 0.72 },
-  { "mesh": "SK_WorkerWoman", "kind": "skinned", "surface": "painted", "texture": "T_WorkerWoman", "scale": 0.96 },
-  { "mesh": "SK_Judge", "kind": "skinned", "surface": "painted", "texture": "T_Judge", "scale": 1 },
-  { "mesh": "SK_Prosecutor", "kind": "skinned", "surface": "painted", "texture": "T_Prosecutor", "scale": 1.04 },
-  { "mesh": "SK_Courier", "kind": "skinned", "surface": "painted", "texture": "T_Courier", "scale": 0.96 },
-  { "mesh": "SK_Apprentice", "kind": "skinned", "surface": "painted", "texture": "T_Apprentice", "scale": 0.94 },
-  { "mesh": "SK_AmosPrison", "kind": "skinned", "surface": "painted", "texture": "T_AmosPrison", "scale": 1 },
-  { "mesh": "SK_Rosa1910", "kind": "skinned", "surface": "painted", "texture": "T_Rosa1910", "scale": 0.96 },
-  { "mesh": "SK_Tom1910", "kind": "skinned", "surface": "painted", "texture": "T_Tom1910", "scale": 0.95 },
-  { "mesh": "SK_June1910", "kind": "skinned", "surface": "painted", "texture": "T_June1910", "scale": 0.95 },
-  { "mesh": "SK_Nathan1910", "kind": "skinned", "surface": "painted", "texture": "T_Nathan1910", "scale": 1.04 },
-  { "mesh": "SK_Archie1910", "kind": "skinned", "surface": "painted", "texture": "T_Archie1910", "scale": 0.88 },
-  { "mesh": "SK_Silas1910", "kind": "skinned", "surface": "painted", "texture": "T_Silas1910", "scale": 1 },
-  { "mesh": "SK_Bertha1910", "kind": "skinned", "surface": "painted", "texture": "T_Bertha1910", "scale": 0.94 }
+  { "mesh": "SK_WorkerWoman", "kind": "skinned", "surface": "painted", "texture": "T_WorkerWoman", "scale": 0.96 }
 ]

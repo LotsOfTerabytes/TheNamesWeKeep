@@ -26,7 +26,9 @@
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
 #include "Script/TNWKMissionDirector.h"
+#include "Materials/MaterialInterface.h"
 #include "Subtitles/TNWKSubtitleLayout.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Subtitles/TNWKSubtitleSubsystem.h"
 #include "TNWKInputActionRegistry.h"
 #include "TNWKInputGlyphs.h"
@@ -58,6 +60,8 @@ ATNWKOpeningFight::ATNWKOpeningFight()
     PrimaryActorTick.TickGroup = TG_PostUpdateWork;
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
     RootComponent->SetMobility(EComponentMobility::Movable);
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Card(TEXT("/Engine/EngineMaterials/Widget3DPassThrough_Translucent.Widget3DPassThrough_Translucent"));
+    SmokeCard = Card.Object; // Held from here, so that a packaged build has it.
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -82,7 +86,7 @@ void ATNWKOpeningFight::Setup(ATNWKOpeningDirector& InDirector)
     UMaterialInterface* const Pale = GlowMaterial(FLinearColor(0.93f, 0.93f, 0.88f), 1.6f);
     for (int32 Index = 0; Index < 4; ++Index)
     {
-        UStaticMeshComponent* Glow = Add(*this, RootComponent, EShape::Sphere, FVector::ZeroVector, FVector(9, 4.5, 4.5), Paper);
+        UStaticMeshComponent* Glow = Add(*this, RootComponent, EShape::Sphere, FVector::ZeroVector, FVector(15, 3.6, 3.6), Paper);
         Glow->SetMaterial(0, Pale);
         Glow->SetHiddenInGame(true);
         MuzzleGlow.Add(Glow);
@@ -198,7 +202,7 @@ void ATNWKOpeningFight::StandDown()
     bGunLies = false;
     bLost = false;
     Kick = LandedFor = Climb = Fall = Dim = Sting = 0.0f;
-    bAmosLow = false;
+    bAmosLow = bDriverMinds = false;
     ClearBottles();
     LineFor = 0.0f;
 }
@@ -288,6 +292,12 @@ void ATNWKOpeningFight::StepFoes(float DeltaSeconds)
         Input.DeltaSeconds = DeltaSeconds;
         Input.Player = Director->Player()->GetActorLocation() - FVector(0, 0, 88);
         Input.Facing = Director->Player()->GetActorForwardVector();
+        if (Mode == EMode::Guard)
+        {
+            const ATNWKGreyboxPerson* Man = PersonOf(Guard);
+            FHitResult Wall;
+            Input.bSheltered = UTNWKCombatComponent::FindSolid(*GetWorld(), Man->GetActorLocation() + FVector(0, 0, 140), Director->Player()->GetActorLocation() + FVector(0, 0, 25), Wall, Director->Player());
+        }
         Input.bGuardUp = Mode == EMode::Road && Director->Input().bAimActive && Machine.GetMove() == ETNWKCombatMove::None;
         Foes.Step(Machine, Input);
     }
@@ -299,14 +309,24 @@ void ATNWKOpeningFight::StepFoes(float DeltaSeconds)
     {
         switch (Event.Kind)
         {
+        case ETNWKFoeEventKind::BlowBegan:
+            // A boot set down hard: he can be heard starting it.
+            if (const ATNWKGreyboxPerson* Man = Row.ContainsByPredicate([this, &Event](FName Who) { return IdOf(Who) == Event.TargetId; }) ? PersonOf(*Row.FindByPredicate([this, &Event](FName Who) { return IdOf(Who) == Event.TargetId; })) : nullptr)
+            {
+                Sound->PlayAt(ETNWKSynthSound::StepDirt, Man->GetActorLocation(), 1.0f, 0.7f);
+                Sound->PlayAt(ETNWKSynthSound::Scrape, Man->GetActorLocation(), 0.35f, 1.7f);
+            }
+            break;
         case ETNWKFoeEventKind::BlowLanded:
             Mine.Reel = 1.0f;
+            Sting = 0.8f;
             ++Blows.Y;
             Sound->PlayAt(ETNWKSynthSound::Hoof, Here, 0.8f, 0.7f);
             Rumble(0.7f, 0.18f);
             break;
         case ETNWKFoeEventKind::BlowBlocked:
-            Mine.Reel = 0.35f;
+            Mine.Reel = 0.3f;
+            LandedFor = 0.0f;
             ++Blows.X;
             Sound->PlayAt(ETNWKSynthSound::StepDirt, Here, 0.9f, 0.8f);
             Rumble(0.3f, 0.1f);
@@ -338,8 +358,12 @@ void ATNWKOpeningFight::MoveRoadMen(float DeltaSeconds)
 {
     using namespace TNWKFightStage;
     const FVector Amos(Director->PlayerLocation().X, Director->PlayerLocation().Y, 0);
+    // It never goes on for ever: past a minute they tire of it, and a man who has walked off has won.
+    RoadFor += DeltaSeconds;
+    const bool bLeft = FVector::Dist2D(Amos, FTNWKOpeningPlaces::Road + FVector(0, FTNWKOpeningPlaces::LogY, 0)) > 4500.0;
     for (int32 Index = 0; Index < 2; ++Index)
     {
+        if (!bRan[Index] && (RoadFor > 60.0f || bLeft)) { Combat->GetMachine().Shake(IdOf(RoadMen[Index]), (bLeft ? 0.6f : 0.05f) * DeltaSeconds); }
         ATNWKGreyboxPerson* Man = PersonOf(RoadMen[Index]);
         const FTNWKCombatTarget* Target = TargetOf(RoadMen[Index]);
         if (bRan[Index] || !Man || !Target) { continue; }
@@ -406,6 +430,7 @@ FTNWKOpeningStep ATNWKOpeningFight::RoadFight(const FText& Objective)
         Mode = EMode::Road;
         Foes.Reset();
         Blows = FIntPoint::ZeroValue;
+        RoadFor = 0.0f;
         for (int32 Index = 0; Index < 2; ++Index)
         {
             bRan[Index] = false;
@@ -461,7 +486,7 @@ FTNWKOpeningStep ATNWKOpeningFight::FaceGuard(const FText& Objective)
         ATNWKGreyboxPerson* Man = PersonOf(TNWKFightStage::Guard);
         Man->WalkTo(Stand, 260.0f);
         Man->LookAt(Director->Player());
-        GunLeans = FTransform(FRotator(74, Side > 0 ? 180 : 0, 0), Stand + FVector(-Side * 28.0, 62, 44));
+        GunLeans = FTransform(FRotator(74, Side > 0 ? 180 : 0, 0), FVector(Coach.X + Side * 118.0, Stand.Y + 22.0, 42)); // Its butt on the ground and its barrels on the wheel.
         GunNow = GunLeans;
         LongGun->SetActorTransform(GunNow);
         LongGun->SetActorHiddenInGame(false);
@@ -486,6 +511,9 @@ FTNWKOpeningStep ATNWKOpeningFight::FaceGuard(const FText& Objective)
             Director->bScuffling = false;
             return true;
         }
+        // Nothing to fight with, and on his feet: he thinks about it for a moment, no longer.
+        SettledFor = !Target->bArmed && Target->Posture == ETNWKPosture::Standing ? SettledFor + DeltaSeconds : 0.0f;
+        if (SettledFor > 0.8f) { Machine.SetPosture(Target->Id, ETNWKPosture::HandsUp); SettledFor = 0.0f; }
         const double Away = FVector::Dist2D(Man->GetActorLocation(), Director->PlayerLocation());
         Director->Goal.LookAt = Man->GetActorLocation() + FVector(0, 0, 122);
         if (Director->AutoOption == 1)
@@ -519,6 +547,7 @@ void ATNWKOpeningFight::Flash(const FVector& Muzzle, const FVector& Along)
 {
     NextGlow = (NextGlow + 1) % MuzzleGlow.Num();
     MuzzleGlow[NextGlow]->SetWorldLocationAndRotation(Muzzle, Along.Rotation());
+    MuzzleGlow[NextGlow]->SetWorldScale3D(FVector(FMath::FRandRange(0.10f, 0.17f), FMath::FRandRange(0.030f, 0.045f), FMath::FRandRange(0.030f, 0.045f)));
     MuzzleGlow[NextGlow]->SetHiddenInGame(false);
     FlashFor[NextGlow] = 0.05f;
     Smoke(Muzzle, Along, 58.0f);
@@ -578,7 +607,9 @@ void ATNWKOpeningFight::Shot()
     }
     Director->Sound->PlayFlat(ETNWKSynthSound::Shot, 0.85f);
     Director->Sound->PlayFlat(ETNWKSynthSound::Hoof, 0.55f); // The push of it, under the crack.
-    Echoes.Add({ Muzzle + Look * 900.0, 0.34f, 0.16f });
+    Director->Sound->PlayAt(ETNWKSynthSound::Hoof, Muzzle, 1.0f, 0.5f);
+    Echoes.Add({ Muzzle + Look * 900.0, 0.30f, 0.20f });
+    Echoes.Add({ Muzzle - Look * 700.0, 0.74f, 0.09f });
     Rumble(0.9f, 0.16f);
     Startle(Muzzle);
     // The nearest of: somebody (the kit's business), a bottle, the ground.
@@ -613,8 +644,8 @@ void ATNWKOpeningFight::Shot()
     }
     if (Combat->GetAimedAt()) { return; }
     // From beside him on, not from behind his back where the lens is.
-    const double Past = FMath::Max(0.0, FVector::DotProduct(Director->Player()->GetActorLocation() - Eye, Look));
-    Strike(Eye + Look * Past, Eye + Look * Reach);
+    const double Beside = FMath::Max(0.0, FVector::DotProduct(Director->Player()->GetActorLocation() - Eye, Look));
+    Strike(Eye + Look * Beside, Eye + Look * Reach);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -641,16 +672,16 @@ void ATNWKOpeningFight::Hold(UTNWKGreyboxFigure& Figure, FHeld& How, const TOpti
 
 void ATNWKOpeningFight::Lay(UTNWKGreyboxFigure& Figure, FHeld& How, bool bLying, const FVector& Stands, float DeltaSeconds) const
 {
-    const float Before = How.Lying + How.Reel + How.Low + FMath::Abs(How.Lean);
+    const float Before = How.Lying + How.Reel + How.Low + FMath::Abs(How.Lean) + FMath::Abs(How.Swing);
     How.Lying = FMath::FInterpConstantTo(How.Lying, bLying ? 1.0f : 0.0f, DeltaSeconds, bLying ? 2.2f : 1.5f);
     How.Reel = FMath::FInterpConstantTo(How.Reel, 0.0f, DeltaSeconds, 2.0f);
-    if (Before + How.Lying + How.Reel + How.Low + FMath::Abs(How.Lean) <= 0.0f) { return; }
+    if (Before + How.Lying + How.Reel + How.Low + FMath::Abs(How.Lean) + FMath::Abs(How.Swing) <= 0.0f) { return; }
     How.bTouched = true;
     const float Fallen = FMath::Square(How.Lying) * (3.0f - 2.0f * How.Lying);
     const float Low = How.Low * (1.0f - Fallen);
     const float Lean = How.Lean * (1.0f - Fallen);
-    Figure.SetRelativeRotation(FRotator(84.0f * Fallen + 13.0f * How.Reel - 9.0f * Low, 0.0f, 13.0f * Lean)); // Backwards, off his heels; or forward, on his haunches.
-    Figure.SetRelativeLocation(Stands + FVector(0, 16.0f * Lean, 13.0f * Fallen - 46.0f * Low));
+    Figure.SetRelativeRotation(FRotator(84.0f * Fallen + 13.0f * How.Reel - 9.0f * Low - (How.Swing > 0.0f ? 13.0f : 9.0f) * How.Swing * (1.0f - Fallen), How.Swing < 0.0f ? -20.0f * How.Swing : -12.0f * How.Swing, 13.0f * Lean)); // Backwards, off his heels; or forward, on his haunches.
+    Figure.SetRelativeLocation(Stands + FVector((How.Swing > 0.0f ? 30.0f : 12.0f) * How.Swing, 16.0f * Lean, 13.0f * Fallen - 46.0f * Low));
 }
 
 void ATNWKOpeningFight::PosePeople(float DeltaSeconds)
@@ -665,6 +696,10 @@ void ATNWKOpeningFight::PosePeople(float DeltaSeconds)
         UTNWKGreyboxFigure& Figure = *Each.Value->GetFigure();
         const FTNWKFoe* Foe = Mode != EMode::None ? Foes.Find(Target->Id) : nullptr;
         if (Target->Posture == ETNWKPosture::Staggered && Target->PostureSeconds < 0.2f) { How.Reel = 1.0f; }
+        // The whole man goes back with the arm, and then comes in behind it.
+        const float Wants = Foe && Target->Posture == ETNWKPosture::Standing ? (Foe->Act == ETNWKFoeAct::WindUp ? -FMath::Min(1.0f, Foe->Seconds / 0.45f) : Foe->Act == ETNWKFoeAct::Strike ? 1.0f : 0.0f) : 0.0f;
+        How.Swing = FMath::FInterpTo(How.Swing, Wants, DeltaSeconds, Wants > 0.0f ? 24.0f : 9.0f);
+        if (FMath::Abs(How.Swing) < 0.01f) { How.Swing = 0.0f; }
 
         TPair<TOptional<FVector>, TOptional<FVector>> Hands;
         switch (Target->Posture)
@@ -677,8 +712,8 @@ void ATNWKOpeningFight::PosePeople(float DeltaSeconds)
             if (Foe && Foe->Kind == ETNWKFoeKind::Fists)
             {
                 Hands = Both(28, 13, 128);
-                if (Foe->Act == ETNWKFoeAct::WindUp) { Hands.Value = FVector(-10, 36, 146); }
-                else if (Foe->Act == ETNWKFoeAct::Strike) { Hands.Value = FVector(56, 8, 146); }
+                if (Foe->Act == ETNWKFoeAct::WindUp) { Hands.Value = FVector(-24, 38, 158); Hands.Key = FVector(38, -10, 136); }
+                else if (Foe->Act == ETNWKFoeAct::Strike) { Hands.Value = FVector(58, 2, 148); Hands.Key = FVector(6, -24, 120); }
             }
             break;
         default: break;
@@ -740,6 +775,8 @@ void ATNWKOpeningFight::PoseAmos(float DeltaSeconds)
     const FTNWKCombatMachine& Machine = Combat->GetMachine();
     const ETNWKWeaponStance Stance = Machine.GetStance();
     const bool bRides = Director->Player()->GetHorse() != nullptr;
+    Mine.Swing = FMath::FInterpTo(Mine.Swing, LandedFor > 0.0f && !bRides ? 0.9f : 0.0f, DeltaSeconds, LandedFor > 0.0f ? 26.0f : 8.0f);
+    if (Mine.Swing < 0.01f) { Mine.Swing = 0.0f; }
     Mine.Low = FMath::FInterpTo(Mine.Low, bAmosLow ? 1.0f : 0.0f, DeltaSeconds, 11.0f);
     if (Mine.Low < 0.01f) { Mine.Low = 0.0f; }
     if (!bRides) { Lay(Figure, Mine, bLost, FVector(0, 0, -88), DeltaSeconds); }
@@ -756,6 +793,13 @@ void ATNWKOpeningFight::PoseAmos(float DeltaSeconds)
     if (Stance != ETNWKWeaponStance::Holstered)
     {
         Right = FVector(26, 21, 99);
+        if (Machine.IsLoading() && Stance == ETNWKWeaponStance::Lowered)
+        {
+            // Gate open, one at a time, off the belt: the free hand goes down for each and up again.
+            const float Trip = 0.5f - 0.5f * FMath::Cos(GetWorld()->GetTimeSeconds() * 2.0f * PI / FTNWKCombatMachine::LoadSeconds);
+            Right = FVector(31, 9, 116);
+            Left = FMath::Lerp(FVector(30, -1, 118), FVector(12, -21, 97), Trip);
+        }
         if (Stance == ETNWKWeaponStance::Drawing) { Right = FVector(3, 23, 86); }
         else if (Stance == ETNWKWeaponStance::Aimed && Director->Controller()->PlayerCameraManager)
         {
@@ -915,7 +959,7 @@ void ATNWKOpeningFight::TickPractice(float DeltaSeconds)
         Director->DayWaits.Last() = FMath::Max(Director->DayWaits.Last(), 2.0f);
     }
 
-    const bool bOffer = Director->bRoaming && Director->bHasControl && NumStandingBottles() == 0 && Combat->bEnabled;
+    const bool bOffer = Director->bRoaming && Director->bHasControl && (NumStandingBottles() == 0 || Combat->GetMachine().GetLoaded() + Combat->GetMachine().GetSpare() == 0) && Combat->bEnabled; // Out of rounds counts too: there are more in the box.
     RailFocus->SetFocusEnabled(bOffer);
     const FText Verb = Bottles.IsEmpty() ? LOCTEXT("SetOut", "Stand some bottles on the rail") : LOCTEXT("SetAgain", "Set them up again");
     const TOptional<FTNWKPlayPrompt>& Up = Director->Hud->GetPrompt();
@@ -982,6 +1026,21 @@ void ATNWKOpeningFight::DrawSights(AHUD& Screen, float Wide, float ScreenHeight)
 
     const FTNWKCombatMachine& Machine = Combat->GetMachine();
     const ETNWKWeaponStance Stance = Machine.GetStance();
+    if (Mode == EMode::Road || Mode == EMode::Guard)
+    {
+        // Two short strokes over whoever is about to: the same sign for a fist and for a gun.
+        for (const TPair<FName, TObjectPtr<UTNWKCombatTargetComponent>>& Each : Parts)
+        {
+            const FTNWKFoe* Foe = Foes.Find(IdOf(Each.Key));
+            if (!Foe || (Foe->Act != ETNWKFoeAct::WindUp && Foe->Act != ETNWKFoeAct::Levelled)) { continue; }
+            const FVector At = Screen.Project(PersonOf(Each.Key)->GetActorLocation() + FVector(0, 0, 226));
+            if (At.Z <= 0.0) { continue; }
+            for (const TPair<FLinearColor, float>& Pass : { TPair<FLinearColor, float>(Shade, 8.0f), TPair<FLinearColor, float>(Ink, 4.0f) })
+            {
+                for (const float Side : { -7.0f, 7.0f }) { Screen.DrawLine(static_cast<float>(At.X) + Side * Scale, static_cast<float>(At.Y) - 24.0f * Scale, static_cast<float>(At.X) + Side * Scale, static_cast<float>(At.Y), Pass.Key, Pass.Value * Scale); }
+            }
+        }
+    }
     if (Combat->bEnabled && Combat->bMayDraw && Director->Input().bAimActive && Stance != ETNWKWeaponStance::Holstered)
     {
         const float X = Wide * 0.5f;
@@ -1006,9 +1065,10 @@ void ATNWKOpeningFight::DrawSights(AHUD& Screen, float Wide, float ScreenHeight)
             const float Dot = (Pass.Value * 0.5f + 0.6f) * Scale;
             Screen.DrawRect(Pass.Key, X - Dot, Y - Dot, Dot * 2.0f, Dot * 2.0f);
             const float Outer = 0.5f * (Pass.Value - 2.0f);
+            const float Open = 8.0f + 13.0f * Kick; // Thrown open by the shot, and closing as he steadies.
             for (const FVector2f& Way : { FVector2f(1, 0), FVector2f(-1, 0), FVector2f(0, 1) })
             {
-                Screen.DrawLine(X + Way.X * (8 - Outer) * Scale, Y + Way.Y * (8 - Outer) * Scale, X + Way.X * (15 + Outer) * Scale, Y + Way.Y * (15 + Outer) * Scale, Pass.Key, Thick);
+                Screen.DrawLine(X + Way.X * (Open - Outer) * Scale, Y + Way.Y * (Open - Outer) * Scale, X + Way.X * (Open + 7 + Outer) * Scale, Y + Way.Y * (Open + 7 + Outer) * Scale, Pass.Key, Thick);
             }
         }
     }

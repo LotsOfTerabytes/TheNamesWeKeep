@@ -319,10 +319,11 @@ bool FTNWKOpeningFightTest::RunTest(const FString& Which)
                     AddInfo(FString::Printf(TEXT("%d shots for five"), Run->Shots));
                     TestTrue(TEXT("By aim, not by luck"), Run->Shots <= 8);
                     Picture(TEXT("five"));
-                    Run->Go(9);
+                    Run->Go(17);
                     return false;
                 }
                 const float Off = AimAt(Fight().GetBottle(Next), 6.0f);
+                if (Run->Shots == 3 && Run->Turned == 0.0f && FPlatformTime::Seconds() - Run->PressedAt > 0.18) { Picture(TEXT("smoke")); Run->Turned = 1.0f; }
                 if (Run->bFlag) { Click(0.0); return false; }
                 if (Machine().GetLoaded() == 0)
                 {
@@ -336,6 +337,24 @@ bool FTNWKOpeningFightTest::RunTest(const FString& Which)
                 }
                 return false;
             }
+            case 17: // And one into the fence, to see what a miss does.
+                AimAt(Rail + FVector(-110.0, 0, 84), 6.0f);
+                if (Machine().GetLoaded() == 0)
+                {
+                    if (Run->Every(6.0) || Run->Count != 17) { Run->Count = 17; Tap(EKeys::R); }
+                    if (Run->For() > 1.2 && Run->Count == 17 && Run->Turned == 1.0f) { Picture(TEXT("loading")); Run->Turned = 2.0f; }
+                    return false;
+                }
+                if (Run->For() < 3.0 || AimAt(Rail + FVector(-110.0, 0, 84), 6.0f) > 0.3f) { return false; }
+                Mouse(EKeys::LeftMouseButton, true);
+                Run->Go(18);
+                return false;
+            case 18:
+                if (!Run->bFlag && Run->For() > 0.12) { Mouse(EKeys::LeftMouseButton, false); Picture(TEXT("impact")); Run->bFlag = true; }
+                if (Run->For() < 0.9) { return false; }
+                Picture(TEXT("impact_mark"));
+                Run->Go(9);
+                return false;
             case 9:
                 if (Run->For() < 0.6) { return false; }
                 Mouse(EKeys::RightMouseButton, false);
@@ -661,6 +680,11 @@ bool FTNWKOpeningFightTest::RunTest(const FString& Which)
                     const FTNWKFoe* Foe = Fight().GetFoes().Find(Fight().GetFoes().GetTurn());
                     if (Foe && Foe->Act == ETNWKFoeAct::WindUp && Foe->Seconds > 0.45f) { Picture(TEXT("road_windup")); Run->Count = 1; }
                 }
+                if (Run->Count == 1)
+                {
+                    const FTNWKFoe* Foe = Fight().GetFoes().Find(Fight().GetFoes().GetTurn());
+                    if (Foe && Foe->Act == ETNWKFoeAct::Strike && Foe->Seconds > 0.05f) { Picture(TEXT("road_strike")); Run->Count = 2; }
+                }
                 if (Fight().GetBlows().X == 0 && Run->For() < 14.0) { return false; }
                 TestTrue(TEXT("A raised guard stops a blow"), Fight().GetBlows().X > 0);
                 TestTrue(TEXT("The revolver stays where it is"), Machine().GetStance() == ETNWKWeaponStance::Holstered);
@@ -702,7 +726,8 @@ bool FTNWKOpeningFightTest::RunTest(const FString& Which)
                 }
                 if (!Man) { return false; }
                 Key(EKeys::W, Away > 120.0, false);
-                if (Fight().GetPosture(TEXT("road_man")) == ETNWKPosture::HandsUp && Run->Count < 2) { Picture(TEXT("road_enough")); Run->Count = 2; }
+                if (Fight().GetPosture(TEXT("road_man")) == ETNWKPosture::HandsUp && Run->Count < 3) { Picture(TEXT("road_enough")); Run->Count = 3; }
+                if (Machine().GetMove() == ETNWKCombatMove::Shove && Machine().GetPhase() == ETNWKMovePhase::Recovery && Run->Shots == 0) { Picture(TEXT("road_shove")); Run->Shots = 1; }
                 if (Run->bFlag || Away < 140.0) { Click(0.75); }
                 return false;
             case 5:

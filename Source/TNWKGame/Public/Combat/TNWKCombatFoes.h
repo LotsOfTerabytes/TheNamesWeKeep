@@ -74,6 +74,8 @@ struct TNWKGAME_API FTNWKFoeInput
     /** The way Amos's body faces: a guard only covers his front. */
     FVector Facing = FVector::ForwardVector;
     bool bGuardUp = false;
+    /** Something solid stands between Amos and a long gun: nobody shoots through a coach. */
+    bool bSheltered = false;
 };
 
 class TNWKGAME_API FTNWKCombatFoes
@@ -106,6 +108,8 @@ public:
 
     const FTNWKFoe* Find(int32 TargetId) const;
     bool IsPlayerDown() const { return bDown; }
+    /** 0 unhurt to 1 nearly down. For how the picture feels, never for a number on it. */
+    float GetHurt() const { return FMath::Clamp(Hurt / static_cast<float>(BlowsToFall), 0.0f, 1.0f); }
     /** The man whose turn it is, or INDEX_NONE. */
     int32 GetTurn() const { return Turn; }
 

@@ -91,7 +91,7 @@ def rooms_sheet():
             if col:
                 ink[16:top, int(x0 - 4)] = 0.4
         if picture:
-            q = int(16 + (top - 16) * 0.32), int(16 + (top - 16) * 0.68); ink[q[0]:q[1], int(24 + wide):int(20 + 2 * wide)] = np.clip(0.45 + 0.2 * paint.noise(s, 20, seed + 2)[q[0]:q[1], int(24 + wide):int(20 + 2 * wide)], 0, 1)
+            q = int(16 + (top - 16) * 0.32), int(16 + (top - 16) * 0.68); ink[q[0]:q[1], int(24 + wide):int(20 + 2 * wide)] = np.clip(0.30 + 0.12 * paint.noise(s, 20, seed + 2)[q[0]:q[1], int(24 + wide):int(20 + 2 * wide)], 0, 1)
         out = paper * (1 - 0.82 * ink[:, :, None]) + ink_ * 0.82 * ink[:, :, None]
         if notes:  # Somebody has gone over it in pencil.
             m = np.zeros(s, dtype=np.float32)
@@ -128,7 +128,7 @@ def paint_textures(only=None):
     if want("T_PaintSage"):  # Mercy's green: grass at the end of summer.
         county.coat_of(541, [(74, 86, 66), (96, 108, 82), (118, 129, 99), (142, 151, 121)], BARE, 2.1, "T_PaintSage", 0.6)
     if want("T_PaintStraw"):  # Rosa's yellow.
-        county.coat_of(581, [(150, 126, 78), (180, 155, 100), (204, 180, 124), (222, 202, 152)], BARE, 2.0, "T_PaintStraw", 0.6)
+        county.coat_of(581, [(148, 130, 92), (178, 159, 116), (202, 184, 141), (220, 205, 167)], BARE, 2.0, "T_PaintStraw", 0.6)
     if want("T_PaintBlue"):  # Milk paint, a washed blue. Nothing like the company's.
         county.coat_of(621, [(92, 112, 124), (118, 139, 149), (142, 162, 168), (168, 184, 186)], BARE, 1.8, "T_PaintBlue", 0.6)
     if want("T_LimeBrick"):  # The jail: brick limewashed every spring for thirty years.
@@ -451,7 +451,7 @@ def receiver_room(d):
     inner(kit, hx, hy, "front")
     hooks(kit, 150, 172, 92); clock(kit, 0, 246, 15)
     kit.pop()
-    hung_lamp(kit, 0, -40, top)
+    hung_lamp(kit, 0, 62, top)  # Over the desk, where nobody walks into it.
     return kit.settle()
 
 
@@ -548,7 +548,7 @@ def print_shop(d):
     pipe(kit, 300, -215, 94, top)
     if d < 2:
         kit.block(250, 346, -270, -165, 0, 1.6, "T_Office:steel", 0.4)
-    hung_lamp(kit, 90, -60, top); hung_lamp(kit, 235, 130, top)
+    hung_lamp(kit, -292, -70, top); hung_lamp(kit, 235, 150, top)
     return kit.settle()
 
 

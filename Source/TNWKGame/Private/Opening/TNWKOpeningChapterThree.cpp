@@ -122,7 +122,7 @@ namespace
     const FVector C3Lot = C3LarkAt + FVector(-1010, -1150, 0);
 
     // ---- Rooms ----
-    const FVector C3TannerRoom(300000.0, -58500.0, 0.0);
+    const FVector C3TannerRoom(300000.0, -40000.0, 0.0);
     /** Mr. Pike's desk top, as a place in her room. */
     const FVector C3Desk(0, 78, 77);
 
@@ -133,7 +133,9 @@ namespace
     const FC3Seat C3Seats[] = {
         { TEXT("amos"), FVector(-65, 1175, 0), 180.0f }, { TEXT("bea"), FVector(-350, 1175, 0), 0.0f }, { TEXT("nell"), FVector(-285, 1300, 0), -52.0f },
         { TEXT("rosa"), FVector(-150, 1315, 0), -110.0f }, { TEXT("tom"), FVector(-285, 1050, 0), 52.0f }, { TEXT("silas"), FVector(-150, 1035, 0), 110.0f } };
-    const FVector C3Pegs(150, 915, 158);
+    /** On the wall behind Bea, where everybody can see them. */
+    const FVector C3Pegs(-388, 1185, 166);
+    constexpr float C3PegYaw = -90.0f;
     const FVector C3Windows[] = { FVector(406, 1350, 100), FVector(406, 1050, 100) };
     const FVector C3Office(112, 1436, 0);
     const FVector C3Escape(620, -1050, 0);
@@ -316,14 +318,14 @@ void ATNWKOpeningDirector::BuildSetsC3()
         MakeThing(FName(*FString::Printf(TEXT("C3Chair%d"), Seat)), FVector(0, -90000, 0), 0.0f, EShape::Cube, FVector(44, 44, 46), Wood, TEXT("SM_ChairPlain"));
     }
     {
-        ATNWKGreyboxSet* Masks = NewSet(C3Pegs);
+        ATNWKGreyboxSet* Masks = NewSet(C3Pegs, C3PegYaw);
         for (int32 Each = 0; Each < 5; ++Each)
         {
             Masks->Add(EShape::Cube, FVector(-44 + 22 * Each, 3, -14 - 2 * (Each % 2)), FVector(17, 4, 30), Cloth * (0.75f + 0.09f * Each), FRotator(0, 0, 3 - 2 * (Each % 3)));
             for (const double Eye : { -3.6, 3.6 }) { Masks->Add(EShape::Cube, FVector(-44 + 22 * Each + Eye, 5.4, -9 - 2 * (Each % 2)), FVector(3.6, 1, 2.2), Iron); }
         }
         Things.Add(TEXT("C3Masks"), Masks);
-        ATNWKGreyboxSet* Rail = NewSet(C3Pegs);
+        ATNWKGreyboxSet* Rail = NewSet(C3Pegs, C3PegYaw);
         Rail->Add(EShape::Cube, FVector(0, 0, 0), FVector(120, 3, 9), DarkWood);
         for (int32 Each = 0; Each < 5; ++Each) { Rail->Add(EShape::Cube, FVector(-44 + 22 * Each, 4, 1), FVector(3, 8, 3), Wood); }
         Things.Add(TEXT("C3PegRail"), Rail);
@@ -609,12 +611,32 @@ void ATNWKOpeningDirector::DressC3()
         It->SetLit(false);
         It->SetActorHiddenInGame(true);
     }
+    // Strawberry's street (C2_04) was put on the same ground as the west road: one of them is there at a time.
+    {
+        static const FName Aside(TEXT("C3Aside"));
+        const bool bStrawberry = RunningMission == FName(TEXT("C2_04"));
+        TSet<const AActor*> Ours;
+        for (const TPair<FName, TObjectPtr<ATNWKGreyboxSet>>& Each : Things) { if (Each.Key.ToString().StartsWith(TEXT("C3"))) { Ours.Add(Each.Value); } }
+        const auto Yield = [bStrawberry, &Ours](AActor* One)
+        {
+            const FVector Off = One->GetActorLocation() - C3West;
+            if (Ours.Contains(One) || FMath::Abs(Off.X) > 2500.0 || Off.Y < -500.0 || Off.Y > 7000.0) { return; }
+            if (!bStrawberry && !One->IsHidden()) { One->Tags.AddUnique(Aside); }
+            else if (!bStrawberry || !One->ActorHasTag(Aside)) { return; }
+            else { One->Tags.Remove(Aside); }
+            One->SetActorHiddenInGame(!bStrawberry);
+            One->SetActorEnableCollision(bStrawberry);
+        };
+        for (TActorIterator<ATNWKGreyboxSet> It(GetWorld()); It; ++It) { Yield(*It); }
+        for (const TPair<FName, TObjectPtr<ATNWKGreyboxWagon>>& Each : Wagons) { Yield(Each.Value); }
+        for (const TCHAR* Id : { TEXT("C3WestRoad"), TEXT("C3AmbushRocks"), TEXT("C3Lark"), TEXT("C3Lot") }) { ShowThing(Id, !bStrawberry); }
+    }
     // What the story leaves standing.
     const bool bGlass = IsDone(TEXT("C3_05"));
     const bool bGone = IsDone(TEXT("C5_02")); // Mercy is empty.
     ShowThing(TEXT("C3PegRail"), IsDone(TEXT("C1_01")));
     ShowThing(TEXT("C3Masks"), IsDone(TEXT("C1_01")) && !IsDone(TEXT("C3_02")));
-    PlaceThing(TEXT("C3Masks"), C3Pegs);
+    PlaceThing(TEXT("C3Masks"), C3Pegs, C3PegYaw);
     if (!IsDone(TEXT("C1_01")) || IsDone(TEXT("C3_02"))) { ShowThing(TEXT("C3Masks"), false); }
     ShowThing(TEXT("MercySlate"), IsDone(TEXT("C3_03")) && !bGone);
     ShowThing(TEXT("C3Pinned"), IsDone(TEXT("C3_04")) && !bGone);
@@ -849,6 +871,7 @@ void ATNWKOpeningDirector::BuildC3_01(FName Stage)
                 Sound->PlayFlat(ETNWKSynthSound::Paper, 0.35f);
                 if (Note < 2) { return; }
                 // The last one is the cousin's. She takes it back out if she let it in: that is who she is.
+                Add(TurnToPerson(TEXT("rosa")));
                 if (Option == 0)
                 {
                     Add(Say({ TEXT("c3_01_rosa_0080"), TEXT("c3_01_nell_0170") }));
@@ -856,6 +879,7 @@ void ATNWKOpeningDirector::BuildC3_01(FName Stage)
                     Add(Do([this, Id, Ledger]() { PlaceThing(Id, Ledger + FVector(0, 4, 8), 90.0f); }));
                 }
                 else { Add(Say({ TEXT("c3_01_rosa_0090"), TEXT("c3_01_nell_0180") })); }
+                Add(TurnToPerson(TEXT("rosa")));
                 Add(Say({ TEXT("c3_01_nell_0190"), TEXT("c3_01_rosa_0100"), TEXT("c3_01_nell_0200") }));
                 Add(Do([this]()
                 {
@@ -1027,7 +1051,7 @@ void ATNWKOpeningDirector::BuildC3_02(FName Stage)
             Add(Wait(3.5f));
             Add(Say({ TEXT("c3_02_bea_0130") }));
             Add(Do([this, Mine]() { StandPlayer(Mine + FVector(55, -20, 0), -30.0f); }));
-            Add(Use(LOCTEXT("MasksDown", "Take the crew's masks down off their pegs by the door"), C3Pegs + FVector(0, 20, -10), LOCTEXT("MasksVerb", "Take the masks down"), 1.0f, 150.0f));
+            Add(Use(LOCTEXT("MasksDown", "Take the crew's masks down off the wall"), C3Pegs + FVector(14, 0, -10), LOCTEXT("MasksVerb", "Take the masks down"), 1.0f, 215.0f));
             Add(TakeUp(Thing(TEXT("C3Masks")), FVector(40, 0, 12)));
             Add(Do([this]() { Person(TEXT("tom"))->LookAt(Player()); }));
             FTNWKOpeningTarget Give;

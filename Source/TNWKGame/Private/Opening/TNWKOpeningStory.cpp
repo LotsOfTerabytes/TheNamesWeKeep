@@ -9,6 +9,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Conversation/TNWKConversationDirector.h"
 #include "Cover/TNWKCoverSubsystem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 #include "Opening/TNWKOpeningPlaces.h"
@@ -82,7 +84,7 @@ bool ATNWKOpeningDirector::IsAround(FName Who) const
     if (Prices.Contains(Who)) { return !IsDone(TEXT("C1_02")); } // They live by Riggs now.
     if (Who == FName(TEXT("bea"))) { return !IsDone(TEXT("C4_03")); }
     if (Who == FName(TEXT("tom"))) { return !IsDone(TEXT("C5_02")); }
-    return true;
+    return Who == FName(TEXT("rosa")) || Who == FName(TEXT("nell")) || Who == FName(TEXT("silas"));
 }
 
 /** A mission nobody has staged yet. The story still goes through it: its choices take their first option, and it says what it is. */
@@ -135,6 +137,21 @@ void ATNWKOpeningDirector::SetLead(FName Who)
 // ---------------------------------------------------------------------------------------------------------------
 // The days: what is open, and who to talk to about it
 
+/**
+ * The later chapters are drafts: staged from start to end, not yet polished. The owner asked for the finished missions to be made
+ * good first, so a player's story stops at the last polished one. -AllChapters goes on (for tests and for looking at the drafts).
+ */
+bool ATNWKOpeningDirector::IsDraft(FName Mission)
+{
+    static const FName LastPolished(TEXT("C1_05"));
+#if !UE_BUILD_SHIPPING
+    static const bool bAll = FParse::Param(FCommandLine::Get(), TEXT("AllChapters"));
+    if (bAll) { return false; }
+#endif
+    const TArrayView<const FName> Told = PlayableMissions();
+    return Told.Find(Mission) > Told.Find(LastPolished);
+}
+
 TArray<FName> ATNWKOpeningDirector::OpenMissions() const
 {
     const FStoryWorld& World = Story->GetJournalState()->World();
@@ -142,7 +159,7 @@ TArray<FName> ATNWKOpeningDirector::OpenMissions() const
     for (const FName Mission : PlayableMissions())
     {
         const FStoryMissionDef* Record = World.Content().FindMission(Mission);
-        if (!Record || World.Status(Mission) == EStoryMissionStatus::Complete) { continue; }
+        if (!Record || IsDraft(Mission) || World.Status(Mission) == EStoryMissionStatus::Complete) { continue; }
         bool bReady = true;
         for (const FName Before : Record->Prerequisites) { bReady &= World.Status(Before) == EStoryMissionStatus::Complete; }
         if (bReady) { Out.Add(Mission); }
@@ -166,7 +183,8 @@ void ATNWKOpeningDirector::AddOffers(FName Completed)
     {
         const FStoryMission& Told = *FindStoryMission(Mission);
         ATNWKGreyboxPerson* Someone = Told.Giver.IsNone() ? nullptr : Person(Told.Giver);
-        const bool bHere = Someone && !Someone->IsHidden() && !ChatHeldBy.Contains(Told.Giver);
+        // By the story, not by who can be seen: the day is laid out behind its card, before anyone has come out.
+        const bool bHere = Someone && IsAround(Told.Giver) && !ChatHeldBy.Contains(Told.Giver);
         FTNWKOpeningTarget& Target = Targets.AddDefaulted_GetRef();
         if (bHere)
         {

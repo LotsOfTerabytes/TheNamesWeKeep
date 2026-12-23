@@ -121,7 +121,7 @@ public:
     static constexpr int32 AtOnce = 2;
     static constexpr float HitsToFall = 4.0f;
     /** Left alone this long, he starts to get his breath. */
-    static constexpr float BreathAfter = 2.2f;
+    static constexpr float BreathAfter = 2.8f;
 
     void Reset(int32 Seed = 1903);
     void Add(int32 TargetId, float Nerve, float After, bool bShotgun, int32 Places);

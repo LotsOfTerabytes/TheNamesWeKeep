@@ -17,6 +17,8 @@ class ATNWKGreyboxSet;
 class ATNWKOpeningDirector;
 class USceneComponent;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UTexture2D;
 class UStaticMeshComponent;
 class UTNWKCombatComponent;
 class UTNWKCombatTargetComponent;
@@ -116,6 +118,8 @@ private:
         /** Down on his haunches, and out to one side. */
         float Low = 0.0f;
         float Lean = 0.0f;
+        /** Behind a blow: back below nought, in above it. */
+        float Swing = 0.0f;
         bool bTouched = false;
     };
     /** One of the armed people in a gunfight, and what he carries. */
@@ -261,6 +265,11 @@ private:
     TArray<FFriend> Friends;
     FTNWKGunfight Gunplay;
     FTNWKGunfightRules Rules;
+    /** Pale, soft and see-through: gunsmoke by day. The engine's own card for pictures on glass, with a round of our own making on it. */
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> SmokeCard;
+    UPROPERTY(Transient)
+    TObjectPtr<UTexture2D> SmokeRound;
     TArray<FPuff> Puffs;
     TArray<FEcho> Echoes;
     /** People keeping their heads down after a shot too near them. */
@@ -278,6 +287,7 @@ private:
     float QuietFor = 0.0f;
     float ComplainIn = 0.0f;
     bool bAmosLow = false;
+    bool bDriverMinds = false;
     bool bBrokeOff = false;
     bool bLostToGuns = false;
     bool bSaddleAim = false;
@@ -293,6 +303,7 @@ private:
     bool bRan[2] = { false, false };
     float UpFor[2] = { 0.0f, 0.0f };
     float SettledFor = 0.0f;
+    float RoadFor = 0.0f;
     float LandedFor = 0.0f;
     float Kick = 0.0f;
     TArray<float> FlashFor;

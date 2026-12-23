@@ -776,6 +776,19 @@ void ATNWKPlayerCharacter::OnHorseDismounted(ATNWKHorse* Horse, ETNWKMountSide S
 
 void ATNWKPlayerCharacter::RestoreOnFoot()
 {
+    // Getting down puts him beside the horse at the height of his feet. On flat ground the floor pushes him back up; on a hillside he
+    // would be waist-deep and stuck. Stand him on whatever is really under him.
+    const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight(); // Not the actor's own answer: his collision is still off from riding, and that says 0.
+    FCollisionQueryParams Under(SCENE_QUERY_STAT(TNWKDismount), false, this);
+    if (const ATNWKHorse* Left = CurrentHorse.Get()) { Under.AddIgnoredActor(Left); }
+    if (const ATNWKHorse* Tried = PendingHorse.Get()) { Under.AddIgnoredActor(Tried); }
+    const FVector Here = GetActorLocation();
+    FHitResult Ground;
+    if (GetWorld()->SweepSingleByObjectType(Ground, Here + FVector(0, 0, 260), Here - FVector(0, 0, 400), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(20.0f), Under)
+        && Ground.ImpactNormal.Z > 0.5 && Here.Z < Ground.ImpactPoint.Z + Half + 1.0)
+    {
+        SetActorLocation(FVector(Here.X, Here.Y, Ground.ImpactPoint.Z + Half + 4.0), false, nullptr, ETeleportType::TeleportPhysics);
+    }
     PendingHorse.Reset();
     CurrentHorse.Reset();
     bDismountWanted = false;

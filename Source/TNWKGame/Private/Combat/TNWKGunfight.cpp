@@ -74,7 +74,7 @@ void FTNWKGunfight::Step(FTNWKCombatMachine& Machine, const FTNWKGunInput& Input
 {
     if (bDown) { return; }
     SinceHit += Input.DeltaSeconds;
-    if (SinceHit > BreathAfter) { Hurt = FMath::Max(0.0f, Hurt - Input.DeltaSeconds * (Input.bPlayerLow ? 0.8f : 0.4f)); }
+    if (SinceHit > BreathAfter) { Hurt = FMath::Max(0.0f, Hurt - Input.DeltaSeconds * (Input.bPlayerLow ? 0.8f : 0.22f)); }
     if (bWinded && Hurt < 0.5f)
     {
         bWinded = false;

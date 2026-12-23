@@ -153,12 +153,15 @@ void ATNWKOpeningDirector::BeginPlay()
     for (const TCHAR* Escort_ : { TEXT("suit"), TEXT("suit_2"), TEXT("suit_3"), TEXT("suit_4") }) { AddPerson(Escort_, LOCTEXT("Suit", "Meridian man"), FLinearColor(0.10f, 0.11f, 0.13f), true, false, 1.0f, TEXT("Suit")); }
     BuildSets();
     BuildChapterSets();
-    BuildSetsC2();
-    BuildSetsC3();
-    BuildSetsC4();
-    BuildSetsC5();
-    BuildSetsC6();
-    BuildSetsE();
+    if (!IsDraft(TEXT("E04"))) // The drafts' places and people aren't there at all while their missions are held back.
+    {
+        BuildSetsC2();
+        BuildSetsC3();
+        BuildSetsC4();
+        BuildSetsC5();
+        BuildSetsC6();
+        BuildSetsE();
+    }
     SetupRoam();
     SetupSmallTalk();
     SetupLiving();
@@ -616,7 +619,7 @@ void ATNWKOpeningDirector::ShowEnd()
         {
             bAtEnd = false;
             ClearSteps();
-            AddFreeDay(PlayableMissions().Last());
+            AddFreeDay(IsEpilogue() ? FName(TEXT("E04")) : FName(TEXT("C1_05")));
             ReleaseTitleCover();
         }
         else if (Button == 1) { OpenTitle(); }

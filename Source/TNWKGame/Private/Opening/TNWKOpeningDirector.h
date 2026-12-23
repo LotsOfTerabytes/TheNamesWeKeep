@@ -137,6 +137,7 @@ public:
     FString DebugTalkState(FName With) const;
     static TArrayView<const FName> GetPlayableMissions() { return PlayableMissions(); }
     bool HasDone(FName Mission) const { return IsDone(Mission); }
+    static bool IsMissionDraft(FName Mission) { return IsDraft(Mission); }
     const ATNWKGreyboxPerson* DebugPerson(FName Id) const { return Person(Id); }
 #endif
 
@@ -448,6 +449,7 @@ private:
     void ShowChapterThings();
     /** Missions whose turn has come: everything before them is done. */
     TArray<FName> OpenMissions() const;
+    static bool IsDraft(FName Mission);
     void AddOffers(FName Completed);
     void PassErrandDays();
     /** Into Amos's arms, and out of them: onto On (At is then a place on it), or the ground. */

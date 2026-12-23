@@ -589,7 +589,9 @@ void ATNWKOpeningDirector::BuildC2_01(FName Stage)
             Asked();
             Add(Do([this, Row]() { Person(TEXT("nell"))->WalkTo(Row + FVector(70, 4850, 0), 165.0f); }));
             Add(RideTo(LOCTEXT("EndOfRow", "Go with Nell to the last house in the row"), Row + FVector(-120, 4760, 0), 190.0f, { TEXT("c2_01_nell_0060"), TEXT("c2_01_amos_0040") }));
+            Add(WaitFor(TEXT("nell"), Row + FVector(70, 4850, 0), 165.0f, 7.0f));
             Add(Do([this]() { for (const TCHAR* Who : { TEXT("bertha"), TEXT("nell") }) { Person(Who)->LookAt(Player()); } }));
+            Add(TurnToPerson(TEXT("bertha")));
             Add(Say({ TEXT("c2_01_nell_0070"), TEXT("c2_01_bertha_0010"), TEXT("c2_01_nell_0080"), TEXT("c2_01_bertha_0020") }));
             Add(Wait(1.4f)); // She looks at him a beat longer than anybody has.
             Add(Say({ TEXT("c2_01_amos_0050"), TEXT("c2_01_nell_0090"), TEXT("c2_01_bertha_0030") }));
@@ -1163,6 +1165,7 @@ void ATNWKOpeningDirector::BuildC2_03(FName Stage)
         Add(Say({ TEXT("c2_03_nell_0080"), TEXT("c2_03_amos_0050"), TEXT("c2_03_nell_0090") }));
         Add(Use(LOCTEXT("StirIt", "Stir Nell's sauce"), Over + FVector(0, -20, 90), LOCTEXT("Stir", "Stir"), 2.2f, 200.0f));
         Add(Do([Wanted]() { *Wanted = 0.16f; }));
+        Add(TurnToPerson(TEXT("silas")));
         Add(Say({ TEXT("c2_03_silas_0010"), TEXT("c2_03_tom_0010"), TEXT("c2_03_nell_0100") }));
         FTNWKOpeningTarget Left;
         Left.Location = At + FVector(-34, -30, 92);
@@ -1183,6 +1186,7 @@ void ATNWKOpeningDirector::BuildC2_03(FName Stage)
                 ShowThing(Tin, false);
                 *Wanted = 0.5f;
             }));
+            Add(TurnToPerson(TEXT("tom")));
             Add(Say({ TEXT("c2_03_tom_0020"), TEXT("c2_03_amos_0060"), TEXT("c2_03_tom_0030") }));
             Add(Do([Wanted]() { *Wanted = 1.0f; }));
             Add(Say({ TEXT("c2_03_silas_0020"), TEXT("c2_03_nell_0110"), TEXT("c2_03_amos_0070") }));
@@ -1224,6 +1228,9 @@ void ATNWKOpeningDirector::BuildC2_03(FName Stage)
             StageMercy(true, true);
             SetTime(20, 30);
             SeatSupper(false);
+            // Nathan tells the story from across the table, where he can be seen telling it.
+            Person(TEXT("nathan"))->Sit(FVector(-295, 1255, 0), 0.0f);
+            Person(TEXT("silas"))->Sit(FVector(-210, 1315, 0), -90.0f);
             PlaceThing(TEXT("c2_pan"), FTNWKOpeningPlaces::StoveAt + FVector(-12, 4, 93));
             PlacePlayer(FTNWKOpeningPlaces::StoveAt + FVector(-170, 50, 0), 160.0f);
             for (const TCHAR* Who : { TEXT("june"), TEXT("nathan"), TEXT("archie") }) { Person(Who)->LookAt(Player()); }
@@ -1244,7 +1251,7 @@ void ATNWKOpeningDirector::BuildC2_03(FName Stage)
         Add(TakeUp(Thing(TEXT("c2_pan")), FVector(44, 0, 6)));
         Add(Use(FText(), FVector(-210, 1065, 110), LOCTEXT("ServeJune", "Fish for June"), 0.0f, 190.0f));
         Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Knock, FVector(-210, 1065, 90), 0.2f, 1.6f); }));
-        Add(Use(FText(), FVector(-210, 1315, 110), LOCTEXT("ServeNathan", "Fish for Nathan"), 0.0f, 190.0f));
+        Add(Use(FText(), FVector(-295, 1255, 110), LOCTEXT("ServeNathan", "Fish for Nathan"), 0.0f, 230.0f));
         Add(Do([this]() { Sound->PlayAt(ETNWKSynthSound::Knock, FVector(-210, 1315, 90), 0.2f, 1.6f); }));
         Add(Use(FText(), FVector(-95, 1050, 100), LOCTEXT("ServeArchie", "Fish for Archie"), 0.0f, 170.0f));
         Add(Do([this]() { Person(TEXT("archie"))->LookAt(Player()); }));
@@ -1618,10 +1625,12 @@ void ATNWKOpeningDirector::BuildC2_04(FName Stage)
         {
             if (Option == 0)
             {
+                Add(TurnToPerson(TEXT("moody")));
                 Add(Say({ TEXT("c2_04_moody_0040") }));
                 Add(Use(LOCTEXT("TryOther", "Try the other shelf"), Corner.Location, Corner.Verb, 0.0f, Corner.Range));
             }
             Add(TakeUp(Thing(TEXT("c2_copies")), FVector(36, 0, 14)));
+            Add(TurnToPerson(TEXT("moody")));
             Add(Say({ TEXT("c2_04_moody_0050") }));
             Add(Use(LOCTEXT("PressCopy", "Make the copy in his copying press"), Room + FVector(-24, 40, 100), LOCTEXT("TurnWheel", "Turn the wheel down, slowly"), 2.8f, 190.0f));
             Add(PutDown(Thing(TEXT("c2_copies")), nullptr, Room + FVector(56, 58, 76), 12.0f));

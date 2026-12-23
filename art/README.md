@@ -15,6 +15,11 @@ The plan is `docs/ART_OVERHAUL_PLAN.md`; the look is painterly (`AGENTS.md` D-AR
 | `blender/county.py` | The county seat's street, its two office interiors, the rented cottage, and their paints (`T_PaintGrey`, `T_PaintDark`, `T_Plaster`, `T_Office`) |
 | `blender/press.py` | The hand press, whole and in parts, and office and press-room furniture (`T_PropsC`, `T_PropsD`) |
 | `blender/look_county.py` | Pictures of what those two made, to `Saved/Art/look-county/` |
+| `blender/rail.py` | The rail corridor: track, engine, tender, cars, switch, signal, gate, shed. Couplers end at half a vehicle's length; wheels stand on z 30, the top of `SM_Track`'s rails |
+| `blender/rooms.py` | Courtroom, cell, receiver's and clerk's rooms, print shop, and the 1910 paints |
+| `blender/homes.py` | Workers' and Lark Siding's houses, the freight office, the sawmill, and `SM_ReadingRoomDone`, a skin over the reading room |
+| `blender/things.py` | Lumber, sawhorses and rafters for the yard; furniture, freight and table things for the later chapters (paused, see below) |
+| `blender/look_rail.py`, `look_rooms.py` | Pictures of those, to `Saved/Art/look-rail/` and `look-rooms/` |
 | `unreal/import_art.py` | Brings it all into `/Game/Art` |
 
 ## Hand-over to Unreal
@@ -50,6 +55,15 @@ Every person's look is a proposal until the owner approves it. Faces, colouring 
 | AmosPrison | Plain drab, no hat or belt, thinner and greyer, the burn on his right forearm |
 | Nell1910, Rosa1910, Tom1910, June1910, Nathan1910, Archie1910, Silas1910, Bertha1910 | The same recipes as in 1903 (`later()` in `people.py`), older, in new clothes |
 
+**Made and imported:** Bertha, Worker, WorkerB, WorkerWoman, Hired, Nell1910, Greta, Anders, Moody, Tanner, Crane, Walt, Ida, Lucy. **Paused, 22 December 2026, with recipes written and heads tried but no figure made:** Judge, Prosecutor, Courier, Apprentice, AmosPrison and the other seven of 1910. They join `manifest/people.json` when they are made; their height scales wait in `SCALES` in `blender/look.py`.
+
 Two things to decide: Silas1910 is the courier he may have become (satchel, plain hat); the other ending, Amos's coat worn to rags, is not made. The Haddons, the workers, the apprentice and the courier have no described looks anywhere, so theirs are invented from nothing.
 
 Figures from Bertha on are painted with `fine` faces: whiter eyes with a clear rim and lashes, fuller brows, a shaded mouth. The first twenty are as they were.
+
+## Paused, 22 December 2026
+
+The later chapters' art waits while the existing missions are polished. The look of everything from `rail.py`, `rooms.py`, `homes.py` and `things.py` is a proposal for the owner to approve.
+
+- **Made, seen and imported:** everything in `rail.py`, `rooms.py` and `homes.py`; `SM_LumberStack`, `SM_Sawhorse` and `SM_RafterPile`.
+- **Made, not imported:** the rest of `things.py`. Before importing it: cloth on `SM_WashLine`, `SM_SheetHung` and `SM_WagonCanvas` shows as patchwork (each face takes its own spot on the picture page; lay it whole instead); `SM_Cot`'s pillow is lumpy and too white; `SM_WindowSash`'s glints are too yellow; the boards show through the cloth's edge on `SM_Bier`; `SM_SewingBox`'s lid is mended in the script but not built. Sheets F and G have not been looked at closely.

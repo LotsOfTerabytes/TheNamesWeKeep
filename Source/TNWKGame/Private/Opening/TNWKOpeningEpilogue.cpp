@@ -25,6 +25,7 @@
 #include "Opening/TNWKOpeningValley.h"
 #include "Opening/TNWKSolid.h"
 #include "Play/TNWKPlayHudSubsystem.h"
+#include "Player/TNWKGameplayCameraComponent.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
 #include "Script/TNWKMissionDirector.h"
@@ -47,14 +48,14 @@ namespace
     const FVector EpiShop(262000, -70000, 0);
     const FVector EpiPress = EpiShop + FVector(40, 110, 0);
     const FVector EpiDesk = EpiShop + FVector(235, 150, 0);
-    const FVector EpiSide = EpiShop + FVector(-300, -70, 0);
+    const FVector EpiSide = EpiShop + FVector(-300, 25, 0);
     const FVector EpiCaseA = EpiShop + FVector(-275, 215, 0);
     const FVector EpiCaseB = EpiShop + FVector(-135, 215, 0);
     /** Where the print shop's door is, seen from the yard. */
     const FVector EpiShopDoor(-760, 820, 0);
     const FVector EpiGate(-1800, 3300, 0);
     const FVector EpiOffice(-1250, -2250, 0);
-    const FVector EpiCupShelf(-225, 1472, 150);
+    const FVector EpiCupShelf(-212, 1471, 150); // Its own end of the shelf, past the candle.
     const FVector EpiWashLine(850, 1240, 0);
     /** Where Rosa pulls up, facing down the yard. */
     const FVector EpiWagonStop(-1500, -250, 0);
@@ -62,7 +63,7 @@ namespace
     const FLinearColor EpiCream(0.74f, 0.70f, 0.58f);
     const FLinearColor EpiOchre(0.48f, 0.26f, 0.045f);
     const FLinearColor EpiBlue(0.055f, 0.115f, 0.215f);
-    const FColor EpiInk(26, 22, 18);
+    const FColor EpiInk(1, 1, 1); // The rooms are lit for the eye out of doors: anything paler reads as grey.
 
     /** Along the road that comes in from Riggs: how far out from the yard, and how far to the side the Prices live on. */
     FVector EpiRoad(double Out, double Aside = 0.0)
@@ -113,7 +114,7 @@ namespace
 
     /** What the epilogue's town has that the town of 1903 had not. */
     const TCHAR* const EpiTown[] = { TEXT("E_Gate"), TEXT("E_ShopOutside"), TEXT("E_ShopSign"), TEXT("E_Office"), TEXT("E_OfficeSign"), TEXT("E_Livery"), TEXT("E_Cottage"), TEXT("E_CottageGarden"), TEXT("E_Shed"),
-        TEXT("E_Line"), TEXT("E_SheetA"), TEXT("E_SheetB"), TEXT("E_SheetC"), TEXT("E_Garden"), TEXT("E_Tree"), TEXT("E_Playthings"), TEXT("E_PostBox"), TEXT("E_Books"), TEXT("E_Bench"), TEXT("E_Bowls"), TEXT("E_Shim") };
+        TEXT("E_Line"), TEXT("E_SheetA"), TEXT("E_SheetB"), TEXT("E_SheetC"), TEXT("E_Garden"), TEXT("E_Tree"), TEXT("E_Playthings"), TEXT("E_PostBox"), TEXT("E_Books"), TEXT("E_Bench"), TEXT("E_Bowls"), TEXT("E_Ledge"), TEXT("E_Shim") };
     /** What only a scene shows. */
     const TCHAR* const EpiProps[] = { TEXT("E_Sacks"), TEXT("E_Satchel"), TEXT("E_Parcel"), TEXT("E_Folded"), TEXT("E_Basket"), TEXT("E_Proof"), TEXT("E_Mark"), TEXT("E_Slip"), TEXT("E_Papers"), TEXT("E_Rifle"), TEXT("E_SilasHorse"),
         TEXT("E_Mare0"), TEXT("E_Mare1"), TEXT("E_Mare2"), TEXT("E_CorralGate"), TEXT("E_BowlStack"), TEXT("E_Pot"), TEXT("E_PencilCup"),
@@ -162,6 +163,8 @@ namespace
 
     /** 1910's voices nod for themselves: who is speaking now. */
     TWeakObjectPtr<ATNWKGreyboxPerson> EpiSpeaker;
+    /** And whoever the talk is with, while Nell answers. */
+    TWeakObjectPtr<ATNWKGreyboxPerson> EpiFacing;
 }
 
 void ATNWKOpeningDirector::EpilogueMissions(TArray<FStoryMission>& Out)
@@ -371,8 +374,10 @@ void ATNWKOpeningDirector::BuildSetsE()
     const auto Linen = [&Make](FName Id, double Along, const FLinearColor& Colour)
     {
         ATNWKGreyboxSet* Set = Make(Id, EpiWashLine + FVector(-30, Along, 0));
-        Set->Add(EShape::Cube, FVector(0, 0, 146), FVector(2, 138, 126), Colour);
-        Set->Add(EShape::Cube, FVector(1.4, 24, 143), FVector(2.4, 24, 118), Colour * 0.93f); // A fold, so it isn't a board.
+        for (int32 Fold = 0; Fold < 9; ++Fold) // In folds, so it isn't a board.
+        {
+            Set->Add(EShape::Cube, FVector(Fold % 2 ? 2.2 : -2.2, -62.0 + 15.5 * Fold, 146.0 - (Fold % 3)), FVector(1.2, 17.6, 126), Colour * (Fold % 2 ? 0.94f : 1.0f), FRotator(0, Fold % 2 ? 19.0 : -19.0, 0));
+        }
         for (const double Peg : { -62.0, 62.0 }) { Set->Add(EShape::Cube, FVector(0, Peg, 210), FVector(4, 2.4, 9), PaleWood); }
     };
     Linen(TEXT("E_SheetA"), -168.0, FLinearColor(0.72f, 0.72f, 0.70f));
@@ -381,7 +386,18 @@ void ATNWKOpeningDirector::BuildSetsE()
     MakeThing(TEXT("E_Basket"), EpiWashLine + FVector(-150, -220, 0), 0.0f, EShape::Cylinder, FVector(60, 60, 30), PaleWood, TEXT("SM_Washtub"));
     MakeThing(TEXT("E_Folded"), FVector::ZeroVector, 0.0f, EShape::Cube, FVector(34, 52, 12), FLinearColor(0.72f, 0.72f, 0.70f), nullptr);
     // More washing by the houses, where more people live.
-    MakeThing(TEXT("E_WashLine2"), FVector(960, 400, 0), 90.0f, EShape::Cube, FVector(300, 2, 120), FLinearColor(0.66f, 0.64f, 0.58f), TEXT("SM_WashLine"));
+    ATNWKGreyboxSet* More = Make(TEXT("E_WashLine2"), FVector(960, 400, 0), 90.0f);
+    for (const double Side : { -1.0, 1.0 }) { More->Add(EShape::Cylinder, FVector(Side * 205, 0, 104), FVector(11, 11, 212), DarkWood); }
+    More->Add(EShape::Cube, FVector(0, 0, 203), FVector(410, 1.6, 1.6), Paper);
+    const FLinearColor Clothes[] = { FLinearColor(0.66f, 0.64f, 0.58f), FLinearColor(0.42f, 0.10f, 0.09f), FLinearColor(0.24f, 0.31f, 0.40f), FLinearColor(0.60f, 0.52f, 0.34f), FLinearColor(0.68f, 0.68f, 0.66f) };
+    for (int32 Piece = 0; Piece < 5; ++Piece) // Small shirts, mostly.
+    {
+        const double Long = Piece % 2 ? 46.0 : 64.0;
+        const FVector At(-150.0 + 75.0 * Piece, 0, 202.0 - Long * 0.5);
+        More->Add(EShape::Cube, At, FVector(34, 3, Long), Clothes[Piece]);
+        if (Piece != 2) { for (const double Arm : { -1.0, 1.0 }) { More->Add(EShape::Cube, At + FVector(Arm * 23, 0, Long * 0.5 - 14), FVector(16, 3, 24), Clothes[Piece] * 0.95f, FRotator(Arm * 14.0, 0, 0)); } }
+    }
+    More->Cover(0, TEXT("SM_WashLine"));
 
     // ---- A garden, a tree somebody planted, and what children leave about ----
     ATNWKGreyboxSet* Garden = Make(TEXT("E_Garden"), FVector(1500, 2380, 0));
@@ -440,7 +456,7 @@ void ATNWKOpeningDirector::BuildSetsE()
     for (const double Side : { -72.0, 72.0 }) { Bench->Add(EShape::Cube, FVector(Side, 0, 20), FVector(8, 34, 40), Wood); }
     Bench->Cover(0, TEXT("SM_Bench"));
     TNWKSolid::Box(Bench->GetRootComponent(), FVector(0, 0, 22), FVector(170, 36, 44));
-    ATNWKGreyboxSet* Bowls = Make(TEXT("E_Bowls"), FVector(-280, 1472, 150));
+    ATNWKGreyboxSet* Bowls = Make(TEXT("E_Bowls"), FVector(-262, 1470, 106));
     ATNWKGreyboxSet* Stack = Make(TEXT("E_BowlStack"), FVector::ZeroVector);
     for (ATNWKGreyboxSet* Each : { Bowls, Stack })
     {
@@ -450,6 +466,15 @@ void ATNWKOpeningDirector::BuildSetsE()
             Each->Add(EShape::Cylinder, FVector(0, 0, 3 + 3.2 * Bowl), FVector(18, 18, 4), Cloth);
             Each->Cover(From, TEXT("SM_Bowl"), FVector(0, 0, 3.2 * Bowl), FRotator(0, 40.0 * Bowl, 0));
         }
+    }
+    ATNWKGreyboxSet* Ledge = Make(TEXT("E_Ledge"), FVector(-250, 1472, 104));
+    Ledge->Add(EShape::Cube, FVector::ZeroVector, FVector(100, 24, 3), Wood);
+    for (const double Side : { -34.0, 34.0 }) { Ledge->Add(EShape::Cube, FVector(Side, 7, -10), FVector(4, 9, 18), Wood); }
+    for (int32 Cup = 0; Cup < 3; ++Cup)
+    {
+        const int32 From = Ledge->Mark();
+        Ledge->Add(EShape::Cylinder, FVector(18 + 12 * Cup, 0, 6), FVector(7, 7, 9), Iron);
+        Ledge->Cover(From, TEXT("SM_Cup"), FVector(18 + 12 * Cup, 0, 1.5), FRotator(0, 100.0 * Cup, 0));
     }
     MakeThing(TEXT("E_Cup"), EpiCupShelf, 160.0f, EShape::Cylinder, FVector(8, 8, 9), Iron * 2.0f, TEXT("SM_Cup"));
     ATNWKGreyboxSet* Shim = Make(TEXT("E_Shim"), FVector::ZeroVector);
@@ -545,8 +570,11 @@ void ATNWKOpeningDirector::BuildSetsE()
     }
     Sacks->AttachToActor(Wagon, FAttachmentTransformRules::KeepRelativeTransform);
     ATNWKGreyboxSet* Satchel = Make(TEXT("E_Satchel"), FVector::ZeroVector);
-    Satchel->Add(EShape::Cube, FVector::ZeroVector, FVector(34, 11, 26), DarkWood * 1.5f);
-    Satchel->Add(EShape::Cube, FVector(0, 0, 8), FVector(35, 12, 12), DarkWood * 1.9f);
+    const FLinearColor Leather(0.105f, 0.060f, 0.062f), Flap(0.135f, 0.080f, 0.080f);
+    Satchel->Add(EShape::Cube, FVector::ZeroVector, FVector(30, 9, 21), Leather);
+    Satchel->Add(EShape::Cube, FVector(0, 1.2, 4.5), FVector(31, 9.4, 13), Flap);
+    Satchel->Add(EShape::Cube, FVector(0, 6, -2), FVector(4, 1, 5), EpiOchre);
+    Satchel->Add(EShape::Cube, FVector(2, -9, 36), FVector(3.4, 1.4, 58), Leather, FRotator(0, 0, 24)); // The strap, up to her shoulder.
     MakeThing(TEXT("E_Parcel"), FVector::ZeroVector, 20.0f, EShape::Cube, FVector(42, 30, 24), FLinearColor(0.40f, 0.29f, 0.17f), nullptr);
     MakeThing(TEXT("E_Papers"), FVector::ZeroVector, 0.0f, EShape::Cube, FVector(24, 32, 3), Paper, TEXT("SM_PaperBundle"));
     ATNWKGreyboxSet* Rifle = Make(TEXT("E_Rifle"), FVector::ZeroVector);
@@ -570,10 +598,34 @@ void ATNWKOpeningDirector::BuildSetsE()
     Pole->Add(EShape::Cube, FVector(668, 0, 88), FVector(12, 9, 70), Wood);
 
     // Somebody of 1910 nods when they speak, under whatever name the line has them.
-    Conversations->GetScheduler().OnLineStarted.AddWeakLambda(this, [this](const FTNWKLineEvent& Event) { EpiSpeaker = IsEpilogue() && Event.Speaker != Lead ? Person(Event.Speaker) : nullptr; });
+    Conversations->GetScheduler().OnLineStarted.AddWeakLambda(this, [this](const FTNWKLineEvent& Event)
+    {
+        EpiSpeaker = IsEpilogue() && Event.Speaker != Lead ? Person(Event.Speaker) : nullptr;
+        if (!IsEpilogue()) { EpiFacing = nullptr; }
+        else if (EpiSpeaker.IsValid()) { EpiFacing = EpiSpeaker; }
+    });
     Conversations->GetScheduler().OnLineEnded.AddWeakLambda(this, [](const FTNWKLineEvent&) { EpiSpeaker = nullptr; });
     FTimerHandle Nods;
     GetWorldTimerManager().SetTimer(Nods, FTimerDelegate::CreateWeakLambda(this, []() { if (EpiSpeaker.IsValid()) { EpiSpeaker->GetFigure()->SetSpeaking(true); } }), 0.15f, true);
+
+    // The camera comes round to Nell's shoulder while somebody in front of her talks, so she never stands between them and the player.
+    FWorldDelegates::OnWorldPostActorTick.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float DeltaSeconds)
+    {
+        if (World != GetWorld() || RunningMission.IsNone() || !Story.IsValid() || !EpiFacing.IsValid()) { return; }
+        ATNWKPlayerCharacter* Nell = Player();
+        const ATNWKPlayerController* PC = Controller();
+        if (!Nell || !PC || !PC->PlayerCameraManager || !IsTalking(LatestTalk) || bPlayerSeated || !bHasControl || SinceLook < 2.0f || Nell->GetHorse() || Goal.MoveTo.IsSet()) { return; }
+        const FVector To = EpiFacing->GetActorLocation() - Nell->GetActorLocation();
+        if (EpiFacing->IsHidden() || To.Size2D() > 620.0) { return; }
+        const float Straight = static_cast<float>(To.Rotation().Yaw);
+        const float Off = FMath::FindDeltaAngleDegrees(Straight, static_cast<float>(PC->PlayerCameraManager->GetCameraRotation().Yaw));
+        const float Want = Off < 0.0f ? -33.0f : 33.0f;
+        if (FMath::Abs(Off) > 29.0f && FMath::Abs(Off) < 44.0f) { return; }
+        FTNWKPlayerInputFrame Turn;
+        Turn.bInvertAlreadyApplied = true;
+        Turn.LookMouseDegrees.X = FMath::Clamp((Want - Off) * 2.2f, -62.0f, 62.0f) * DeltaSeconds;
+        Nell->GetGameplayCamera()->AddLookInput(Turn);
+    });
 
     DressE();
 }
@@ -705,6 +757,10 @@ void ATNWKOpeningDirector::BuildE01(FName Stage)
             Wagon->SetTargetSpeed(Left <= FMath::Square(Speed) / 440.0 + 40.0 ? 0.0f : 430.0f);
             float Yaw = static_cast<float>(Wagon->GetActorRotation().Yaw);
             if (Left > 160.0) { Yaw = FMath::FixedTurn(Yaw, static_cast<float>((Way[*Next] - At).Rotation().Yaw), 34.0f * DeltaSeconds * FMath::Min(1.0f, Speed / 200.0f)); }
+            FTNWKPlayerInputFrame Turn; // The view goes round with the team, as it would for anybody sitting there.
+            Turn.bInvertAlreadyApplied = true;
+            Turn.LookMouseDegrees.X = FMath::FindDeltaAngleDegrees(static_cast<float>(Wagon->GetActorRotation().Yaw), Yaw);
+            Player()->GetGameplayCamera()->AddLookInput(Turn);
             const FTNWKValleyShape& Land = FTNWKValleyShape::Get();
             const FVector Ahead = FRotator(0, Yaw, 0).Vector() * 160.0;
             const double Fore = Land.HeightAt(At.X + Ahead.X, At.Y + Ahead.Y);
@@ -725,6 +781,7 @@ void ATNWKOpeningDirector::BuildE01(FName Stage)
     };
     const auto Town = [this]()
     {
+        Door->SetActorLocationAndRotation(FPlaces::Doorway + FVector(-44, 21, 0), FRotator(0, 176, 0));
         ShowPerson(TEXT("nathan"), FVector(-640, 740, 0), -120.0f);
         ShowPerson(TEXT("tom"), FPlaces::Fire + FVector(-120, 60, 0), 180.0f);
     };
@@ -782,7 +839,7 @@ void ATNWKOpeningDirector::BuildE01(FName Stage)
         {
             Archie->Sit(FVector::ZeroVector, 0.0f, 40.0f);
             Archie->AttachToActor(Wagon, FAttachmentTransformRules::KeepRelativeTransform);
-            Archie->SetActorRelativeLocation(FVector(-128, 0, 46));
+            Archie->SetActorRelativeLocation(FVector(-96, -44, 40));
             Archie->SetActorRelativeRotation(FRotator(0, 180, 0));
             Drive({ Wagon->GetActorLocation(), EpiRoad(1500), EpiRoad(0), EpiGate, FVector(-1600, 1500, 0), EpiWagonStop });
         }));
@@ -893,8 +950,8 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
     {
         StageMercy(false, true);
         SetTime(Hour, 20);
-        PlacePlayer(EpiShop + FVector(20, -160, 0), 80.0f);
-        ShowPerson(TEXT("archie"), EpiShop + FVector(130, -10, 0), -120.0f)->LookAt(Player());
+        PlacePlayer(EpiShop + FVector(105, -40, 0), 118.0f);
+        ShowPerson(TEXT("archie"), EpiShop + FVector(-20, -30, 0), 0.0f)->LookAt(Player());
     };
     // The line on the rail, and the proof on the wall.
     const auto SetRail = [this](const FText& Words) { if (UTextRenderComponent* Letters = Thing(TEXT("E_Setting"))->FindComponentByClass<UTextRenderComponent>()) { Letters->SetText(Words); } };
@@ -929,6 +986,7 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
     if (Stage == TEXT("interviews"))
     {
         StageMercy(false, true);
+        Door->SetActorLocationAndRotation(FPlaces::Doorway + FVector(-44, 21, 0), FRotator(0, 176, 0));
         SetTime(10, 30);
         for (const TCHAR* Each : { TEXT("E_SheetA"), TEXT("E_SheetB"), TEXT("E_SheetC") }) { ShowThing(Each, false); }
         PlaceThing(TEXT("E_Basket"), EpiWashLine + FVector(-165, -240, 0), 0.0f);
@@ -972,11 +1030,6 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
     }
     else if (Stage == TEXT("verify"))
     {
-        const auto Begin = [this, InShop]()
-        {
-            InShop(15);
-            Caption(LOCTEXT("ShopNow", "[Nell's own print shop, next door to the reading room. Archie is the apprentice.]"), 5.0f);
-        };
         if (CoverApi->IsCovered()) { InShop(15); }
         else
         {
@@ -984,8 +1037,10 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
             Card.Kind = ETNWKCoverCardKind::Dated;
             Card.Title = LOCTEXT("ShopTitle", "The Print Shop");
             Card.Line = LOCTEXT("ShopLine", "What can be proved, that afternoon");
-            Add(Cover(Card, Begin));
+            Add(Cover(Card, [InShop]() { InShop(15); }));
         }
+        Add(Do([this]() { Caption(LOCTEXT("ShopNow", "[Nell's own print shop, next door to the reading room. Archie is the apprentice.]"), 4.5f); }));
+        Add(Wait(1.5f));
         const FVector Trial = EpiDesk + FVector(-46, 0, 80), Notes = EpiDesk + FVector(44, -4, 80), Book = EpiSide + FVector(4, -30, 80), Roster = EpiSide + FVector(0, 32, 80);
         const auto Read = [this](const FText& Objective, const FVector& At, const FText& Verb, const FText& Found)
         {
@@ -993,9 +1048,9 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
             Add(Do([this, At, Found]()
             {
                 Sound->PlayAt(ETNWKSynthSound::Paper, At, 0.5f);
-                Caption(Found, 5.0f);
+                Caption(Found, 4.6f);
             }));
-            Add(Wait(3.2f));
+            Add(Wait(3.8f));
         };
         const auto Slip = [this]()
         {
@@ -1062,7 +1117,7 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
         Add(Do([this, Archie]()
         {
             ShowThing(TEXT("E_Slip"), false);
-            Archie->WalkTo(EpiShop + FVector(-20, 20, 0), 130.0f);
+            Archie->WalkTo(EpiShop + FVector(-40, 62, 0), 130.0f);
         }));
         Letter(CaseA, LOCTEXT("TypeA", "Take the capital A"), FText::FromString(TEXT("A")));
         Add(Say({ TEXT("e02_archie_0060"), TEXT("e02_nell_0160") }));
@@ -1104,8 +1159,8 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
         {
             if (bCovered) { Pull(1); }
             ShowPerson(TEXT("bertha"), EpiShop + FVector(275, 60, 0), 120.0f)->LookAt(Thing(TEXT("E_Proof")));
-            Archie->Place(EpiShop + FVector(110, 30, 0), 60.0f);
-            PlacePlayer(EpiShop + FVector(120, -140, 0), 62.0f);
+            Archie->Place(EpiShop + FVector(-50, 40, 0), 30.0f);
+            PlacePlayer(EpiShop + FVector(130, -60, 0), 62.0f);
         };
         if (CoverApi->IsCovered())
         {
@@ -1160,11 +1215,12 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
         Add(Cover(Out, [this, Tomas]()
         {
             StageMercy(false, true);
+            Door->SetActorLocationAndRotation(FPlaces::Doorway + FVector(-44, 21, 0), FRotator(0, 176, 0));
             SetTime(11, 0);
-            PlacePlayer(FVector(180, 1180, 0), 72.0f);
-            ShowPerson(TEXT("tomas"), FVector(110, 1330, 0), 40.0f)->LookAt(Player());
-            ShowPerson(TEXT("bertha"), FVector(20, 1290, 0), 30.0f)->LookAt(Player());
-            ShowPerson(TEXT("archie"), FVector(60, 1400, 0), 10.0f)->LookAt(Player());
+            PlacePlayer(FVector(215, 1215, 0), 82.0f);
+            ShowPerson(TEXT("tomas"), FVector(140, 1395, 0), 20.0f)->LookAt(Player());
+            ShowPerson(TEXT("bertha"), FVector(75, 1330, 0), 10.0f)->LookAt(Player());
+            ShowPerson(TEXT("archie"), FVector(100, 1250, 0), 20.0f)->LookAt(Player());
             TakeUp(Thing(TEXT("E_Papers")), FVector(38, 0, 6)).Begin();
         }));
         Add(Use(LOCTEXT("PinUp", "Pin the page up where people can read it"), FVector(305, 1470, 140), LOCTEXT("PinIt", "Pin it up"), 1.4f, 180.0f));
@@ -1174,7 +1230,7 @@ void ATNWKOpeningDirector::BuildE02(FName Stage)
             ShowThing(TEXT("E_Papers"), false);
             ShowThing(TEXT("E_Issue"), true);
             Sound->PlayAt(ETNWKSynthSound::Paper, FVector(305, 1470, 150), 0.6f);
-            Tomas->WalkTo(FVector(215, 1425, 0), 120.0f);
+            Tomas->WalkTo(FVector(222, 1440, 0), 120.0f);
         }));
         Add(Wait(1.6f));
         Add(Do([this, Tomas]() { Tomas->LookAt(Thing(TEXT("E_Issue"))); }));
@@ -1416,7 +1472,7 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
                 }
                 else if (Mare.bFollows)
                 {
-                    const FVector Slot = Here + Heading.RotateVector(FVector(-430.0 - 210.0 * Index, Index == 0 ? 0.0 : Index == 1 ? -190.0 : 190.0, 0));
+                    const FVector Slot = Here + Heading.RotateVector(Index == 0 ? FVector(170, 290, 0) : Index == 1 ? FVector(-70, 400, 0) : FVector(400, 360, 0));
                     const double Behind = FVector::Dist2D(Slot, Mare.At);
                     if (Behind > 150.0) { To = Slot; Most = FMath::Clamp(Behind * 1.0, 120.0, 1250.0); }
                 }
@@ -1463,7 +1519,7 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
             Thing(TEXT("E_CorralGate"))->SetActorLocationAndRotation(EpiCorralGate, FRotator(0, 96, 0));
             PlaceHorse(Valley.On(20300, -3250), 180.0f);
             PlacePlayer(Valley.On(20450, -3480), 180.0f);
-            Mounted(Tomas, Valley.On(20200, -2950), 180.0f);
+            Mounted(Tomas, Valley.On(20250, -3780), 180.0f);
             Tomas->LookAt(Player());
             Mounted(Riders0, Block + FVector(0, -230, 0), 0.0f);
             Mounted(Riders1, Block + FVector(-60, 190, 0), 0.0f);
@@ -1476,7 +1532,7 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
             Escort = [this, Tomas, Silas, Beside, Ground, MoveHerd, Riders0, Riders1](float DeltaSeconds)
             {
                 MoveHerd(DeltaSeconds);
-                Beside(Tomas, FVector2D(60, 330));
+                Beside(Tomas, FVector2D(30, -270));
                 for (ATNWKGreyboxPerson* Rider : { Tomas, Silas, Riders0, Riders1 }) { if (!Rider->IsHidden()) { Ground(Rider); } }
             };
         }));
@@ -1527,15 +1583,15 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
                 Escort = [this, Tomas, Silas, Beside, Ground, MoveHerd, Riders0, Riders1](float DeltaSeconds)
                 {
                     MoveHerd(DeltaSeconds);
-                    Beside(Tomas, FVector2D(60, 330));
-                    Beside(Silas, FVector2D(-60, -330));
+                    Beside(Tomas, FVector2D(30, -270));
+                    Beside(Silas, FVector2D(-260, -200));
                     for (ATNWKGreyboxPerson* Rider : { Tomas, Silas, Riders0, Riders1 }) { Ground(Rider); }
                 };
             }));
             const FText HomeWith = LOCTEXT("HomeWith", "Take the mares home to the corral at Mercy");
-            Add(RideTo(HomeWith, Valley.On(4500, -2300), 420.0f, {}));
-            Add(RideTo(HomeWith, Valley.On(3350, -1000), 300.0f, {}));
-            Add(RideTo(HomeWith, Valley.On(-1950, -760), 330.0f, {}));
+            Add(RideTo(HomeWith, Valley.On(4500, -2000), 420.0f, {}));
+            Add(RideTo(HomeWith, Valley.On(3350, -660), 300.0f, {}));
+            Add(RideTo(HomeWith, Valley.On(-1900, -600), 330.0f, {}));
             Add(Do([this, Tomas, Silas, MoveHerd, Herd, Mode]()
             {
                 *Mode = Penned;
@@ -1557,7 +1613,13 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
                 return true;
             }));
             Add(Use(LOCTEXT("ShutGate", "Shut the gate behind them"), EpiCorralGate + FVector(-20, 560, 90), LOCTEXT("SwingGate", "Swing it to"), 0.8f, 210.0f));
+            Add(Do([Tomas, Silas]()
+            {
+                Tomas->WalkTo(FVector(-2700, -760, 0), 150.0f);
+                Silas->WalkTo(FVector(-2560, -900, 0), 150.0f);
+            }));
             Add(Slide(Thing(TEXT("E_CorralGate")), FTransform(FRotator::ZeroRotator, EpiCorralGate), 1.8f));
+            Add(Until(FText(), [Tomas, Waited = MakeShared<float>(0.0f)](float DeltaSeconds) { return !Tomas->IsWalking() || (*Waited += DeltaSeconds) > 6.0f; }));
             Add(Do([this, Tomas, Silas]()
             {
                 Sound->PlayAt(ETNWKSynthSound::Knock, EpiCorralGate + FVector(660, 0, 90), 0.5f, 0.8f);
@@ -1587,7 +1649,18 @@ void ATNWKOpeningDirector::BuildE03(FName Stage)
                     Caption(LOCTEXT("SilasGoes", "[He touches his hat to the mares, and he rides. He leaves the rifle against the fence.]"), 5.0f);
                 }
             }));
-            Add(Wait(5.5f));
+            Add(Wait(3.2f));
+            Add(Do([this, Silas, bStays]()
+            {
+                if (!bStays) { return; }
+                ATNWKGreyboxSet* Bag = Thing(TEXT("E_Satchel"));
+                ShowThing(TEXT("E_Satchel"), true);
+                Bag->SetActorEnableCollision(false);
+                Bag->AttachToActor(Silas, FAttachmentTransformRules::KeepRelativeTransform);
+                Bag->SetActorRelativeLocation(FVector(-6, 25, 84));
+                Bag->SetActorRelativeRotation(FRotator(0, 8, 0));
+            }));
+            Add(Wait(2.6f));
         }));
     }
 }
@@ -1696,7 +1769,7 @@ void ATNWKOpeningDirector::BuildE04(FName Stage)
     if (Stage == TEXT("doorway"))
     {
         StageMercy(false, false);
-        SetTime(17, 25);
+        SetTime(18, 20);
         Yard();
         Table->SetActorLocationAndRotation(Waiting, FRotator(0, 90, 0));
         ShowThing(TEXT("E_Shim"), false);
@@ -1753,7 +1826,7 @@ void ATNWKOpeningDirector::BuildE04(FName Stage)
     {
         if (CoverApi->IsCovered())
         {
-            Indoors(17, 40);
+            Indoors(18, 30);
             ShowThing(TEXT("E_Shim"), false);
             PlacePlayer(FVector(20, 1010, 0), 100.0f);
             ShowPerson(TEXT("archie"), FVector(-10, 1370, 0), -90.0f)->LookAt(Player());
@@ -1767,7 +1840,7 @@ void ATNWKOpeningDirector::BuildE04(FName Stage)
         }));
         Add(Say({ TEXT("e04_archie_0050"), TEXT("e04_nell_0060"), TEXT("e04_archie_0060"), TEXT("e04_nell_0070") }));
         const FText Lay = bSilas ? LOCTEXT("LayEight", "Lay places for who is here: eight tonight") : LOCTEXT("LaySeven", "Lay places for who is here: seven tonight");
-        Add(Use(Lay, FVector(-270, 1430, 150), LOCTEXT("TakeBowls", "Take down the bowls"), 0.0f, 190.0f));
+        Add(Use(Lay, FVector(-262, 1435, 112), LOCTEXT("TakeBowls", "Take down the bowls"), 0.0f, 190.0f));
         Add(Do([this, Archie]()
         {
             ShowThing(TEXT("E_Bowls"), false);
@@ -1807,15 +1880,16 @@ void ATNWKOpeningDirector::BuildE04(FName Stage)
         {
             StageMercy(true, true);
             ShowThing(TEXT("E_Shim"), true);
-            SetTime(18, 40);
+            SetTime(19, 30);
             if (UPointLightComponent* Light = Thing(TEXT("E_Shop"))->FindComponentByClass<UPointLightComponent>())
             {
-                Light->SetIntensity(420.0f); // By lamp: it is evening, and the paper goes out on Thursday.
+                Light->SetIntensity(130.0f); // By lamp: it is evening, and the paper goes out on Thursday.
                 Light->SetLightColor(FLinearColor(1.0f, 0.86f, 0.64f));
                 Light->SetSourceRadius(12.0f);
             }
             ShowThing(TEXT("E_Notes"), false);
-            PlacePlayer(EpiShop + FVector(70, -170, 0), 62.0f);
+            PlacePlayer(EpiShop + FVector(110, -60, 0), 62.0f);
+            ShowPerson(TEXT("tom"), EpiShop + FVector(-30, -430, 0), 90.0f); // Out of sight, within call.
             ShowPerson(TEXT("apprentice"), EpiPress + FVector(-95, -20, 0), 10.0f)->LookAt(Thing(TEXT("E_Press")));
             ATNWKGreyboxSet* Cup = Thing(TEXT("E_Cup"));
             TakeUp(Cup, FVector(36, 6, 24)).Begin();
@@ -1844,7 +1918,7 @@ void ATNWKOpeningDirector::BuildE04(FName Stage)
     {
         const auto Seated = [this, Indoors, PressRuns, bSilas]()
         {
-            Indoors(19, 20);
+            Indoors(20, 10);
             ShowThing(TEXT("E_Cup"), false);
             ShowThing(TEXT("E_PencilCup"), true);
             ShowThing(TEXT("E_Bowls"), false);
@@ -1907,8 +1981,10 @@ void ATNWKOpeningDirector::ShowCredits()
 
     const auto Colour = [Told](float Red, float Green, float Blue) { return TAttribute<FSlateColor>::CreateLambda([Told, Red, Green, Blue]() { return FSlateColor(FLinearColor(Red, Green, Blue, Told->Opacity())); }); };
     const auto Shadow = [Told]() { return TAttribute<FLinearColor>::CreateLambda([Told]() { return FLinearColor(0.0f, 0.0f, 0.0f, 0.85f * Told->Opacity()); }); };
-    const TSharedRef<SWidget> Widget = SNew(SBox).Visibility(EVisibility::HitTestInvisible).HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(FMargin(80.0f, 92.0f, 80.0f, 0.0f))
+    const TSharedRef<SWidget> Widget = SNew(SBox).Visibility(EVisibility::HitTestInvisible).HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0.0f, 118.0f, 56.0f, 0.0f))
     [
+        SNew(SBox).WidthOverride(640.0f)
+        [
         SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.0f, 0.0f, 0.0f, 10.0f)
         [
@@ -1919,8 +1995,9 @@ void ATNWKOpeningDirector::ShowCredits()
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
         [
             SNew(STextBlock).Justification(ETextJustify::Center).LineHeightPercentage(1.12f).ShadowOffset(FVector2D(2, 2)).ColorAndOpacity(Colour(0.93f, 0.90f, 0.82f)).ShadowColorAndOpacity(Shadow())
-            .Font_Lambda([Told]() { return FCoreStyle::GetDefaultFontStyle(Told->Cards[Told->Now()].bTitle ? "Regular" : "Light", Told->Cards[Told->Now()].bTitle ? 60 : 32); })
+            .Font_Lambda([Told]() { return FCoreStyle::GetDefaultFontStyle(Told->Cards[Told->Now()].bTitle ? "Regular" : "Light", Told->Cards[Told->Now()].bTitle ? 46 : 28); })
             .Text_Lambda([Told]() { return Told->Cards[Told->Now()].Large; })
+        ]
         ]
     ];
     Told->Widget = Widget;

@@ -220,6 +220,7 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
         FParse::Value(FCommandLine::Get(), TEXT("OpeningUntil="), Until);
         for (const FName Mission : ATNWKOpeningDirector::GetPlayableMissions())
         {
+            if (ATNWKOpeningDirector::IsMissionDraft(Mission)) { continue; }
             const FStoryMissionDef* Record = Lived.Content().FindMission(Mission);
             FString Want, Got;
             for (const FStoryStage& Stage : Record->Stages) { Want += Stage.Id.ToString().ToLower() + TEXT(" "); }
@@ -239,11 +240,12 @@ bool FTNWKOpeningPlaythroughTest::RunTest(const FString& Parameters)
         if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The day promised to Nell"), World.Flag(TEXT("c1_04.press_promise")).ToJsString(), FString(Option == 0 ? TEXT("late") : TEXT("kept")));
         for (const FName Mission : ATNWKOpeningDirector::GetPlayableMissions())
         {
+            if (ATNWKOpeningDirector::IsMissionDraft(Mission)) { continue; }
             if (Until.IsEmpty()) { TestTrue(FString::Printf(TEXT("%s is complete"), *Mission.ToString()), World.Status(Mission) == EStoryMissionStatus::Complete); }
         }
-        if (After != TEXT("C1_01")) TestEqual(TEXT("The wages"), World.Flag(TEXT("c1_01.wage_packets")).ToJsString(), FString(Option == 0 ? TEXT("returned") : TEXT("kept")));
-        if (After != TEXT("P02") && After != TEXT("C1_01")) TestEqual(TEXT("The road"), World.Flag(TEXT("p02.approach")).ToJsString(), FString(Option == 0 ? TEXT("intimidate") : TEXT("restrained_fight")));
-        if (After != TEXT("C1_01")) TestEqual(TEXT("The coach"), World.Flag(TEXT("c1_01.approach")).ToJsString(), FString(Option == 0 ? TEXT("switchback") : TEXT("roadblock")));
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The wages"), World.Flag(TEXT("c1_01.wage_packets")).ToJsString(), FString(Option == 0 ? TEXT("returned") : TEXT("kept")));
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The road"), World.Flag(TEXT("p02.approach")).ToJsString(), FString(Option == 0 ? TEXT("intimidate") : TEXT("restrained_fight")));
+        if (After.IsEmpty() && Until.IsEmpty()) TestEqual(TEXT("The coach"), World.Flag(TEXT("c1_01.approach")).ToJsString(), FString(Option == 0 ? TEXT("switchback") : TEXT("roadblock")));
         if (FApp::CanEverRender())
         {
             FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("Opening/%d_99_end.png"), Option), true, false);
@@ -1490,6 +1492,64 @@ bool FTNWKOpeningTalkBeaTest::RunTest(const FString& Parameters)
                 for (const FString& Problem : FindDirector()->GetProblems()) { AddError(Problem); }
             }, 4.0f));
         }
+    }
+    return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKOpeningDismountTest, "TNWK.Game.OpeningDismount",
+    EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+
+/** Up and down off the horse all over the valley, on level ground and on slopes: he stands on the ground and can walk away. By the real keys. */
+bool FTNWKOpeningDismountTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKOpeningTest;
+    if (!FApp::CanEverRender() || !FSlateApplication::IsInitialized()) { AddInfo(TEXT("Skipped: needs a window. Run it without -nullrhi.")); return true; }
+    if (!AutomationOpenMap(Map, true)) { AddError(TEXT("The opening map did not open.")); return false; }
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.0f));
+    ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { if (ATNWKOpeningDirector* Director = FindDirector()) { Director->DebugFreeDay(TEXT("P02")); } }));
+    ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.0f));
+    // The steepest walkable ground near a spread of places, and two level ones.
+    const TSharedRef<TArray<FVector2D>> Spots = MakeShared<TArray<FVector2D>>();
+    for (const FVector2D& Near : { FVector2D(-1800, -3200), FVector2D(9000, 14000), FVector2D(-26000, 30000), FVector2D(30000, 33000), FVector2D(60000, -20000), FVector2D(-52000, 60000), FVector2D(16000, -21000) })
+    {
+        FVector2D Best = Near;
+        double Steep = -1.0;
+        for (int32 Try = 0; Try < 90; ++Try)
+        {
+            const FVector2D At = Near + FVector2D((Try % 10) * 260.0, (Try / 10) * 260.0);
+            const double Rise = FMath::Abs(FTNWKValleyShape::Get().HeightAt(At.X + 60, At.Y) - FTNWKValleyShape::Get().HeightAt(At.X - 60, At.Y)) + FMath::Abs(FTNWKValleyShape::Get().HeightAt(At.X, At.Y + 60) - FTNWKValleyShape::Get().HeightAt(At.X, At.Y - 60));
+            if (Rise > Steep && Rise < 70.0 && FTNWKValleyShape::CreekDistance(At) > 900.0) { Best = At; Steep = Rise; }
+        }
+        Spots->Add(Best);
+    }
+    for (int32 Index = 0; Index < Spots->Num(); ++Index)
+    {
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Spots, Index]() { FindDirector()->DebugPlace((*Spots)[Index], 40.0f * Index); }));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { FindDirector()->DebugMount(); }, 0.7f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Index]()
+        {
+            const ATNWKPlayerCharacter* Amos = Cast<ATNWKPlayerCharacter>(UGameplayStatics::GetPlayerPawn(FindDirector(), 0));
+            TestTrue(FString::Printf(TEXT("Place %d: in the saddle"), Index), Amos->IsMounted());
+            Key(EKeys::F, true);
+            Key(EKeys::F, false);
+        }, 0.8f));
+        const TSharedRef<FVector> Stood = MakeShared<FVector>();
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Index, Stood]()
+        {
+            const ATNWKPlayerCharacter* Amos = Cast<ATNWKPlayerCharacter>(UGameplayStatics::GetPlayerPawn(FindDirector(), 0));
+            *Stood = Amos->GetActorLocation();
+            const double Feet = Stood->Z - Amos->GetSimpleCollisionHalfHeight() - FTNWKValleyShape::Get().HeightAt(Stood->X, Stood->Y);
+            TestFalse(FString::Printf(TEXT("Place %d: on his feet"), Index), Amos->IsMounted());
+            TestTrue(FString::Printf(TEXT("Place %d: feet on the ground (%.0f cm off)"), Index, Feet), FMath::Abs(Feet) < 30.0);
+            Key(EKeys::W, true);
+        }, 2.4f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Index, Stood]()
+        {
+            Key(EKeys::W, false);
+            const double Went = FVector::Dist2D(UGameplayStatics::GetPlayerPawn(FindDirector(), 0)->GetActorLocation(), *Stood);
+            TestTrue(FString::Printf(TEXT("Place %d: he can walk away (%.0f cm)"), Index, Went), Went > 60.0);
+        }, 1.2f));
     }
     return true;
 }

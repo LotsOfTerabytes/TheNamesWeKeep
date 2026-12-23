@@ -3,12 +3,13 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Opening/TNWKArt.h"
 #include "Opening/TNWKGreybox.h"
 
-using namespace TNWKGreybox;
 
 namespace
 {
@@ -34,6 +35,7 @@ ATNWKOpeningBlaze::ATNWKOpeningBlaze()
 
 void ATNWKOpeningBlaze::Tongue(const FVector& Foot, const FVector& Size, float From, float Glow)
 {
+    using namespace TNWKGreybox;
     UStaticMeshComponent* Mesh = Add(*this, RootComponent, EShape::Cone, Foot + FVector(0, 0, Size.Z * 0.5), Size, Rock);
     UStaticMesh* const Painted = TNWKArt::Mesh(TEXT("SM_Flame"));
     UMaterialInterface* const Burning = TNWKArt::Material(TEXT("M_Flame"));
@@ -53,6 +55,7 @@ void ATNWKOpeningBlaze::Tongue(const FVector& Foot, const FVector& Size, float F
 
 void ATNWKOpeningBlaze::Crack(const FVector& At, const FVector& Size, float From, float Glow)
 {
+    using namespace TNWKGreybox;
     UStaticMeshComponent* Mesh = Add(*this, RootComponent, EShape::Cube, At, Size, Rock);
     UMaterialInstanceDynamic* Lit = Cast<UMaterialInstanceDynamic>(GlowMaterial(FLinearColor(1.0f, 0.36f, 0.07f), 0.0f));
     if (Lit) { Materials.Add(Lit); Mesh->SetMaterial(0, Lit); }
@@ -62,6 +65,7 @@ void ATNWKOpeningBlaze::Crack(const FVector& At, const FVector& Size, float From
 
 void ATNWKOpeningBlaze::Puff(const FVector& From, float Size, float Life, float Starts)
 {
+    using namespace TNWKGreybox;
     UMaterialInterface* const Smoke = TNWKArt::Material(TEXT("M_Smoke"));
     UStaticMesh* const Card = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
     if (!Smoke || !Card) { return; }
@@ -92,6 +96,7 @@ UPointLightComponent* ATNWKOpeningBlaze::Light(const FVector& At, float Radius, 
 
 void ATNWKOpeningBlaze::Build()
 {
+    using namespace TNWKGreybox;
     // The roof, from the far end to the near one. The far rows stand tallest, to show over the gable from Amos's post.
     FRandomStream Chance(1891);
     for (int32 Row = 0; Row < 6; ++Row)

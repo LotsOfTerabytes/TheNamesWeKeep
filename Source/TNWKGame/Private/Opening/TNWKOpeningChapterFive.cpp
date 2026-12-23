@@ -642,6 +642,17 @@ void ATNWKOpeningDirector::BuildC5_01(FName Stage)
         };
     };
 
+    /** Out of the saddle on open ground he is put down at the height of his feet: stand him up out of the hillside. */
+    const auto OnHisFeet = [this]()
+    {
+        return Do([this]()
+        {
+            const FVector At = Player()->GetActorLocation();
+            const double Stands = FTNWKValleyShape::Get().HeightAt(At.X, At.Y) + 92.0;
+            if (!Player()->IsMounted() && At.Z < Stands - 4.0) { Player()->SetActorLocation(FVector(At.X, At.Y, Stands), false, nullptr, ETeleportType::TeleportPhysics); }
+        });
+    };
+
     if (Stage == TEXT("wagon"))
     {
         StageMercy(true, true);
@@ -700,6 +711,7 @@ void ATNWKOpeningDirector::BuildC5_01(FName Stage)
         Add(Do([RosaRides]() { RosaRides(C5WaterAt + 60.0, false); }));
         Add(RideTo(LOCTEXT("RidePass", "Ride up towards the pass with Rosa"), C5OnPass(C5WaterAt, 120.0), 330.0f, { TEXT("c5_01_rosa_0080") }));
         Add(GetDown(LOCTEXT("DownWater", "Get down. There are three stones by the road, one on another")));
+        Add(OnHisFeet());
         Add(Use(LOCTEXT("FindWater", "See if there is water where her map says"), C5OnPass(C5WaterAt, 560.0, 34.0), LOCTEXT("MoveStone", "Move the flat stone"), 1.2f, 190.0f));
         Add(Slide(Thing(TEXT("c5_water_lid")), FTransform(FRotator(0, 40, 9), C5OnPass(C5WaterAt + 88.0, 600.0, 6.0)), 0.8f));
         Add(Use(FText(), C5OnPass(C5WaterAt, 560.0, 30.0), LOCTEXT("Drink", "Drink"), 0.0f, 200.0f));
@@ -709,6 +721,7 @@ void ATNWKOpeningDirector::BuildC5_01(FName Stage)
         Add(Do([RosaRides]() { RosaRides(C5TopAt + 120.0, false); }));
         Add(RideTo(LOCTEXT("RideTop", "Ride to the top of the pass"), C5OnPass(C5TopAt, 60.0), 330.0f, {}));
         Add(GetDown(LOCTEXT("DownTop", "Get down and look")));
+        Add(OnHisFeet());
         Add(Do([Rosa]() { Rosa->SetOnHorse(false); }));
     }
     else if (Stage == TEXT("return"))

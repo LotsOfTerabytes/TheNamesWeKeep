@@ -1346,7 +1346,7 @@ def make(name, c):
     points, triangles = head.mesh((-27 * big, -25 * big, 142.5), (27 * big, 25 * big, 144 + 45 * big), (0.30 if sketch else 0.24) * big)
     top = thin("head", points, triangles, c.get("head_triangles", 6500), face_first(c))
     groups = None
-    if c.get("hat") == "bonnet":  # Its deep poke stands in front of the face.
+    if c.get("hat") in ("bonnet", "kerchief"):  # Cloth stands in front of the face.
         mesh = top.data
         middle = np.empty(len(mesh.polygons) * 3, dtype=np.float32); mesh.polygons.foreach_get("center", middle)
         nearest = head.distances(middle.reshape(-1, 3)).argmin(axis=0)
