@@ -106,6 +106,107 @@ CAST = {
 }
 
 
+def later(name, **changes):
+    """The same person at another time: the same bones and colouring, with what the years and the day have changed."""
+    return {**CAST[name], **changes}
+
+
+# The people of chapters two to six and of 1910. Clothes and colours marked * are in docs/VISUAL_REQUIREMENTS.html; all else about them,
+# faces and colouring above all, is a proposal for the owner to approve. `fine` gives them the second, clearer way of painting a face.
+CAST.update({
+    # 56, laundress, survivor. Strong, solid; widow black* rolled off lye-red* forearms, a full bleached apron*, a mourning brooch*.
+    "bertha": dict(woman=True, build=1.20, arms_out=5.0, arm=1.08, age=0.78, skin=(206, 158, 130), hair=(92, 80, 70), grey=0.62, cut="low", vol=0.70, part=0.0, eyes=(96, 112, 118),
+                   face_w=1.10, jaw=1.16, chin_w=1.10, chin_long=0.15, full=0.22, jowl=0.45, nose=1.12, nose_out=0.10, bump=0.15, tip=-0.05, brow=0.95, hood=0.60, bags=0.85, lips=0.80, mouth=1.04, smile=-0.10, cheek=1.15, brow_thick=0.36, brow_slant=-0.03, flush=1.5,
+                   shirt=(46, 43, 45), collarband=(52, 49, 50), legs=(44, 41, 43), bottom="skirt", apron=(233, 229, 218), rolled=True, red_hands=0.42, brooch=True, buttons=(("shirt", (28, 26, 28), 0.0, 5.0),), boots=(40, 34, 32), dust=0.22),
+    # Railway workers: overalls, bare hands, no gun. A gang foreman's build and a soft cap.
+    "worker": dict(build=1.14, arms_out=3.5, age=0.46, skin=(206, 150, 120), hair=(98, 62, 40), cut="short", vol=0.55, beard="walrus", beard_colour=(112, 70, 44), shadow=0.22, eyes=(92, 112, 116),
+                   face_w=1.05, jaw=1.12, chin_w=1.10, nose=1.18, nose_out=0.05, bump=0.35, tip=0.10, brow=1.10, hood=0.30, lips=0.95, cheek=1.05, brow_thick=0.55, flush=1.7, bags=0.35,
+                   hat="cap", hat_colour=(74, 70, 66), hat_back=-6.0, hat_tilt=-5.0, shirt=(158, 118, 84), legs=(66, 82, 106), bib=True, rolled=True, red_hands=0.12, scarf=(196, 184, 156), knot="kerchief", boots=(62, 48, 38), dust=0.85, worn=0.3),
+    # A track hand: watch cap, short canvas jacket, braces.
+    "workerb": dict(title="WorkerB", build=1.02, age=0.30, skin=(116, 78, 56), hair=(30, 26, 25), cut="short", vol=0.25, beard="beard", beard_size=0.45, beard_colour=(34, 29, 27), eyes=(58, 38, 26),
+                    face_w=0.99, jaw=1.04, chin_w=1.0, chin_long=0.2, nose=1.30, nose_out=-0.10, brow=0.98, lips=1.30, mouth=1.06, smile=0.06, cheek=1.15, brow_thick=0.46, lean=0.25,
+                    hat="knit", hat_colour=(84, 96, 84), outer="jacket", outer_colour=(138, 116, 84), collar=(108, 88, 62), open=1.2, shirt=(126, 134, 140), legs=(92, 80, 66), braces=True, scarf=None, gloves=(128, 98, 66), boots=(54, 43, 36), leather=(60, 44, 34), dust=0.85, worn=0.55),
+    # Railway security: a long coat in the company's blue-black*, a black hat, a gun on the hip.
+    "hired": dict(build=1.10, arms_out=4.0, age=0.40, skin=(200, 150, 122), hair=(50, 42, 38), cut="short", vol=0.40, beard="moustache", beard_size=1.20, shadow=0.34, eyes=(104, 112, 112),
+                  face_w=0.98, jaw=1.14, chin_w=1.15, chin_long=0.30, nose=1.06, nose_out=0.25, bump=0.55, tip=-0.10, brow=1.25, hood=0.65, lean=0.65, bags=0.40, lips=0.78, mouth=1.02, smile=-0.12, cheek=1.2, brow_thick=0.50, brow_slant=0.08, sideburn=1.2,
+                  hat="tall", hat_colour=(38, 38, 42), band_colour=(22, 23, 27), hat_back=-3.0, outer="duster", outer_colour=(44, 55, 72), collar=(28, 36, 48), collar_size=1.15, flare=1.04, open=0.8, stiff=0.7, vest=(58, 58, 62), shirt=(170, 164, 150), legs=(56, 56, 60), scarf=(112, 110, 106), knot="kerchief", gunbelt=True, badge=True,
+                  buttons=(("outer", (184, 146, 58), 5.6, 9.0),), gloves=(58, 50, 46), boots=(34, 31, 30), leather=(46, 36, 32), dust=0.55, worn=0.18),
+    # 29, the newspaper's editor: her own press apron*, reading spectacles*, sleeves pinned for work*, card red* still hers.
+    "nell1910": later("nell", age=0.30, build=0.93, chin_long=0.15, hood=0.08, bags=0.18, lean=0.12, smile=0.06, cheek=1.10, vol=0.85, brow_thick=0.36, glasses=True, pencil=True,
+                      oversleeves=None, bottom="skirt", legs=(74, 82, 92), apron=(58, 52, 48), rolled=True, puff=0.0, ink=0.55, dust=0.05, boots=(44, 34, 30)),
+    # Lindqvists, who had a stove taken in 1892 and never forgot whose hands took it. She ties a kerchief under her chin; he wears field straw.
+    "greta": dict(woman=True, build=1.06, age=0.58, skin=(216, 168, 140), hair=(176, 150, 112), grey=0.40, cut="low", vol=0.45, eyes=(104, 128, 142),
+                  face_w=1.02, jaw=1.06, chin_w=1.0, chin_long=0.35, chin_out=0.15, nose=0.98, nose_out=0.30, bump=0.10, brow=0.85, hood=0.40, bags=0.45, lean=0.35, lips=0.74, mouth=1.00, smile=-0.08, cheek=1.30, brow_thick=0.28, flush=1.5,
+                  hat="kerchief", hat_colour=(92, 112, 124), shirt=(134, 126, 108), collarband=(150, 142, 122), legs=(98, 88, 76), bottom="skirt", apron=(186, 172, 142), shawl=(112, 98, 84), boots=(58, 46, 38), dust=0.55),
+    "anders": dict(build=1.08, arms_out=3.0, age=0.70, skin=(208, 152, 122), hair=(186, 160, 118), grey=0.45, cut="long", vol=0.55, beard="beard", beard_size=1.75, beard_colour=(190, 168, 130), eyes=(108, 134, 150),
+                   face_w=1.0, jaw=1.08, chin_long=0.3, nose=1.18, nose_out=0.40, bump=0.20, tip=-0.05, brow=1.12, hood=0.55, bags=0.60, lean=0.45, cheek=1.2, brow_thick=0.55, brow_colour=(170, 146, 108), flush=1.7,
+                   hat="straw", hat_colour=(196, 172, 120), band_colour=(94, 78, 58), hat_back=-5.0, shirt=(176, 184, 186), legs=(94, 82, 68), braces=True, rolled=True, red_hands=0.12, scarf=None, collarband=(188, 194, 194), boots=(66, 50, 40), dust=0.75, worn=0.3),
+    # An old accounting clerk in a rented room: eyeshade, sleeve guards, what is left of his hair.
+    "moody": dict(build=0.84, age=0.95, skin=(218, 176, 152), hair=(196, 192, 184), brow_colour=(168, 162, 152), cut="balding", vol=0.85, beard="chops", beard_size=0.9, beard_colour=(202, 198, 190), eyes=(110, 120, 118),
+                  face_w=0.92, jaw=0.90, chin_w=0.88, chin_long=0.2, chin_out=0.1, nose=1.22, nose_out=0.55, bump=0.45, tip=-0.30, brow=0.95, hood=0.75, bags=1.0, lean=0.85, lips=0.72, mouth=0.98, smile=0.16, cheek=1.15, brow_thick=0.62, brow_lift=0.20, flush=1.3, glasses=True,
+                  hat="visor", hat_colour=(62, 92, 72), outer="waistcoat", vest=(112, 98, 84), shirt=(232, 226, 210), oversleeves=(56, 52, 50), collarband=(240, 236, 226), tie="bow", tie_colour=(70, 60, 74), legs=(92, 86, 80), leg=0.90, scarf=None, boots=(48, 39, 34), dust=0.05, ink=0.35, arm=0.95),
+    # Amos's counsel: a big, careful, well-brushed man in heather brown.
+    "tanner": dict(build=1.14, belly=0.35, arms_out=4.5, age=0.62, skin=(210, 162, 136), hair=(70, 56, 48), grey=0.42, cut="short", vol=0.60, part=1.0, beard="moustache", beard_size=1.05, beard_colour=(104, 90, 78), eyes=(82, 74, 52),
+                   face_w=1.05, jaw=1.06, chin_w=1.05, chin_long=0.2, full=0.38, jowl=0.30, nose=1.14, nose_out=0.20, bump=0.05, brow=1.02, hood=0.50, bags=0.65, lips=0.92, mouth=1.02, smile=-0.02, cheek=1.0, brow_thick=0.50, brow_lift=0.10, sideburn=2.2, flush=1.1,
+                   outer="frock", outer_colour=(104, 84, 78), collar=(78, 62, 58), open=1.5, vest=(142, 128, 100), shirt=(242, 239, 230), collarband=(247, 245, 238), tie="cravat", tie_colour=(66, 82, 74), neckband=150.0, legs=(84, 76, 72), scarf=None, boots=(38, 32, 30), dust=0.03),
+    # The asset receiver: small, dry, pale grey, everything about him ruled in columns.
+    "crane": dict(build=0.90, age=0.66, skin=(222, 180, 156), hair=(130, 124, 116), grey=0.55, cut="balding", vol=0.35, beard="goatee", beard_size=0.85, beard_colour=(150, 144, 136), eyes=(112, 122, 128),
+                  face_w=0.96, jaw=0.90, chin_w=0.80, chin_long=0.35, nose=0.98, nose_out=0.40, bump=0.25, tip=-0.15, brow=0.92, gap=-0.10, hood=0.45, bags=0.55, lean=0.50, lips=0.70, mouth=0.90, smile=-0.03, cheek=1.0, brow_thick=0.30, brow_lift=0.15, flush=0.7, glasses=True,
+                  outer="sack", outer_colour=(142, 142, 138), collar=(116, 116, 114), open=0.40, vest=(120, 118, 112), shirt=(243, 242, 237), collarband=(249, 248, 244), tie="bow", tie_colour=(48, 52, 60), neckband=150.2, legs=(122, 122, 120), stripes=((("legs",), (92, 94, 96), 2.4, 0.5),), scarf=None, boots=(34, 31, 30), dust=0.0, arm=0.96),
+    # The Haddons, leaving for mill work: he in a field coat over overalls, she in a deep sunbonnet, their girl in a pinafore.
+    "walt": dict(build=1.10, arms_out=4.0, age=0.44, skin=(134, 92, 66), hair=(34, 29, 27), grey=0.10, cut="short", vol=0.35, beard="moustache", beard_size=1.0, shadow=0.20, eyes=(60, 40, 28),
+                 face_w=1.06, jaw=1.12, chin_w=1.12, nose=1.38, nose_out=-0.05, brow=1.02, hood=0.25, bags=0.35, lips=1.22, mouth=1.08, smile=0.04, cheek=1.12, brow_thick=0.48, full=0.12,
+                 hat="slouch", hat_colour=(146, 126, 96), band_colour=(84, 66, 50), hat_back=-8.0, outer="sack", outer_colour=(112, 92, 68), collar=(90, 72, 54), open=2.0, bib=True, shirt=(196, 180, 146), legs=(88, 98, 112), scarf=None, boots=(66, 50, 40), dust=0.75, worn=0.6),
+    "ida": dict(woman=True, build=1.00, age=0.36, skin=(146, 100, 72), hair=(36, 30, 28), cut="low", vol=0.50, eyes=(64, 42, 28),
+                face_w=1.03, jaw=1.00, chin_w=0.92, chin_long=0.05, nose=1.16, nose_out=-0.10, brow=0.70, eye=1.08, tilt=0.10, lips=1.28, mouth=1.02, smile=0.08, cheek=1.25, brow_thick=0.34, bags=0.15,
+                hat="bonnet", hat_colour=(214, 204, 178), band_colour=(196, 184, 156), shirt=(132, 98, 104), collarband=(222, 214, 196), legs=(124, 92, 98), bottom="skirt", checks=((("shirt", "sleeve", "legs"), (176, 146, 142), 3.0),), puff=1.0, shawl=(94, 106, 92), boots=(58, 45, 38), dust=0.55),
+    "lucy": dict(child=True, big_head=0.84, build=0.90, age=0.0, skin=(150, 104, 74), hair=(34, 28, 26), cut="braid", vol=0.55, eyes=(66, 44, 30),
+                 face_w=1.06, jaw=0.90, chin_w=0.82, chin_long=-0.05, full=0.20, nose=0.90, nose_out=-0.55, tip=0.20, brow=0.28, eye=1.24, tilt=0.09, lips=1.16, mouth=0.90, smile=0.12, cheek=1.0, brow_thick=0.28, brow_lift=0.20,
+                 outer="gown", hem=40.0, outer_colour=(118, 128, 116), shirt=(118, 128, 116), collarband=(232, 226, 210), legs=(74, 66, 62), bottom="stockings", pinafore=(232, 224, 204), checks=((("outer",), (156, 158, 134), 2.6),), ribbon=(206, 176, 92), scarf=None, arm=0.96, puff=1.0, boots=(66, 48, 38), dust=0.35, neckband=149.2),
+    # A woman of the section gang: a man's coat over a work skirt, her hair tied back in a cloth.
+    "workerwoman": dict(title="WorkerWoman", woman=True, build=1.10, arms_out=4.0, age=0.40, skin=(182, 128, 92), hair=(44, 34, 30), cut="low", vol=0.45, eyes=(70, 48, 32),
+                        face_w=1.08, jaw=1.08, chin_w=1.0, nose=1.10, nose_out=0.0, bump=0.10, brow=0.82, eye=1.02, tilt=0.09, lips=1.10, mouth=1.05, smile=0.0, cheek=1.30, brow_thick=0.42, bags=0.30, flush=1.2,
+                        hat="kerchief", hat_knot="back", hat_colour=(188, 146, 84), outer="sack", outer_colour=(86, 90, 84), collar=(68, 72, 68), open=1.1, shirt=(196, 186, 162), legs=(104, 82, 66), bottom="skirt", gloves=(124, 94, 62), boots=(56, 44, 36), leather=(64, 46, 36), dust=0.85, worn=0.6),
+    # The county judge, robed; and the prosecutor, narrow and exact.
+    "judge": dict(build=1.12, arms_out=5.0, age=0.92, skin=(216, 170, 146), hair=(206, 202, 194), brow_colour=(176, 170, 160), cut="long", vol=0.85, beard="beard", beard_size=1.25, beard_colour=(212, 208, 200), eyes=(98, 108, 112),
+                  face_w=1.06, jaw=1.06, chin_w=1.05, full=0.30, jowl=0.35, nose=1.26, nose_out=0.25, bump=0.20, tip=-0.10, brow=1.20, hood=0.80, bags=1.0, lips=0.80, mouth=1.0, smile=-0.08, cheek=1.05, brow_thick=0.75, brow_lift=0.10, temple=0.7, hairline=0.9, flush=1.2,
+                  outer="robe", outer_colour=(38, 36, 40), shirt=(240, 237, 228), collarband=(246, 244, 236), tie="bow", tie_colour=(32, 31, 35), neckband=150.2, legs=(48, 46, 48), scarf=None, boots=(30, 28, 28), dust=0.0),
+    "prosecutor": dict(build=0.93, age=0.48, skin=(210, 164, 138), hair=(46, 38, 34), grey=0.18, cut="short", vol=0.62, part=-1.0, shadow=0.16, eyes=(84, 96, 88),
+                       face_w=0.92, jaw=1.00, chin_w=0.92, chin_long=0.55, chin_out=0.25, nose=1.06, nose_out=0.60, bump=0.50, tip=-0.20, brow=1.08, gap=-0.05, hood=0.30, bags=0.25, lean=0.75, lips=0.78, mouth=1.0, smile=-0.05, cheek=1.25, brow_thick=0.42, brow_slant=0.10, temple=1.0, hairline=0.4, sideburn=0.8, flush=0.6,
+                       outer="frock", outer_colour=(66, 72, 68), collar=(48, 53, 50), open=0.9, vest=(166, 156, 134), shirt=(244, 242, 235), collarband=(249, 247, 242), tie="cravat", tie_colour=(42, 58, 54), neckband=150.4, legs=(98, 96, 92), stripes=((("legs",), (66, 66, 66), 2.2, 0.6),), scarf=None, boots=(28, 26, 26), dust=0.0),
+    # A young rider with a mail satchel.
+    "courier": dict(build=0.92, age=0.06, skin=(172, 120, 84), hair=(38, 30, 28), cut="long", vol=0.55, eyes=(72, 50, 34), shadow=0.05,
+                    face_w=0.98, jaw=0.98, chin_w=0.92, chin_long=0.10, nose=1.04, nose_out=0.20, bump=0.20, brow=0.92, eye=1.08, tilt=0.08, lips=1.10, mouth=1.05, smile=0.14, cheek=1.20, brow_thick=0.44, lean=0.20,
+                    hat="gambler", hat_colour=(182, 158, 116), band_colour=(92, 66, 48), hat_back=-12.0, outer="jacket", outer_colour=(112, 124, 104), collar=(86, 97, 82), open=1.0, shirt=(222, 212, 188), legs=(112, 90, 66), scarf=(208, 176, 104), knot="kerchief", gauntlets=True, gloves=(128, 90, 58), satchel=True, arms_out=4.5, boots=(70, 48, 36), leather=(98, 64, 42), dust=0.8, worn=0.2),
+    # 16, in 1910: a printer's folded paper hat, a long inky apron, sleeves pushed up.
+    "apprentice": dict(build=0.86, age=0.0, skin=(196, 146, 112), hair=(58, 42, 34), cut="boy", vol=0.80, eyes=(88, 74, 48), freckles=0.15,
+                       face_w=1.00, jaw=0.92, chin_w=0.88, chin_long=0.05, nose=0.96, nose_out=0.10, tip=0.15, brow=0.62, eye=1.16, lips=1.05, mouth=0.98, smile=0.14, cheek=1.0, brow_thick=0.38, brow_lift=0.20, flush=1.3,
+                       hat="paper", hat_colour=(222, 214, 192), hat_back=-10.0, hat_tilt=5.0, outer="apron", apron=(126, 114, 94), vest=(96, 104, 112), shirt=(206, 206, 196), collarband=(214, 213, 204), legs=(82, 76, 70), leg=0.92, rolled=True, ink=0.95, scarf=None, boots=(58, 45, 38), dust=0.08, arm=0.94),
+    # Amos in the county's plain drab*: thinner, greyer, no hat, no belt, the old burn* on his right forearm.
+    "amosprison": later("amos", title="AmosPrison", build=0.95, arms_out=2.0, arm=0.96, leg=0.92, age=0.86, grey=0.34, vol=0.32, lean=0.95, bags=1.0, hood=0.65, temple=0.7, cheek=1.12, lips=0.80, smile=-0.03, flush=0.6, hat=None, outer=None, mended=False, worn=0.0,
+                        shirt=(172, 165, 146), collarband=(164, 157, 138), legs=(150, 143, 126), rolled=True, scar=True, no_belt=True, scarf=None, dust=0.0, boots=(66, 56, 48), buttons=(("shirt", (112, 104, 90), 0.0, 7.0),)),
+    # Seven years on. 42: the company's coat, ochre on dark*, and the same way of wearing a hat.
+    "rosa1910": later("rosa", age=0.56, build=1.07, grey=0.20, cut="low", vol=0.55, bags=0.30, hood=0.12, hat_back=-17.0, hat_seat=(-1.8, 0, 22.5), outer="suit", outer_colour=(74, 58, 46), collar=(178, 132, 62), collar_size=1.15, open=1.0, legs=(62, 74, 90), bottom="skirt", band_colour=(178, 132, 62), dust=0.25, worn=0.12),
+    # 68: still the cook. White now, whiskered, in spectacles, and a clean apron.
+    "tom1910": later("tom", age=1.0, build=1.12, belly=1.0, hair=(214, 210, 202), beard="beard", beard_size=0.95, beard_colour=(222, 218, 210), brow_colour=(190, 184, 174), hood=0.55, bags=1.1, glasses=True, apron=(226, 219, 202), shirt=(150, 162, 168), collarband=(158, 169, 174), legs=(98, 88, 78), dust=0.05),
+    # 37: her own business. Striped blue shirtwaist, no apron, hair dressed low and full.
+    "june1910": later("june", age=0.44, build=0.98, cut="bun", vol=0.75, puff_hair=0.8, bags=0.20, shirt=(214, 222, 230), collarband=(246, 244, 238), stripes=((("shirt", "sleeve"), (84, 112, 148), 1.9, 0.55),), apron=None, rolled=False, puff=1.25, tie="bow", tie_colour=(61, 90, 128), legs=(70, 82, 102), red_hands=0.2, boots=(44, 36, 34), dust=0.08),
+    # 39: the same cap, a moustache, a good dark waistcoat.
+    "nathan1910": later("nathan", age=0.46, build=0.93, beard="moustache", beard_size=1.0, beard_colour=(146, 108, 66), bags=0.30, bib=False, outer="waistcoat", vest=(70, 78, 90), shirt=(232, 226, 208), legs=(108, 104, 98), stripes=((("hat",), (76, 92, 114), 1.7, 0.75),), scarf=None, tie="cravat", tie_colour=(74, 86, 104), collarband=(240, 236, 224), dust=0.12),
+    # 13: long in the leg, out of the hand-me-downs, the cap his own.
+    "archie1910": later("archie", big_head=0.90, build=0.88, age=0.02, face_w=1.02, jaw=0.95, chin_long=0.10, full=0.05, nose=0.84, nose_out=-0.20, tip=0.20, brow=0.50, eye=1.12, mouth=0.92, flush=1.4, vol=0.85, hat_colour=(92, 104, 112), hat_seat=(-1.0, 0.2, 22.6), hat_back=-12.0,
+                        outer=None, vest=None, braces=True, checks=(), shirt=(206, 198, 176), legs=(96, 88, 78), leg=0.98, turnup=None, roll_at=-29.0, arm=1.0, boots=(66, 50, 40), dust=0.2),
+    # 33, the courier he may have become: satchel, short jacket, a plain hat*. No gun, and nothing of Amos's.
+    "silas1910": later("silas", age=0.36, build=1.02, cut="short", vol=0.60, beard="moustache", beard_size=1.05, shadow=0.24, bags=0.25, hat="flat", hat_colour=(104, 84, 64), hat_back=-6.0, band_colour=(66, 50, 40), outer="jacket", outer_colour=(74, 80, 88), collar=(56, 61, 68), collar_size=1.0, open=0.9, vest=(110, 98, 78), shirt=(210, 202, 182),
+                       legs=(96, 82, 66), scarf=(150, 138, 112), knot="kerchief", gunbelt=False, satchel=True, arms_out=4.5, leather=(84, 54, 36), dust=0.45, worn=0.25),
+})
+# 63: white-haired, in her good black, a grey shawl and the same brooch.
+CAST["bertha1910"] = later("bertha", age=0.98, build=1.14, hair=(150, 146, 140), grey=1.0, hood=0.80, bags=1.0, jowl=0.55, cut="bun", vol=0.75, puff_hair=0.6, apron=None, rolled=False, puff=0.5, red_hands=0.2, shirt=(50, 47, 50), legs=(46, 43, 46), collarband=(226, 220, 206), shawl=(134, 130, 138), dust=0.0)
+LEADS = ("amos", "nell", "rosa", "bea", "tom", "bertha", "nell1910", "amosprison", "rosa1910", "tom1910")  # Seen closest: a larger picture each.
+for one in list(CAST)[list(CAST).index("bertha"):]:
+    CAST[one]["fine"] = True
+
+
 # --- head ----------------------------------------------------------------------------------------------------------------
 # Head space: cm from the neck joint, chin near z 4, eyes at 15.5, crown near 28.
 
@@ -259,7 +360,8 @@ def head_parts(c):
         # Neck, with the cords either side and a man's throat.
         thick = 5.5 if man else 4.0
         neck = limb(q, (-1.6, 0, 9), (-2.9, 0, -7), thick, thick + 0.9 + full * 0.4)
-        neck = blend(neck, limb(k, (-1.4, 4.9 if man else 4.0, 9.5), (2.8, 1.3, -2.5), 0.8, 0.8), 1.4)
+        if not (child and c.get("fine")):  # A child's neck is smooth.
+            neck = blend(neck, limb(k, (-1.4, 4.9 if man else 4.0, 9.5), (2.8, 1.3, -2.5), 0.8, 0.8), 1.4)
         if man:
             neck = blend(neck, ball(q, (3.1, 0, 1.8), (1.1, 1.0, 1.5)), 0.9)
         return blend(d, neck, 1.8) / scale
@@ -288,6 +390,8 @@ def head_parts(c):
             d = cut(d, limb(q, (7.8, side_ * 2.6, 23.4), (-5.0, side_ * 3.6, 28.2), 0.30, 0.15), 0.8)
         k = q.copy(); k[..., 1] = np.abs(k[..., 1])
         d = cut(d, ball(k, (-0.5, 8.2, 14.6), (2.2, 2.0, 3.2)), 0.3)  # Clear of the ear.
+        if c.get("fine"):  # All of it, so no hair is painted on the ear's rim.
+            d = cut(d, ball(k, (-0.9, 8.4, 14.8), (2.5, 2.1, 3.4), s.turn_y(-12)), 0.3)
         if style == "bun":  # A soft knot on top.
             d = blend(d, ball(q, (-5.4, 0, 28.9), (3.7, 3.9, 2.9), s.turn_y(-24)) + 0.28 * noise(q, (3.0, 1.0, 1.0), 4), 0.8)
         if style == "top":  # A tight coil, further back.
@@ -312,7 +416,7 @@ def head_parts(c):
         kind, d = c["beard"], None
         size = c.get("beard_size", 1.0)
         down = noise(q, (0.55, 0.55, 3.0), 7)
-        if kind in ("beard", "moustache", "walrus", "handlebar"):
+        if kind in ("beard", "moustache", "walrus", "handlebar", "goatee"):
             if kind == "walrus":
                 d = chain(k, [(9.75, 0.2, 10.55), (9.2, 1.9, 9.95), (7.9, 3.3, 8.5), (7.3, 3.5, 7.3)], [0.72, 0.86, 0.62, 0.25], 0.4)
             elif kind == "handlebar":
@@ -325,6 +429,12 @@ def head_parts(c):
             full_ = base(q) - t + 0.16 * down
             full_ = blend(full_, np.maximum(ball(q, (7.0 + f["chin_out"], 0, 4.9 - f["chin_long"]), (2.3 * size, 2.9 * size, 2.6 * size)) + 0.2 * down, q[..., 2] - 7.4), 1.0)
             d = blend(d, full_, 0.3)
+        if kind == "goatee":
+            tuft = np.maximum(ball(q, (7.4 + f["chin_out"], 0, 5.0 - f["chin_long"]), (2.0 * size, 1.9 * size, 3.1 * size)) + 0.2 * down, q[..., 2] - 7.7)
+            d = blend(d, tuft, 0.3)
+        if kind == "chops":  # Side whiskers, full at the jaw, the chin bare between them.
+            t = -0.6 + (0.6 + 0.45 + 0.9 * size * step(12.5, 7.0, q[..., 2])) * step(-0.8, 2.2, bristle(q))
+            d = cut(base(q) - t + 0.24 * down, ball(q, (9.0, 0, 7.4), (5.2, 3.9, 6.0)), 0.8)
         return d / scale
 
     def wire(p):
@@ -338,7 +448,7 @@ def head_parts(c):
         return chain(k, [(8.4, ey + 1.95, 15.4), (5.0, 7.2, 15.9), (0.4, 7.9, 16.6)], [0.23, 0.23, 0.23], 0.1)
 
     parts = [("skin", skin, "skin"), ("eyes", eyes, "eye"), ("hair", hair, "hair")]
-    if c.get("beard") in ("moustache", "beard", "walrus", "handlebar"):
+    if c.get("beard") in ("moustache", "beard", "walrus", "handlebar", "goatee", "chops"):
         parts.append(("beard", beard, "beard"))
     if c.get("glasses"):
         parts += [("glasses", wire, "wire"), ("glass arms", arms, "wire")]
@@ -363,14 +473,16 @@ def hat_parts(c, h):
         flat = np.abs(q[..., 2] - lift + 0.10 * noise(q, 9.0, 8)) - thick
         return np.maximum(np.maximum(flat, r - wide), 6.6 - r) * 0.92
 
-    if kind in ("flat", "wide", "gambler", "slouch", "tall"):
-        wide, curl, droop, tall = {"flat": (17.0, 1.0, 1.0, 10.0), "wide": (22.5, -0.3, 0.9, 9.0), "gambler": (15.5, 1.5, 0.8, 10.4), "slouch": (17.5, -0.5, 1.9, 9.2), "tall": (18.0, 1.9, 1.2, 12.0)}[kind]
-        dome = kind in ("slouch", "wide")
+    if kind in ("flat", "wide", "gambler", "slouch", "tall", "straw"):
+        wide, curl, droop, tall = {"flat": (17.0, 1.0, 1.0, 10.0), "wide": (22.5, -0.3, 0.9, 9.0), "gambler": (15.5, 1.5, 0.8, 10.4), "slouch": (17.5, -0.5, 1.9, 9.2), "tall": (18.0, 1.9, 1.2, 12.0), "straw": (20.5, 0.25, 0.9, 9.4)}[kind]
+        dome = kind in ("slouch", "wide", "straw")
 
         def felt(p):
             q = local(p)
             crown = loft(q, [(-0.4, 8.8, 10.7, 0), (3.0, 8.6, 10.4, 0), (tall - 1.5, 7.7 - 0.6 * dome, 9.5 - 0.6 * dome, 0), (tall, 7.2 - 1.2 * dome, 9.0 - 1.4 * dome, 0)], 2.1, 1.4 + 2.0 * dome)
-            if kind == "slouch":
+            if kind == "straw":  # Plaited, a little bashed, never creased.
+                crown = crown + 0.25 * noise(q, 6.0, 11) + 0.07 * np.cos(q[..., 2] * 5.0)
+            elif kind == "slouch":
                 crown = cut(crown + 0.35 * noise(q, 6.0, 11), ball(q, (1.0, 0.6, tall + 1.2), (5.0, 4.0, 2.2)), 2.0)
             else:
                 crown = cut(crown, ball(q, (0, 0, tall + 1.3), (7.6, 4.6, 2.2)), 1.6)                          # Creased along the top.
@@ -424,6 +536,76 @@ def hat_parts(c, h):
         def band(p):
             return loft(local(p), [(0.5, 9.25, 11.1, 0), (3.2, 9.25, 11.05, 0)], 2.05, 0.2)
         return [("hat", hard, "hat"), ("band", band, "band")]
+    if kind == "kerchief":  # A square of cloth over the hair, tied under the chin or behind.
+        behind = c.get("hat_knot") == "back"
+
+        def cloth(p):
+            q = h(p); k = q.copy(); k[..., 1] = np.abs(k[..., 1])
+            d = scalp(q) - 1.25
+            d = blend(d, ball(q, (-9.3, 0, 11.9), (4.9, 5.8, 5.0)), 2.0)  # Over the knot of hair.
+            if behind:  # Round behind the ears.
+                edge = _ease(q[..., 2], [8.0, 12.0, 16.0, 18.5, 21.0, 24.0, 28.0], [-4.0, -3.6, -2.4, 0.6, 5.6, 8.2, 9.5], 0.7)
+                low_ = 8.2 - q[..., 2]
+            else:  # Forward of the ears and down to the chin.
+                d = blend(d, ball(k, (-0.6, 6.6, 14.0), (3.4, 2.4, 5.6)), 1.6)
+                d = blend(d, chain(k, [(1.0, 6.9, 11.5), (2.8, 5.6, 7.0), (5.0, 2.2, 3.0), (5.4, 0, 2.4)], [1.5, 1.4, 1.2, 1.2], 1.0), 1.2)
+                edge = _ease(q[..., 2], [0.0, 6.0, 9.0, 13.0, 17.0, 20.0, 23.0, 28.0], [9.0, 4.6, 3.4, 2.4, 3.2, 5.4, 7.6, 9.5], 0.7)
+                low_ = np.where(q[..., 0] < 0, 5.0, 0.0) - q[..., 2]
+            d = d + 0.30 * noise(q, (5.0, 2.2, 5.0), 9) + 0.12 * noise(q, 1.6, 10)
+            d = cut(d, np.minimum(edge - q[..., 0], -low_) * 0.8, 0.5)
+            if behind:
+                ends = blend(ball(q, (-9.8, 0, 9.0), (1.9, 2.4, 1.6)), both(q, lambda j: chain(j, [(-10.2, 0.8, 8.6), (-11.6, 2.2, 5.0), (-11.4, 3.0, 1.2)], [0.9, 1.3, 0.6], 0.6)), 0.6)
+            else:
+                ends = blend(ball(q, (6.0, 0, 1.9), (1.4, 1.7, 1.2)), both(q, lambda j: chain(j, [(6.4, 0.6, 1.6), (8.0, 1.7, -1.6), (9.2, 2.4, -5.0)], [0.8, 1.15, 0.5], 0.6)), 0.5)
+            return blend(d, ends, 0.5) / head_size(c)
+        return [("hat", cloth, "hat")]
+    if kind == "bonnet":  # A slatted sunbonnet: a deep stiff poke round the face and a curtain on the neck.
+        def cloth(p):
+            q = h(p)
+            r = np.sqrt((q[..., 1] / 10.6) ** 2 + ((q[..., 2] - 16.0) / 12.6) ** 2)
+            reach = 13.0 + 0.16 * (q[..., 2] - 16.0)
+            poke = np.maximum(np.maximum(np.abs(r - 1.0 - 0.012 * (q[..., 0] - 4.0)) * 10.6 - 0.42, np.maximum(q[..., 0] - reach, -1.5 - q[..., 0])), 7.4 - q[..., 2])
+            poke = poke + 0.10 * np.cos(np.arctan2(q[..., 1], q[..., 2] - 16.0) * 15.0)
+            puffed = np.maximum(blend(ball(q, (-3.4, 0, 18.6), (9.2, 9.8, 10.4)), ball(q, (-8.4, 0, 12.4), (4.2, 5.4, 5.0)), 2.0) + 0.35 * noise(q, (2.0, 2.0, 5.0), 9), q[..., 0] - 0.6)
+            puffed = np.maximum(puffed, 8.6 - q[..., 2])
+            t = np.clip((10.5 - q[..., 2]) / 11.0, 0, 1)
+            round_ = np.arctan2(q[..., 1], -q[..., 0])
+            ring = np.hypot(q[..., 1] / 1.12, q[..., 0] + 2.6)
+            curtain = np.maximum(np.maximum(np.abs(ring - (8.2 + 3.2 * t + 0.5 * np.cos(round_ * 11) * t)) - 0.45, np.maximum(q[..., 2] - 10.5, -0.5 - q[..., 2])), q[..., 0] - 0.5)
+            return blend(blend(puffed, poke, 0.8), curtain, 0.8) / head_size(c) * 0.9
+
+        def ribbon(p):
+            q = h(p); k = q.copy(); k[..., 1] = np.abs(k[..., 1])
+            tied = chain(k, [(1.5, 9.6, 9.0), (3.0, 6.4, 4.4), (5.6, 1.4, 1.9), (5.8, 0, 1.8)], [0.45, 0.55, 0.6, 0.8], 0.4)
+            return blend(tied, chain(k, [(6.0, 0.4, 1.6), (8.2, 2.6, 0.4), (8.8, 2.2, -3.6)], [0.7, 1.0, 0.5], 0.5), 0.4) / head_size(c)
+        return [("hat", cloth, "hat"), ("band", ribbon, "band")]
+    if kind == "knit":  # A knitted watch cap, its edge rolled up.
+        def wool(p):
+            q = local(p)
+            round_ = np.arctan2(q[..., 1], q[..., 0])
+            crown = np.maximum(blend(ball(q, (-0.6, 0, 1.6), (10.6, 8.9, 8.6)), loft(q, [(-1.0, 8.7, 10.5, 0), (3.0, 8.7, 10.4, 0)], 2.05, 0.4), 1.0), -1.0 - q[..., 2])
+            cuff = loft(q, [(-1.6, 9.2, 11.0, 0), (2.4, 9.35, 11.15, 0)], 2.05, 0.9)
+            return np.minimum(crown + 0.10 * np.cos(round_ * 34), cuff + 0.13 * np.cos(round_ * 34))
+        return [("hat", wool, "hat")]
+    if kind == "visor":  # A clerk's eyeshade: a strap round the head and a green peak.
+        def strap(p):
+            q = h(p)
+            return np.maximum(scalp(q) - 0.95, np.abs(local(p)[..., 2] + 0.2) - 1.0) / head_size(c)
+
+        def shade_(p):
+            q = local(p)
+            r = np.sqrt((q[..., 0] - 3.6) ** 2 * 0.62 + q[..., 1] ** 2)
+            dip = 0.3 - 0.30 * (q[..., 0] - 8.5) - 0.050 * q[..., 1] ** 2
+            return np.maximum(np.maximum(np.abs(q[..., 2] - dip) - 0.34, r - 10.2), np.maximum(5.0 - q[..., 0], -(scalp(h(p)) + 0.6))) * 0.8
+        return [("peak", shade_, "hat"), ("hatband", strap, "band")]
+    if kind == "paper":  # The square hat a pressman folds from a spoiled sheet.
+        def folded(p):
+            q = local(p)
+            d = loft(q, [(-0.8, 8.9, 10.7, 0), (7.6, 8.5, 10.1, 0)], 3.6, 0.35)
+            d = cut(d, ball(q, (0, 0, 9.6), (9.0, 7.4, 3.0)), 0.5)
+            d = np.minimum(d, loft(q, [(-0.9, 9.15, 10.95, 0), (2.5, 9.10, 10.9, 0)], 3.4, 0.2))
+            return d + 0.10 * noise(q, 4.0, 9)
+        return [("hat", folded, "hat")]
     raise ValueError(kind)
 
 
@@ -576,13 +758,27 @@ def body_parts(c):
 
     def gown(p):
         """A nightdress: gathered at a yoke, hanging straight, longer behind."""
-        hem = 17.0 + 0.10 * p[..., 0]
+        hem = c.get("hem", 17.0) + 0.10 * p[..., 0]
         d = loft(p, [(10.0, 21.5, 18.0, -1.2), (45, 20.0, 16.4, -0.6), (90, 18.0, 14.6, 0.2), (112, 17.2, 13.6, 0.5), (127, 17.6, 12.4, 0.0), (135, 16.9, 10.6, -0.6), (141, 11.4, 8.4, -1.4), (148, 7.2, 7.0, -2.0)], 2.2, 0.8)
         round_ = np.arctan2(p[..., 1], p[..., 0])
         d = d + step(124, 60, p[..., 2]) * (0.85 * np.cos(round_ * 12 + 1.6 * noise(p, 26.0, 14)) + 0.5 * noise(p, (6, 6, 22), 15)) + 0.3 * noise(p, (7, 7, 4), 13)
         d = d - 0.45 * np.exp(-((p[..., 2] - 125.0) / 0.9) ** 2)  # The seam under the yoke.
         d = d - 0.40 * step(1.6, 0.6, np.abs(p[..., 2] - hem - 5.0))  # Where the hem was let down.
         return np.maximum(blend(d, sleeve(p, arm_w * 1.04, 20, puff=c.get("puff", 0.8)), 3.0), hem - p[..., 2])
+
+    def robe(p):
+        """A judge's robe: gathered at a yoke, full to the ankle, its sleeves open."""
+        b = build
+        d = loft(p, [(9.0, 27.0, 23.0, -1.6), (45, 24.4 * b, 19.6 * b, -0.6), (90, 20.6 * b, 16.2 * b, 0.4), (112, 20.0 * b, 15.0 * b, 0.9), (126, 20.8 * b, 14.8 * b, 0.6), (134, 20.0, 13.0, -0.4), (140, 14.6, 10.0, -1.4), (147, 8.8, 8.2, -2.0)], 2.25, 0.8)
+        round_ = np.arctan2(p[..., 1], p[..., 0])
+        d = d + step(126, 60, p[..., 2]) * (0.95 * np.cos(round_ * 13 + 1.5 * noise(p, 28.0, 14)) + 0.5 * noise(p, (6, 6, 24), 15)) + 0.3 * noise(p, (7, 7, 4), 13)
+
+        def one(q):
+            a = arm_space(q)
+            return np.maximum(chain(a, [(-0.2, -5.6, -4.0), (0, -1.2, -13), (-0.6, 0.2, -29), (-1.6, 0.4, -44)], [7.0 * b, 6.9 * b, 7.4 * b, 8.8 * b], 3.0) + 0.7 * noise(a, (4.0, 4.0, 16.0), 20), -47.0 - a[..., 2] + 0.12 * a[..., 0])
+        d = blend(d, both(p, one), 4.0)
+        d = cut(d, np.maximum(opening(p, 147, 124, 5.2, 0.5), 122 - p[..., 2]), 0.5)
+        return np.maximum(d, 9.0 - p[..., 2])
 
     waist = (13.9 * build, 10.7 * build)
 
@@ -630,8 +826,8 @@ def body_parts(c):
         parts.append(("skirt", skirt, "legs"))
     elif bottom == "split":
         parts.append(("skirt", split_skirt, "legs"))
-    elif bottom == "bare":
-        parts.append(("bare", bare, "skin"))
+    elif bottom in ("bare", "stockings"):
+        parts.append(("bare", bare, "skin" if bottom == "bare" else "legs"))
     else:
         parts.append(("trousers", trousers, "legs"))
         if c.get("turnup"):
@@ -647,6 +843,16 @@ def body_parts(c):
         parts.append(("boots", boots, "boots"))
     if outer == "gown":
         parts += [("gown", gown, "outer"), ("cuffs", cuffs, "collarband")]
+    if outer == "robe":
+        parts += [("robe", robe, "outer"), ("cuffs", cuffs, "shirt")]
+    if c.get("pinafore"):  # Bib, straps and a full front over the dress.
+        def pinafore(p):
+            y, z = np.abs(p[..., 1]), p[..., 2]
+            low_ = np.maximum(np.maximum(z - 111.5, c.get("hem", 17.0) + 5.0 - z), np.maximum(y - 24.0, -9.0 - p[..., 0]))
+            bib_ = np.maximum(np.maximum(y - 8.6, z - 129.0), np.maximum(110.0 - z, -p[..., 0]))
+            straps = np.maximum(np.abs(y - 8.2) - 1.9, np.maximum(109.0 - z, z - 147.0))
+            return np.maximum(gown(p) - 1.0, np.minimum(np.minimum(low_, bib_), straps))
+        parts.append(("pinafore", pinafore, "apron"))
     if c.get("gauntlets"):
         parts.append(("gauntlets", gauntlets, "glove"))
 
@@ -774,7 +980,7 @@ def body_parts(c):
         parts.append(("belt", lambda p: loft(p, [(101.0, waist[0] + 0.2, waist[1] + 0.3, 0.1), (104.6, waist[0] + 0.1, waist[1] + 0.2, 0.3)], 2.3, 0.3), "belt"))
         if not c.get("apron"):
             parts.append(("buckle", lambda p: box(p, (waist[1] + 0.3, 0, 102.8), (0.8, 2.2, 1.9), 0.3), "metal"))
-    elif not c.get("bib") and outer != "gown":
+    elif not c.get("bib") and outer not in ("gown", "robe") and not c.get("no_belt"):
         b_ = belly * 5.4
         parts.append(("belt", lambda p: loft(p, [(95.0, 17.2 * build + belly * 3, 12.4 * build + b_, 0.3 + belly * 4), (99.0, 17.0 * build + belly * 3, 12.3 * build + b_, 0.3 + belly * 4.3)], 2.35, 0.4), "belt"))
         if outer != "apron":
@@ -808,6 +1014,34 @@ def body_parts(c):
         parts.append(("badge", lambda p: np.maximum(np.maximum(coat(p) - 0.75, -coat(p) - 1.5), np.maximum(np.hypot(p[..., 1] - 11.2, p[..., 2] - 124.0) - 2.9, 2.0 - p[..., 0])), "tin"))
     elif c.get("badge"):
         parts.append(("badge", lambda p: np.maximum(ball(p, (11.6 * build, 8.4, 127.5), (3.2, 1.9, 2.1)), -5.0 - p[..., 0]), "gilt"))
+    if c.get("shawl"):
+        about = trunk(2.3, low=88.0)
+
+        def shawl(p):
+            y, z = np.abs(p[..., 1]), p[..., 2]
+            d = blend(about(p), sleeve(p, arm_w * 1.0 + 0.36, 20, upto=-25.0, puff=0.0), 4.0)
+            d = d + 0.45 * noise(p, (9.0, 3.0, 9.0), 53) + 0.25 * noise(p, (3, 3, 8), 54)
+            back = step(3.0, -5.0, p[..., 0])
+            floor = 119.0 - 0.10 * y + back * (-17.0 + 0.9 * y)  # A point down the back.
+            d = np.maximum(d, floor - z)
+            return cut(d, np.maximum(np.maximum(y - 1.2 - 0.36 * np.clip(z - 121.0, 0, None), 2.0 - p[..., 0]), 100.0 - z), 0.7)
+        parts.append(("shawl", shawl, "shawl"))
+    if c.get("brooch"):
+        parts.append(("brooch", lambda p: ball(p, (6.9, 0, 144.2), (1.0, 1.75, 1.35)), "tin"))
+        parts.append(("brooch stone", lambda p: ball(p, (7.5, 0, 144.2), (0.75, 1.20, 0.85)), "tie"))
+    if c.get("satchel"):  # Slung from the right shoulder to the left hip, a little behind the arm.
+        near = trunk(2.9 if outer else 1.2, low=86.0)
+
+        def strap(p):
+            off = np.abs((p[..., 1] + 9.0) * 0.904 + (p[..., 2] - 147.0) * 0.427) - 1.5
+            return np.maximum(np.maximum(near(p), -near(p) - 3.0), np.maximum(off, 88.0 - p[..., 2]))
+
+        def bag(p):
+            q = (p - vec(-6.0, 17.6 * build, 86.5)) @ s.turn_z(-14)
+            body_ = box(q, (0, 0, 0), (9.6, 2.7, 7.0), 1.4)
+            flap = np.maximum(box(q, (0, 0.55, 2.2), (9.9, 2.9, 5.6), 1.2), -q[..., 1] - 0.5)
+            return np.minimum(body_, flap) + 0.2 * noise(p, 4.0, 55)
+        parts += [("satchel strap", strap, "belt"), ("satchel", bag, "bag"), ("satchel buckle", lambda p: box((p - vec(-6.0, 17.6 * build, 86.5)) @ s.turn_z(-14), (0, 3.3, -2.6), (1.3, 0.5, 1.5), 0.2), "metal")]
     if c.get("cut") == "braid":
         parts.append(("braid", lambda p: np.maximum(braid_shape(p), p[..., 2] - 148.0), "hair"))
         parts.append(("braid tie", lambda p: ball(p, (-14.5, 3.4, 116.5), (1.7, 1.7, 1.2)), "scarf"))
@@ -821,7 +1055,7 @@ def rgb(t):
 
 
 HATS = ("hat", "band", "gilt")
-CLOTH = ("shirt", "sleeve", "legs", "turnup", "outer", "collar", "collarband", "scarf", "vest", "apron", "oversleeve", "tie")
+CLOTH = ("shirt", "sleeve", "legs", "turnup", "outer", "collar", "collarband", "scarf", "vest", "apron", "oversleeve", "tie", "shawl")
 
 
 def around(p):
@@ -841,7 +1075,7 @@ def painter(c, sculpture, is_head):
     leather = rgb(c.get("leather", (66, 46, 34)))
     colours = dict(skin=rgb(c["skin"]), hair=rgb(c["hair"]), beard=rgb(c.get("beard_colour", c["hair"])), eye=rgb((190, 180, 166)), shirt=shirt, sleeve=rgb(c.get("sleeve", c["shirt"])), collarband=rgb(c.get("collarband", c["shirt"])),
                    legs=rgb(c["legs"]), turnup=rgb(c["legs"]) * 1.25, boots=rgb(c.get("boots", (70, 50, 38))), outer=outer, collar=rgb(c["collar"]) if "collar" in c else outer * 0.86, scarf=rgb(c.get("scarf") or c.get("ribbon") or (0, 0, 0)),
-                   hat=rgb(c.get("hat_colour", (90, 70, 52))), band=rgb(c.get("band_colour", (52, 40, 32))), vest=rgb(c.get("vest") or (90, 80, 64)), apron=rgb(c.get("apron") or (214, 206, 188)), belt=leather, glove=rgb(c.get("gloves") or (120, 90, 60)),
+                   hat=rgb(c.get("hat_colour", (90, 70, 52))), band=rgb(c.get("band_colour", (52, 40, 32))), vest=rgb(c.get("vest") or (90, 80, 64)), apron=rgb(c.get("apron") or c.get("pinafore") or (214, 206, 188)), shawl=rgb(c.get("shawl") or (0, 0, 0)), bag=leather * 1.22 + 0.02, belt=leather, glove=rgb(c.get("gloves") or (120, 90, 60)),
                    metal=rgb((168, 140, 88)), gilt=rgb((184, 146, 58)), tin=rgb((201, 194, 176)), brass=rgb((168, 138, 74)), wire=rgb((146, 124, 82)), wood=rgb((92, 60, 40)), book=rgb((92, 44, 34)), pencil=rgb((196, 148, 62)), oversleeve=rgb(c.get("oversleeves") or (40, 38, 36)), tie=rgb(c.get("tie_colour", (44, 42, 46))))
     names = np.array([m for _, _, m in sculpture.parts])
     table = np.stack([colours[m] for m in names])
@@ -896,10 +1130,20 @@ def painter(c, sculpture, is_head):
             far_ = np.maximum(np.abs(inside[:, 1]) * 1.1, np.abs(inside[:, 2])) + 0.03 * noise(p, 2.0, 37)
             on = np.isin(kind, ("outer", "collar")) * (own_ < 0.10)
             base *= (1 - on * (0.10 * step(0.34, 0.31, far_) + 0.26 * step(0.035, 0.012, np.abs(far_ - 0.32)) * (np.mod(p[:, 1] + p[:, 2], 1.6) < 1.0)))[:, None]
+        if c.get("hat") == "paper" and is_head:  # Old news, too small to read.
+            line_ = np.mod(p[:, 2] + 0.12 * p[:, 1], 0.95) < 0.42
+            base *= (1 - 0.30 * (kind == "hat") * line_ * step(-0.35, 0.1, noise(p, (2.6, 2.6, 0.5), 56)))[:, None]
+        if c.get("ink") and not is_head:  # On the fingers first, then wherever the fingers go.
+            a = arm_space(np.stack([p[:, 0], np.abs(p[:, 1]), p[:, 2]], axis=1))
+            tips = (kind == "skin") * step(-56.0, -66.0, a[:, 2]) * step(-0.25, 0.45, noise(p, 1.5, 57))
+            smear = np.isin(kind, ("apron", "oversleeve", "vest", "sleeve")) * (p[:, 0] > 2) * step(0.36, 0.62, 0.75 * noise(p, (5.0, 4.0, 5.0), 58) + 0.40 * noise(p, (1.6, 1.6, 2.6), 59)) * step(134.0, 118.0, p[:, 2])
+            stain = np.clip(0.80 * tips + 0.60 * smear, 0, 1) * min(1.0, 0.35 + c["ink"] * 0.75)
+            base += (rgb((38, 38, 46)) - base) * stain[:, None]
         skin = kind == "skin"
         own_skin = rgb(c["skin"])
         deep = float(1.0 - np.clip((own_skin.mean() - 0.25) / 0.4, 0, 1))  # 1 for dark skin: redness and shadow must move with it.
         warm = own_skin * np.array([0.98, 0.62, 0.56], dtype=np.float32) + np.array([0.05, 0.0, 0.0], dtype=np.float32)
+        fine = bool(c.get("fine"))
         if is_head:
             y = np.abs(q[:, 1])
             front = step(3.0, 6.5, q[:, 0])
@@ -926,25 +1170,32 @@ def painter(c, sculpture, is_head):
             base = mix(base * 1.22 + 0.03, lips * np.exp(-((z - line + 0.55) / 0.22) ** 2) * step(1.4, 0.4, y) * 0.5)
             seam = skin * front * np.exp(-((q[:, 2] - line) / 0.15) ** 2) * step(2.85 * w, 2.2 * w, y)
             base *= (1 - 0.68 * seam)[:, None]
+            if fine:  # A shaded upper lip, a lit lower one, corners that turn, light down the nose and along the cheekbone.
+                base = mix(lip_colour * 0.80, lips * step(-0.02, 0.18, z - line) * 0.40)
+                base = mix(own_skin * np.array([0.58, 0.40, 0.38], dtype=np.float32), skin * 0.50 * np.exp(-(((y - 2.72 * w) / 0.42) ** 2 + ((q[:, 2] - 9.16 - s_) / 0.30) ** 2)) * front)
+                base = mix(np.clip(own_skin * np.array([1.16, 1.10, 1.02], dtype=np.float32) + 0.02, 0, 1), skin * (0.34 * step(0.62, 0.15, y) * step(12.4, 13.2, q[:, 2]) * step(17.0, 15.6, q[:, 2]) * front + 0.24 * spot(7.6, 4.6, 13.9, 1.5) + 0.16 * spot(8.9, 0, 5.9, 0.9)))
             # Shade where a painter would glaze it: sockets, under the nose, under the lip.
             under = own_skin * np.array([0.60, 0.42, 0.40], dtype=np.float32)
             base = mix(under, skin * (0.32 * spot(8.2, ey - 1.6, 15.9, 1.0) + 0.24 * spot(8.2, ey, 16.6, 1.4) + (0.10 + 0.24 * age + 0.2 * f["bags"]) * spot(8.0, ey - 0.3, 14.1, 0.95)))
-            base = mix(under, skin * (0.30 * spot(9.2, 0, 11.1, 0.9) + 0.26 * spot(9.3, 0, 7.5, 0.9) + 0.35 * spot(10.0 + f["nose_out"] * 0.7, 0.62 * f["nose"], 11.3 + f["tip"] * 0.5, 0.42)))
+            base = mix(under, skin * ((0.18 if fine else 0.30) * spot(9.2, 0, 11.1, 0.9) + 0.26 * spot(9.3, 0, 7.5, 0.9) + 0.35 * spot(10.0 + f["nose_out"] * 0.7, 0.62 * f["nose"], 11.3 + f["tip"] * 0.5, 0.42)))
             hole = skin * np.exp(-(((q[:, 0] - 9.85 - f["nose_out"] * 0.7) / 0.62) ** 2 + ((y - 0.66 * f["nose"]) / 0.34) ** 2 + ((q[:, 2] - 11.45 - f["tip"] * 0.5) / 0.32) ** 2))
-            base *= (1 - 0.70 * np.clip(hole * 1.2, 0, 1))[:, None]
+            base *= (1 - (0.58 if fine else 0.70) * np.clip(hole * 1.2, 0, 1))[:, None]
             base = mix(under, skin * 0.35 * spot(-0.3, 8.0, 15.1, 0.8))  # The bowl of the ear.
             # Hair thins out over the scalp's edge instead of stopping at a line.
             if c["cut"] != "none":
                 start = hairline(q, c, f) + 0.45 * lock
                 tress = rgb(c["hair"]) * (1 + 0.24 * lock + 0.26 * sheen)[:, None]
                 tress = tress + (rgb((176, 172, 166)) - tress) * np.clip(grey * (0.55 + 0.9 * lock) + 0.25 * grey * step(3.0, 7.0, y), 0, 1)[:, None]
-                base = mix(tress, skin * step(-0.35, 0.45, start) * 0.85 * (q[:, 2] > 6))
+                base = mix(tress, skin * step(-0.35, 0.45, start) * 0.85 * (q[:, 2] > 6) * ((1 - step(1.15, 0.85, length((np.stack([q[:, 0], y, q[:, 2]], axis=1) - vec(-0.8, 8.0, 14.8)) / vec(2.3, 1.5, 3.1)))) if fine else 1.0))
             # Brows in short strokes that follow their own arch.
             brow_z = 17.55 + c.get("brow_lift", 0.0) + 0.62 * np.sin(np.clip((y - 1.0) / 4.6, 0, 1) * np.pi * 0.72) - 0.16 * np.clip(y - 3.9, 0, None) ** 2 + c.get("brow_slant", 0.0) * (y - 3.2)
             thick = c.get("brow_thick", 0.30 if woman else 0.46) * (1 - 0.55 * step(3.0, 5.6, y))
             hairs = 0.72 + 0.42 * noise(np.stack([q[:, 0], (y - (q[:, 2] - brow_z) * 0.9) / 0.32, (q[:, 2] - brow_z) / 1.2], axis=1), 1.0, 41)
             brow = skin * front * step(1.25, 0.55, np.abs(q[:, 2] - brow_z) / thick) * step(0.85, 1.5, y) * step(5.6, 4.7, y) * hairs
             brow_colour = rgb(c.get("brow_colour", c["hair"])) * 0.80
+            if fine:  # A soft mass first, so the brow holds from across a room; then its hairs.
+                mass = skin * front * step(1.45, 0.35, np.abs(q[:, 2] - brow_z) / thick) * step(0.75, 1.7, y) * step(5.7, 4.3, y)
+                base = mix((brow_colour + (rgb((150, 146, 140)) - brow_colour) * grey * 0.55) * 0.6 + own_skin * 0.32, mass * 0.62)
             base = mix(brow_colour + (rgb((150, 146, 140)) - brow_colour) * grey * 0.55, brow * 0.90)
             # Eyes are painted by their own outline, so the lids stay clean at any size of mesh.
             hole = aperture(q, f)
@@ -955,13 +1206,19 @@ def painter(c, sculpture, is_head):
             iris = rgb(c.get("eyes", (104, 88, 62)))
             white = rgb((196, 184, 170)) * (0.98 - 0.20 * step(0.7, 1.5, np.abs(dy)))[:, None]
             size = 0.66 * f["eye"]
+            if fine:  # Whiter whites, a fuller iris with a dark edge.
+                white = rgb((216, 207, 194)) * (1.0 - 0.26 * step(0.75, 1.5, np.abs(dy)))[:, None]
+                size = 0.71 * f["eye"]
+                iris = iris * 1.03
             look = white + (iris * (0.62 + 0.62 * step(0.18, 0.56, r) - 0.50 * step(size - 0.14, size, r) + 0.25 * step(0.1, -0.4, dz))[:, None] - white) * step(size + 0.04, size - 0.05, r)[:, None]
             look = look + (rgb((20, 16, 16)) - look) * step(0.31, 0.23, r)[:, None]
             look = look * (1 - 0.50 * step(0.02, 0.42, dz - f["tilt"] * (y - ey) * 1.6))[:, None]  # The upper lid's shadow.
             inner = step(-1.05, -1.40, y - ey)
             look = look + (rgb((176, 104, 92)) - look) * (inner * 0.7)[:, None]
-            glint = near_eye & (hole < -0.03) & (np.hypot(q[:, 1] - np.sign(q[:, 1]) * ey - 0.24, dz - 0.20) < 0.115)
+            glint = near_eye & (hole < -0.03) & (np.hypot(q[:, 1] - np.sign(q[:, 1]) * ey - 0.24, dz - 0.20) < (0.155 if fine else 0.115))
             rim = near_eye * step(0.24, 0.02, np.abs(hole - 0.05))
+            if fine:  # Lashes thicken towards the outer corner.
+                rim = np.maximum(rim, near_eye * step(0.22 + 0.16 * step(-0.2, 1.4, y - ey), 0.04, np.abs(hole - 0.08)))
             above = q[:, 2] - 15.5 - f["tilt"] * (y - ey) * 1.6 > 0.02
             base = mix(rgb((40, 27, 23)), rim * np.where(above, 0.92 if woman else 0.80, 0.30))
             base = mix(own_skin * np.array([0.66, 0.46, 0.42], dtype=np.float32), near_eye * np.exp(-((hole - 0.52 + 0.12 * f["hood"]) / 0.12) ** 2) * above * 0.55)  # The crease above.
@@ -970,7 +1227,7 @@ def painter(c, sculpture, is_head):
             if c.get("beard") or c.get("shadow"):
                 low_ = step(12.0, 9.8, q[:, 2] - 0.42 * np.clip(y - 3.2, 0, None)) * step(3.6, 6.2, q[:, 2] + 0.5 * q[:, 0]) * step(-0.5, 1.2, q[:, 0]) * (1 - np.clip(lips * 1.3, 0, 1))
                 grain = 0.74 + 0.20 * noise(p, 0.42, 42) + 0.12 * noise(p, 1.6, 50)
-                stub = {"stubble": 0.46, "beard": 0.40}.get(c.get("beard"), c.get("shadow", 0.16))
+                stub = {"stubble": 0.46, "beard": 0.40, "goatee": 0.20, "chops": 0.12}.get(c.get("beard"), c.get("shadow", 0.16))
                 base = mix(rgb(c.get("beard_colour", c["hair"])) * 0.85 + rgb((150, 146, 142)) * 0.35 * grey, skin * low_ * grain * stub)
             if age > 0.4:
                 much = (age - 0.3) * 1.3
@@ -978,11 +1235,14 @@ def painter(c, sculpture, is_head):
                 lines = skin * front * step(18.6, 19.4, q[:, 2]) * step(23.0, 21.4, q[:, 2]) * step(5.4, 2.6, y + 1.6 * noise(p, 2.6, 51)) * np.exp(-((np.mod(wave, 1.35) - 0.65) / 0.11) ** 2)
                 feet = skin * step(ey + 1.6, ey + 2.1, y) * step(ey + 3.8, ey + 2.6, y) * (np.abs(q[:, 2] - 15.3) < 1.3) * np.exp(-((np.mod((q[:, 2] - 15.4) / (0.4 + 0.3 * (y - ey)), 1.0) - 0.5) / 0.16) ** 2)
                 fold = 9.4 + (y - 2.0) * 0.4
-                laugh = skin * front * np.exp(-((y - (1.95 + (11.9 - q[:, 2]) * 0.42)) / 0.16) ** 2) * step(8.6, 9.6, q[:, 2]) * step(12.2, 11.4, q[:, 2])
-                base *= (1 - np.clip(0.13 * much * lines + 0.24 * much * feet + 0.34 * much * laugh, 0, 0.5))[:, None]
+                laugh = skin * front * np.exp(-((y - (1.95 + (11.9 - q[:, 2]) * 0.42)) / (0.30 if fine else 0.16)) ** 2) * step(8.6, 9.6, q[:, 2]) * step(12.2, 11.4, q[:, 2])
+                base *= (1 - np.clip(0.13 * much * lines + 0.24 * much * feet + (0.24 if fine else 0.34) * much * laugh, 0, 0.5))[:, None]
         else:
             base = np.where(skin[:, None], base + (warm - base) * (c.get("red_hands", 0.0) + 0.22 + 0.14 * noise(p, 1.6, 44))[:, None], base)
             a = arm_space(np.stack([p[:, 0], np.abs(p[:, 1]), p[:, 2]], axis=1))
+            if c.get("scar"):  # The burn: pale and puckered, on the right forearm.
+                burnt = skin * (p[:, 1] < 0) * step(-28.0, -31.0, a[:, 2]) * step(-49.0, -43.0, a[:, 2]) * step(-0.25, 0.15, noise(p, (3.0, 3.0, 5.0), 60) + 0.4 * noise(p, 1.1, 61))
+                base += (own_skin * np.array([1.08, 0.80, 0.76], dtype=np.float32) * (1 + 0.16 * noise(p, (0.7, 0.7, 1.8), 62))[:, None] - base) * (0.75 * burnt)[:, None]
             nail = skin * step(-65.2, -65.6, a[:, 2]) * step(-1.6, -1.2, a[:, 1] + 0.0)
             base *= (1 - 0.06 * nail)[:, None]
             centre = np.abs(p[:, 1]) < 0.62
@@ -1022,7 +1282,7 @@ def skeleton_weights(p, c):
     neck = step(144.5, 151.0, p[:, 2] + 0.25 * np.clip(p[:, 0], 0, None))
     trunk = step(84.0, 99.0, p[:, 2])
     left = step(-7.5, 7.5, p[:, 1])
-    if c.get("outer") in LONG or c.get("outer") == "gown" or woman:
+    if c.get("outer") in LONG or c.get("outer") in ("gown", "robe") or woman:
         # A skirt or coat follows its own side's leg, more loosely across the middle.
         left = step(-11.0, 11.0, p[:, 1])
     legs = (1 - trunk) * (1 - arm)
@@ -1081,12 +1341,18 @@ def make(name, c):
     s.fresh()
     sketch = os.environ.get("TNWK_SKETCH") == "1"
     head, body = s.Sculpture(head_parts(c)), s.Sculpture(body_parts(c))
-    title = name.capitalize()
+    title = c.get("title", name.capitalize())
     big = 1 / head_size(c)
     points, triangles = head.mesh((-27 * big, -25 * big, 142.5), (27 * big, 25 * big, 144 + 45 * big), (0.30 if sketch else 0.24) * big)
     top = thin("head", points, triangles, c.get("head_triangles", 6500), face_first(c))
-    s.unwrap(top, (0.0, 0.0), (0.5, 1.0), 70)
-    side = int(os.environ.get("TNWK_TEXTURE", "2048" if name in ("amos", "nell", "rosa", "bea", "tom") else "1024"))
+    groups = None
+    if c.get("hat") == "bonnet":  # Its deep poke stands in front of the face.
+        mesh = top.data
+        middle = np.empty(len(mesh.polygons) * 3, dtype=np.float32); mesh.polygons.foreach_get("center", middle)
+        nearest = head.distances(middle.reshape(-1, 3)).argmin(axis=0)
+        groups = np.isin(np.array([m for _, _, m in head.parts])[nearest], HATS).astype(int)
+    s.unwrap(top, (0.0, 0.0), (0.5, 1.0), 70, groups)
+    side = int(os.environ.get("TNWK_TEXTURE", "2048" if name in LEADS else "1024"))
     if sketch:
         side = 1024
         paint.save("../sketch/T_" + title, s.paint_texture(top, side, painter(c, head, True)))

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Combat/TNWKCombatFoes.h"
+#include "Combat/TNWKGunfight.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "TNWKOpeningFight.generated.h"
@@ -15,6 +16,7 @@ class ATNWKGreyboxPerson;
 class ATNWKGreyboxSet;
 class ATNWKOpeningDirector;
 class USceneComponent;
+class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UTNWKCombatComponent;
 class UTNWKCombatTargetComponent;
@@ -35,6 +37,8 @@ struct FTNWKGunman
     bool bShotgun = false;
     /** 0 gives up at the first warning; 1 has to be hurt or left alone. */
     float Nerve = 0.5f;
+    /** What he is to the record (conduct.json): hostile, security for the railway's hired men, or lawman. */
+    FName Class = TEXT("hostile");
 };
 
 struct FTNWKGunfightRules
@@ -88,9 +92,19 @@ public:
     ATNWKGreyboxPerson* DebugPerson(FName Who) const { return PersonOf(Who); }
     /** Blows met and blows taken since the last fight began: for tests, never shown. */
     FIntPoint GetBlows() const { return Blows; }
+    const FTNWKGunfight& GetGunfight() const { return Gunplay; }
+    bool IsAmosLow() const { return bAmosLow; }
+    bool HasLost() const { return bLost; }
+#if !UE_BUILD_SHIPPING
+    /** For tests: a gunfight here and now, in whatever stage is running, with nothing after it. */
+    void DebugGunfight(TArray<FTNWKGunman> With, FTNWKGunfightRules By);
+#endif
+
+    /** After everyone has moved and the director has said how Amos sits or stands: this may say otherwise. */
+    virtual void Tick(float DeltaSeconds) override;
 
 private:
-    enum class EMode : uint8 { None, Road, Guard };
+    enum class EMode : uint8 { None, Road, Guard, Guns };
 
     /** How a figure is held: eased, so no limb jumps. */
     struct FHeld
@@ -99,7 +113,46 @@ private:
         bool bHand[2] = { false, false };
         float Lying = 0.0f;
         float Reel = 0.0f;
+        /** Down on his haunches, and out to one side. */
+        float Low = 0.0f;
+        float Lean = 0.0f;
         bool bTouched = false;
+    };
+    /** One of the armed people in a gunfight, and what he carries. */
+    struct FGang
+    {
+        FTNWKGunman Plan;
+        int32 Gun = INDEX_NONE;
+        FVector Keeps = FVector::ZeroVector;
+        FVector Peek = FVector::ZeroVector;
+        FVector RunsTo = FVector::ZeroVector;
+        ETNWKGunAct Last = ETNWKGunAct::Waiting;
+        int32 LastPlace = INDEX_NONE;
+        bool bGunDown = false;
+        /** Where he was last frame: a jump means a scene has put him somewhere else, whole again. */
+        FVector Stood = FVector::ZeroVector;
+    };
+    struct FFriend
+    {
+        FName Who;
+        int32 Gun = INDEX_NONE;
+        FVector AimsAt = FVector::ZeroVector;
+        float Aims = 0.0f;
+    };
+    struct FPuff
+    {
+        TWeakObjectPtr<UStaticMeshComponent> Card;
+        TWeakObjectPtr<UMaterialInstanceDynamic> Look;
+        FVector Drift = FVector::ZeroVector;
+        float Age = 10.0f;
+        float Life = 1.7f;
+        float Size = 50.0f;
+    };
+    struct FEcho
+    {
+        FVector At = FVector::ZeroVector;
+        float In = 0.0f;
+        float Gain = 0.0f;
     };
     struct FBottle
     {
@@ -113,7 +166,10 @@ private:
         FVector Velocity = FVector::ZeroVector;
         FRotator Spin = FRotator::ZeroRotator;
         float Age = 0.0f;
+        double Floor = 4.0;
         bool bRests = false;
+        /** Cleared away by itself after a while. */
+        bool bLitter = false;
     };
 
     void Enlist(FName Who, FName VictimClass, bool bArmed, float Resolve);
@@ -125,7 +181,35 @@ private:
     void Permit();
     void StepFoes(float DeltaSeconds);
     void MoveRoadMen(float DeltaSeconds);
-    void Lose(FName Mission);
+    void Lose(FName Mission, FName Condition = TEXT("amos_incapacitated"));
+
+    // ---- gunfights, and what a shot does (TNWKOpeningFightGuns.cpp) ----
+    void BeginGang(const TArray<FTNWKGunman>& With, const FTNWKGunfightRules& By);
+    bool StepGangStep(float DeltaSeconds);
+    void EndGang();
+    void ClearGang();
+    void StepGang(float DeltaSeconds);
+    void MoveGang(FGang& One, FTNWKGunHand& Hand);
+    void PoseGang(float DeltaSeconds);
+    /** After a fight, a scene may want one of them again. */
+    void LetGo(FName Who);
+    void GangShoots(const FTNWKGunEvent& Event);
+    FGang* GangOf(int32 TargetId);
+    bool InGang(FName Who) const;
+    /** Where from, beside or over what he keeps behind, he can see Amos. */
+    FVector FindPeek(const FVector& Keeps) const;
+    FVector AmosFeet() const;
+    void WatchCover(float DeltaSeconds);
+    void SetGoalInGunfight();
+    int32 MakeGun(AActor& Body, USceneComponent* Parent, bool bLong);
+    void DropGun(int32 Gun, const FVector& Beside, double Yaw);
+    void Smoke(const FVector& At, const FVector& Along, float Size);
+    /** Where a shot ends: a mark, and dust or splinters. */
+    void Strike(const FVector& From, const FVector& To);
+    void Startle(const FVector& Muzzle);
+    void Mutter(const FText& Text, float Seconds, bool bInsist = false);
+    void TickShots(float DeltaSeconds);
+    void DrawGunfight(AHUD& Screen, float Wide, float ScreenHeight) const;
     void HandleCombat(const FTNWKCombatEvent& Event);
     void Shot();
 
@@ -158,13 +242,45 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<ATNWKGreyboxSet> LongGun;
     UPROPERTY(Transient)
-    TObjectPtr<UStaticMeshComponent> MuzzleGlow;
+    TArray<TObjectPtr<UStaticMeshComponent>> MuzzleGlow;
     UPROPERTY(Transient)
     TObjectPtr<UStaticMeshComponent> Dust;
     UPROPERTY(Transient)
     TObjectPtr<UTNWKFocusTargetComponent> RailFocus;
     UPROPERTY(Transient)
     TArray<TObjectPtr<UStaticMeshComponent>> BottleParts;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<USceneComponent>> Guns;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UStaticMeshComponent>> Marks;
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UObject>> Kept;
+    TArray<FGang> Gang;
+    /** From an earlier fight in the same scene: as they were left, until a scene or a cover moves them. */
+    TArray<FGang> Past;
+    TArray<FFriend> Friends;
+    FTNWKGunfight Gunplay;
+    FTNWKGunfightRules Rules;
+    TArray<FPuff> Puffs;
+    TArray<FEcho> Echoes;
+    /** People keeping their heads down after a shot too near them. */
+    TMap<FName, float> Ducks;
+    int32 NextMark = 0;
+    int32 NextPuff = 0;
+    int32 NextGlow = 0;
+    float GangFor = 0.0f;
+    float AloneFor = 0.0f;
+    float LowFor = 0.0f;
+    float Dim = 0.0f;
+    float Sting = 0.0f;
+    float Climb = 0.0f;
+    float Fall = 0.0f;
+    float QuietFor = 0.0f;
+    float ComplainIn = 0.0f;
+    bool bAmosLow = false;
+    bool bBrokeOff = false;
+    bool bLostToGuns = false;
+    bool bSaddleAim = false;
     TArray<FBottle> Bottles;
     TArray<FPiece> Pieces;
     int32 Down = 0;
@@ -179,7 +295,7 @@ private:
     float SettledFor = 0.0f;
     float LandedFor = 0.0f;
     float Kick = 0.0f;
-    float FlashFor = 0.0f;
+    TArray<float> FlashFor;
     float DustFor = 0.0f;
     bool bRevolverInHand = false;
     bool bGunFits = false;

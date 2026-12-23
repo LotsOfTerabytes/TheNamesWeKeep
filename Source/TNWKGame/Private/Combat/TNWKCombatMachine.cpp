@@ -103,6 +103,14 @@ void FTNWKCombatMachine::Shake(int32 Id, float Amount)
     if (Target && !Target->IsProtected() && Target->IsFighting()) { Unnerve(*Target, Amount); }
 }
 
+void FTNWKCombatMachine::WoundByOther(int32 Id)
+{
+    FTNWKCombatTarget* Target = FindTarget(Id);
+    if (!Target || Target->IsProtected() || !Target->IsFighting()) { return; }
+    Target->bWounded = true;
+    ChangePosture(*Target, ETNWKPosture::Down, FVector::ZeroVector);
+}
+
 void FTNWKCombatMachine::Reset(bool bHasWeapon, int32 LoadedRounds, int32 SpareRounds)
 {
     const FTNWKCombatSettings Kept = Settings;
@@ -380,6 +388,7 @@ void FTNWKCombatMachine::StepWeapon(const FTNWKCombatInput& Input)
         bLoading = !bLoading && Loaded < Chambers && Spare > 0;
         LoadingSeconds = 0.0f;
     }
+    if (Input.bNoLoading) { bLoading = false; }
     if (bLoading)
     {
         LoadingSeconds += Input.DeltaSeconds;
@@ -625,11 +634,11 @@ void FTNWKCombatMachine::ResolveShot(int32 Id, ETNWKHitZone Zone)
     }
 }
 
-ETNWKHitZone FTNWKCombatMachine::RayHit(const FVector& Origin, const FVector& Direction, const FVector& Feet, bool bStanding, double& OutDistance)
+ETNWKHitZone FTNWKCombatMachine::RayHit(const FVector& Origin, const FVector& Direction, const FVector& Feet, bool bStanding, double& OutDistance, bool bLow)
 {
     const FVector Ray = Direction.GetSafeNormal();
-    const double Height = bStanding ? 178.0 : 45.0;
-    const double Radius = bStanding ? 26.0 : 55.0;
+    const double Height = !bStanding ? 45.0 : bLow ? 132.0 : 178.0;
+    const double Radius = !bStanding ? 55.0 : bLow ? 30.0 : 26.0;
     // Nearest approach of the ray to the figure's upright axis, in the ground plane, then the height there.
     const FVector2D Flat(Ray.X, Ray.Y);
     const double FlatSquared = Flat.SizeSquared();
@@ -642,6 +651,7 @@ ETNWKHitZone FTNWKCombatMachine::RayHit(const FVector& Origin, const FVector& Di
     if (Miss > Radius || Up < 0.0 || Up > Height) { return ETNWKHitZone::None; }
     OutDistance = Along;
     if (!bStanding) { return ETNWKHitZone::Body; }
+    if (bLow) { return Up > 106.0 ? (Miss < 13.0 ? ETNWKHitZone::Head : ETNWKHitZone::None) : Up > 52.0 && Miss < 18.0 ? ETNWKHitZone::Body : ETNWKHitZone::Limb; }
     if (Up > 152.0) { return Miss < 13.0 ? ETNWKHitZone::Head : ETNWKHitZone::None; }
     return Up > 92.0 && Miss < 17.0 ? ETNWKHitZone::Body : ETNWKHitZone::Limb;
 }

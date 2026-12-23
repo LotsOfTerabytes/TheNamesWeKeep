@@ -1464,7 +1464,12 @@ bool FTNWKOpeningTalkBeaTest::RunTest(const FString& Parameters)
     for (int32 Pass = 0; Pass < 2; ++Pass)
     {
         ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand(GoToBea));
-        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([]() { Key(EKeys::E, true); Key(EKeys::E, false); }, 0.9f));
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this]()
+        {
+            AddInfo(FString::Printf(TEXT("Before the press: %s; %s"), *FindDirector()->DebugTalkState(TEXT("bea")), *FindDirector()->Describe()));
+            Key(EKeys::E, true);
+            Key(EKeys::E, false);
+        }, 0.9f));
         ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([this, Choices, Pass]()
         {
             TestTrue(TEXT("She is asked the one thing or the other"), Choices()->IsChoiceOpen());

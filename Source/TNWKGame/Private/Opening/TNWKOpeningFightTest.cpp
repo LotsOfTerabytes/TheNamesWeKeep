@@ -9,6 +9,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Combat/TNWKCombatComponent.h"
 #include "Cover/TNWKCoverSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -24,6 +25,8 @@
 #include "Opening/TNWKOpeningAutoInput.h"
 #include "Opening/TNWKOpeningDirector.h"
 #include "Opening/TNWKOpeningFight.h"
+#include "Opening/TNWKOpeningPlaces.h"
+#include "Horse/TNWKHorse.h"
 #include "Play/TNWKPlayHudSubsystem.h"
 #include "Player/TNWKPlayerCharacter.h"
 #include "Player/TNWKPlayerController.h"
@@ -151,6 +154,56 @@ namespace TNWKFightTest
         return Man ? Fight().GetFoes().Find(Man->Id) : nullptr;
     }
 
+    /** The dry pass, well up it: flat, empty and long. */
+    FVector Ground(double X, double Y) { return FTNWKOpeningPlaces::Pass + FVector(X, 7000.0 + Y, 0); }
+
+    void Crate(double X, double Y, const FVector& Size)
+    {
+        ATNWKGreyboxSet* Box = Stage()->GetWorld()->SpawnActor<ATNWKGreyboxSet>(Ground(X, Y), FRotator::ZeroRotator);
+        Box->Add(TNWKGreybox::EShape::Cube, FVector(0, 0, Size.Z * 0.5), Size, TNWKGreybox::PaleWood, FRotator::ZeroRotator, true);
+    }
+
+    /** Amos at the near end, whoever it is up the road, and something for each of them to stand behind. */
+    void SetGuns(bool bCrateForAmos, int32 Many, float Nerve, bool bFriend)
+    {
+        PC().GetPlayerCharacter()->SetActorLocationAndRotation(Ground(0, 0) + FVector(0, 0, 92), FRotator(0, 90, 0), false, nullptr, ETeleportType::TeleportPhysics);
+        if (bCrateForAmos) { Crate(0, 100, FVector(170, 60, 92)); }
+        const FVector2D Spots[] = { { -330, 1500 }, { 380, 1750 }, { 60, 2250 }, { -640, 2000 }, { 760, 2300 } };
+        const TCHAR* Names[] = { TEXT("suit"), TEXT("suit_2"), TEXT("suit_3"), TEXT("suit_4"), TEXT("road_man") };
+        TArray<FTNWKGunman> Foes;
+        for (int32 Index = 0; Index < Many; ++Index)
+        {
+            const FVector2D At = Spots[Index];
+            Crate(At.X, At.Y, FVector(150, 60, Index == 1 ? 190 : 92)); // One of them has to lean out round his.
+            FTNWKGunman& Man = Foes.AddDefaulted_GetRef();
+            Man.Who = Names[Index];
+            Man.At = Ground(At.X * 1.6, At.Y + 900.0);
+            Man.Cover = { Ground(At.X, At.Y + 75.0) };
+            Man.After = 0.9f * Index;
+            Man.bShotgun = Index == 2;
+            Man.Nerve = Nerve < 0.0f ? 0.3f + 0.35f * Index : Nerve;
+        }
+        FTNWKGunfightRules Rules;
+        if (bFriend)
+        {
+            ATNWKGreyboxPerson* Silas = Fight().DebugPerson(TEXT("silas"));
+            Silas->SetActorHiddenInGame(false);
+            Silas->Place(Ground(-330, 60), 90.0f);
+            Rules.Friends = { TEXT("silas") };
+        }
+        Fight().DebugGunfight(Foes, Rules);
+    }
+
+    const FTNWKGunHand* Showing()
+    {
+        const FTNWKGunHand* Best = nullptr;
+        for (const FTNWKGunHand& Hand : Fight().GetGunfight().GetHands())
+        {
+            if ((Hand.IsUp() || Hand.Act == ETNWKGunAct::Moving) && (!Best || Hand.Away < Best->Away)) { Best = &Hand; }
+        }
+        return Best;
+    }
+
     ATNWKGreyboxPerson* NearestRoadMan()
     {
         ATNWKGreyboxPerson* Best = nullptr;
@@ -168,7 +221,7 @@ IMPLEMENT_COMPLEX_AUTOMATION_TEST(FTNWKOpeningFightTest, "TNWK.Game.OpeningFight
 
 void FTNWKOpeningFightTest::GetTests(TArray<FString>& OutBeautifiedNames, TArray<FString>& OutTestCommands) const
 {
-    for (const TCHAR* Each : { TEXT("Fence"), TEXT("Road"), TEXT("RoadLost"), TEXT("GuardHeldUp"), TEXT("GuardDisarmed"), TEXT("GuardShot") })
+    for (const TCHAR* Each : { TEXT("Fence"), TEXT("Road"), TEXT("RoadLost"), TEXT("GuardHeldUp"), TEXT("GuardDisarmed"), TEXT("GuardShot"), TEXT("Guns"), TEXT("GunsLost"), TEXT("GunsAuto"), TEXT("Saddle"), TEXT("Neighbours") })
     {
         OutBeautifiedNames.Add(Each);
         OutTestCommands.Add(Each);
@@ -346,6 +399,200 @@ bool FTNWKOpeningFightTest::RunTest(const FString& Which)
             default:
                 if (Run->For() < 0.5) { return false; }
                 TestTrue(TEXT("Put away"), Machine().GetStance() == ETNWKWeaponStance::Holstered);
+                for (const FString& Problem : Stage()->GetProblems()) { AddError(Problem); }
+                return true;
+            }
+        }));
+        return true;
+    }
+
+    if (Which.StartsWith(TEXT("Guns")))
+    {
+        const bool bAuto = Which == TEXT("GunsAuto");
+        const bool bLose = Which == TEXT("GunsLost");
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Run, bAuto]()
+        {
+            Stage()->SetAutoPlay(bAuto ? 0 : INDEX_NONE, false);
+            Stage()->DebugStartMission(TEXT("C1_01"));
+            Run->Go(0);
+        }));
+        ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Run, Tap, Click, bAuto, bLose]()
+        {
+            if (Run->For() > 100.0) { AddError(FString::Printf(TEXT("Stuck in part %d: %s"), Run->Part, *Stage()->Describe())); return true; }
+            const FTNWKGunfight& Guns = Fight().GetGunfight();
+            const FTNWKGunHand* Up = Showing();
+            const FTNWKCombatTarget* Him = Up ? Machine().FindTarget(Up->TargetId) : nullptr;
+            switch (Run->Part)
+            {
+            case 0:
+                if (!IsClear() || Run->For() < 5.0) { return false; }
+                SetGuns(!bLose, bAuto ? 5 : 3, bAuto ? 0.9f : bLose ? 1.0f : -1.0f, !bLose && !bAuto);
+                if (bAuto) { LetItPlay(true); }
+                Run->Turned = static_cast<float>(Stage()->GetWorld()->GetTimeSeconds());
+                Run->Go(bAuto ? 20 : bLose ? 10 : 1);
+                return false;
+
+            // Behind his crate: he gets down by himself, and they have to come up to shoot.
+            case 1:
+                if (Him) { AimAt(Him->Location + FVector(0, 0, 100)); }
+                if (Up && Up->Act == ETNWKGunAct::Levelled && !Run->bFlag) { Picture(TEXT("guns_low")); Run->bFlag = true; }
+                if (Run->For() < 7.0) { return false; }
+                TestTrue(TEXT("He is down behind it"), Fight().IsAmosLow());
+                TestTrue(TEXT("They came in"), Guns.GetHands().Num() == 3 && Guns.GetHands()[0].Act != ETNWKGunAct::Waiting);
+                Mouse(EKeys::RightMouseButton, true);
+                Run->Go(2);
+                return false;
+            case 2:
+                if (!Fight().IsOn())
+                {
+                    if (Run->bFlag) { Mouse(EKeys::LeftMouseButton, false); }
+                    Mouse(EKeys::RightMouseButton, false);
+                    AddInfo(FString::Printf(TEXT("Over in %.0f s with %d shots; %d threatened, %d wounded, %d killed"), Run->For(), Run->Shots, Acts(TEXT("threaten")), Acts(TEXT("assault")), Acts(TEXT("kill"))));
+                    TestEqual(TEXT("All of them out of it"), Guns.NumOut(), 3);
+                    TestEqual(TEXT("Without starting again"), Stage()->GetRestarts(), 0);
+                    TestEqual(TEXT("Nobody had to die"), Acts(TEXT("kill")), 0);
+                    Picture(TEXT("guns_over"));
+                    Run->Go(3);
+                    return false;
+                }
+                if (Run->Count == 1 && Run->Every(0.25)) { Picture(TEXT("guns_smoke")); Run->Count = 2; }
+                if (Run->bFlag) { Click(0.0); return false; }
+                if (!Him) { return false; }
+                {
+                    const float Off = AimAt(Him->Location + FVector(0, 0, 84), 7.0f); // The body, and low.
+                    if (Up->Act == ETNWKGunAct::Levelled && Run->Turned > 0.0f && Off < 2.0f) { Picture(TEXT("guns_aim")); Run->Turned = 0.0f; return false; }
+                    if (Machine().GetLoaded() == 0) { if (Run->Every(5.0)) { Tap(EKeys::R); } return false; }
+                    if (Machine().GetAimedAt() == Up->TargetId && Machine().GetStance() == ETNWKWeaponStance::Aimed && Click(0.9))
+                    {
+                        if (++Run->Shots == 1) { Run->Count = 1; }
+                    }
+                }
+                return false;
+            case 3:
+                if (Run->For() < 1.0) { return false; }
+                for (const FString& Problem : Stage()->GetProblems()) { AddError(Problem); }
+                return true;
+
+            // In the open with his hands in his pockets.
+            case 10:
+                if (Guns.GetHurt() > 0.45f && !Run->bFlag && Run->Every(0.35)) { Picture(TEXT("guns_hurt")); Run->bFlag = true; }
+                if (!Fight().HasLost() && Stage()->GetRestarts() == 0) { return false; }
+                AddInfo(FString::Printf(TEXT("Down after %.0f s"), Run->For()));
+                TestTrue(TEXT("Not before there was time to do something"), Run->For() > 8.0);
+                Run->Go(11);
+                return false;
+            case 11:
+                if (Stage()->GetRestarts() == 0) { return false; }
+                if (Run->Count == 0) { Picture(TEXT("guns_card")); Run->Count = 1; }
+                if (!IsClear() || Run->For() < 4.0) { return false; }
+                TestEqual(TEXT("Started again once"), Stage()->GetRestarts(), 1);
+                TestFalse(TEXT("With nobody shooting"), Fight().IsOn());
+                TestFalse(TEXT("And Amos on his feet"), Fight().HasLost());
+                for (const FString& Problem : Stage()->GetProblems()) { AddError(Problem); }
+                return true;
+
+            default:
+                if (Fight().IsOn()) { return false; }
+                {
+                    const float Took = static_cast<float>(Stage()->GetWorld()->GetTimeSeconds()) - Run->Turned;
+                    AddInfo(FString::Printf(TEXT("The automated player beat five bold ones in %.0f s of play"), Took));
+                    TestTrue(FString::Printf(TEXT("Under twenty-five seconds (%.1f)"), Took), Took < 25.0f);
+                    TestEqual(TEXT("On his feet"), Stage()->GetRestarts(), 0);
+                }
+                LetItPlay(false);
+                return true;
+            }
+        }));
+        ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.7f));
+        return true;
+    }
+
+    if (Which == TEXT("Saddle") || Which == TEXT("Neighbours"))
+    {
+        const bool bSaddle = Which == TEXT("Saddle");
+        ADD_LATENT_AUTOMATION_COMMAND(FDelayedFunctionLatentCommand([Run]() { Stage()->DebugFreeDay(TEXT("C1_02")); Run->Go(0); }));
+        ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Run, Tap, Click, bSaddle]()
+        {
+            if (Run->For() > 60.0) { AddError(FString::Printf(TEXT("Stuck in part %d"), Run->Part)); return true; }
+            switch (Run->Part)
+            {
+            case 0:
+                if (!IsClear() || Run->For() < 6.0) { return false; }
+                if (bSaddle)
+                {
+                    Stage()->DebugMount();
+                    Stage()->DebugPlace(FVector2D(-5200, -3600), 180.0f);
+                }
+                else
+                {
+                    const FVector Rosa = Fight().DebugPerson(TEXT("rosa"))->GetActorLocation();
+                    Stage()->DebugPlace(FVector2D(Rosa.X - 420.0, Rosa.Y - 330.0), 40.0f);
+                }
+                Run->Go(1);
+                return false;
+            case 1:
+                if (Run->For() < 1.5) { return false; }
+                Mouse(EKeys::RightMouseButton, true);
+                Run->Go(2);
+                return false;
+            case 2:
+                if (!bSaddle) { AimAt(Fight().DebugPerson(TEXT("rosa"))->GetActorLocation() + FVector(0, 260, 10)); }
+                if (Run->For() < 1.6) { return false; }
+                TestTrue(TEXT("Out and raised"), Machine().GetStance() == ETNWKWeaponStance::Aimed);
+                TestEqual(TEXT("In the saddle"), PC().GetPlayerCharacter()->GetHorse() != nullptr, bSaddle);
+                Run->Count = Machine().GetLoaded();
+                if (bSaddle) { Picture(TEXT("saddle_aim")); }
+                Run->Go(3);
+                return false;
+            case 3:
+                if (Run->For() < 0.3) { return false; }
+                Mouse(EKeys::LeftMouseButton, true);
+                Run->Go(4);
+                return false;
+            case 4:
+                if (!Run->bFlag && Run->For() > 0.1) { Mouse(EKeys::LeftMouseButton, false); Run->bFlag = true; }
+                if (Run->For() < 0.45) { return false; }
+                TestEqual(TEXT("One round gone"), Machine().GetLoaded(), Run->Count - 1);
+                Picture(bSaddle ? TEXT("saddle_shot") : TEXT("neighbours"));
+                Mouse(EKeys::RightMouseButton, false);
+                Run->Go(5);
+                return false;
+            case 5:
+                // At a gallop he can't load; standing, he can.
+                if (!bSaddle)
+                {
+                    if (Run->For() < 4.0) { return false; }
+                    TestEqual(TEXT("Nothing on the record"), Acts(TEXT("assault")) + Acts(TEXT("threaten")), 0);
+                    for (const FString& Problem : Stage()->GetProblems()) { AddError(Problem); }
+                    return true;
+                }
+                if (Run->For() < 0.2) { return false; }
+                Key(EKeys::W, true, false);
+                Key(EKeys::LeftShift, true, false);
+                Run->Go(6);
+                return false;
+            case 6:
+                if (PC().GetPlayerCharacter()->GetHorse()->GetVelocity().Size2D() < 620.0 && Run->For() < 8.0) { return false; }
+                TestTrue(FString::Printf(TEXT("Galloping (%.0f)"), PC().GetPlayerCharacter()->GetHorse()->GetVelocity().Size2D()), PC().GetPlayerCharacter()->GetHorse()->GetVelocity().Size2D() > 600.0);
+                Run->Count = Machine().GetLoaded();
+                Tap(EKeys::R);
+                Run->Go(7);
+                return false;
+            case 7:
+                if (Run->For() < 1.4) { return false; }
+                TestEqual(TEXT("No loading at a gallop"), Machine().GetLoaded(), Run->Count);
+                Key(EKeys::W, false, false);
+                Key(EKeys::LeftShift, false, false);
+                Run->Go(8);
+                return false;
+            case 8:
+                if (Run->For() < 3.5) { return false; }
+                Tap(EKeys::R);
+                Run->Go(9);
+                return false;
+            default:
+                if (Run->For() < 1.6) { return false; }
+                TestTrue(TEXT("Standing, he can"), Machine().GetLoaded() > Run->Count);
                 for (const FString& Problem : Stage()->GetProblems()) { AddError(Problem); }
                 return true;
             }

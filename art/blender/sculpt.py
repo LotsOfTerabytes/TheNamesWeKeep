@@ -241,12 +241,27 @@ def points_of(mesh):
     return p.reshape(-1, 3)
 
 
-def unwrap(thing, corner, size, angle=66):
-    """Lays the surface out flat inside one rectangle of the texture."""
+def unwrap(thing, corner, size, angle=66, groups=None):
+    """Lays the surface out flat inside one rectangle of the texture. groups: a number for each face; two groups never share a
+    piece, so a face deep in a bonnet isn't laid on top of the bonnet."""
     only(thing)
+    for group in ([None] if groups is None else np.unique(groups)):
+        if group is not None:
+            for part in (thing.data.vertices, thing.data.edges):
+                part.foreach_set("select", np.zeros(len(part), dtype=bool))
+            thing.data.polygons.foreach_set("select", groups == group)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        if group is None:
+            bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=np.radians(angle), island_margin=0.004, area_weight=0.6)
+        bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=np.radians(angle), island_margin=0.004, area_weight=0.6)
+    if groups is not None:
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
     layer = thing.data.uv_layers.active.data
     uv = np.empty(len(layer) * 2, dtype=F); layer.foreach_get("uv", uv)

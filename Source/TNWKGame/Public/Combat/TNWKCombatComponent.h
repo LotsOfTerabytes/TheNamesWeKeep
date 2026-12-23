@@ -25,6 +25,7 @@
 #include "TNWKCombatComponent.generated.h"
 
 class ATNWKPlayerController;
+struct FHitResult;
 class UTNWKCombatTargetComponent;
 struct FTNWKConductReport;
 
@@ -78,6 +79,9 @@ public:
     /** The actor's own origin is at his feet; otherwise they are found from its collision. */
     UPROPERTY(EditAnywhere, Category = "Combat")
     bool bOriginAtFeet = false;
+
+    /** Crouched now. Whoever moves the body says so. */
+    bool bLow = false;
 
     /** A part to lay over when he is down, until there are animations. */
     TWeakObjectPtr<USceneComponent> GreyBoxBody;
@@ -155,6 +159,19 @@ public:
     /** On: with the reticle on someone protected the trigger does nothing at all. Off: the shot is refused and the mission restarts. */
     UPROPERTY(EditAnywhere, Category = "Combat")
     bool bHoldFireAtProtected = false;
+
+    /** The weapon works from the saddle: raise and fire, nothing with the hands. */
+    UPROPERTY(EditAnywhere, Category = "Combat")
+    bool bFromSaddle = false;
+
+    /** This frame's trigger, from someone in the saddle, where US-ENG-05's map has no Fire yet. Read once. */
+    bool bSaddleFire = false;
+
+    /** Off: no loading now. */
+    bool bMayLoad = true;
+
+    /** What a shot from one place to another meets first, people and horses aside: what stops a body stops a bullet. */
+    static bool FindSolid(const UWorld& World, const FVector& From, const FVector& To, FHitResult& OutHit, const AActor* Ignored = nullptr);
 
     /** Whom the reticle is on, or null; and whether it is someone who can never be hurt. */
     const FTNWKCombatTarget* GetAimedAt() const { return Machine.FindTarget(AimedAt); }

@@ -125,6 +125,8 @@ struct TNWKGAME_API FTNWKCombatTarget
     /** 0.5 gives way early, 1 is ordinary, 2 takes a lot of talking down. */
     float Resolve = 1.0f;
     FVector Location = FVector::ZeroVector;
+    /** Crouched behind something: less of him to see, and to hit. */
+    bool bLow = false;
 
     ETNWKPosture Posture = ETNWKPosture::Standing;
     bool bWounded = false;
@@ -170,6 +172,8 @@ struct TNWKGAME_API FTNWKCombatInput
     bool bDrawPressed = false;
     bool bReloadPressed = false;
     bool bDropPressed = false;
+    /** At a gallop, say: whatever loading was going on stops. */
+    bool bNoLoading = false;
 };
 
 class TNWKGAME_API FTNWKCombatMachine
@@ -202,6 +206,8 @@ public:
     bool SetPosture(int32 Id, ETNWKPosture Posture);
     /** Something other than one of the six moves took the heart out of him: a blow that met a raised guard. */
     void Shake(int32 Id, float Amount);
+    /** Somebody else's shot put him on the ground. Not Amos's act, so nothing is recorded; it is never fatal. */
+    void WoundByOther(int32 Id);
     /** A checkpoint restart: nobody here, weapon holstered, ammunition as given. */
     void Reset(bool bHasWeapon, int32 LoadedRounds, int32 SpareRounds);
 
@@ -239,7 +245,7 @@ public:
     /** Whether hands laid on this class are an assault. In a fight they are not; on anyone else they are. */
     static bool IsHandsAssault(FName VictimClass);
     /** Ray against a standing figure, feet at Feet. OutDistance is along the ray. */
-    static ETNWKHitZone RayHit(const FVector& Origin, const FVector& Direction, const FVector& Feet, bool bStanding, double& OutDistance);
+    static ETNWKHitZone RayHit(const FVector& Origin, const FVector& Direction, const FVector& Feet, bool bStanding, double& OutDistance, bool bLow = false);
 
 private:
     void StepTargets(float DeltaSeconds);

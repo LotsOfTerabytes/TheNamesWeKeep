@@ -6,6 +6,7 @@
 
 #include "Combat/TNWKCombatFoes.h"
 #include "Combat/TNWKCombatMachine.h"
+#include "Combat/TNWKGunfight.h"
 #include "Misc/AutomationTest.h"
 
 namespace TNWKCombatTests
@@ -411,6 +412,134 @@ bool FTNWKCombatFoesTest::RunTest(const FString& Parameters)
     Held.Run(9.0f);
     TestTrue(TEXT("He gives up"), Held.Fight.PostureOf(Still) == ETNWKPosture::HandsUp);
     TestEqual(TEXT("Without a shot from anyone"), Held.Count(ETNWKFoeEventKind::ShotWide) + Held.Fight.Count(ETNWKCombatEventKind::ShotFired), 0);
+    return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTNWKCombatGunfightTest, "TNWK.Combat.Gunfight", TNWKCombatTests::Flags)
+
+bool FTNWKCombatGunfightTest::RunTest(const FString& Parameters)
+{
+    using namespace TNWKCombatTests;
+    struct FStand
+    {
+        FCombatHarness Fight;
+        FTNWKGunfight Guns;
+        FTNWKGunInput Input;
+        TArray<FTNWKGunEvent> Seen;
+        TArray<float> SeenAt;
+        float Clock = 0.0f;
+        int32 MostUp = 0;
+        bool bOpen = true;
+
+        explicit FStand(int32 Seed) { Guns.Reset(Seed); Input.DeltaSeconds = 0.05f; }
+        int32 Join(float Nerve, bool bShotgun = false)
+        {
+            const int32 Id = Fight.Add(TEXT("hostile"), FVector(1500, 0, 0), FTNWKGunfight::ResolveOf(Nerve));
+            Guns.Add(Id, Nerve, 0.5f, bShotgun, 1);
+            return Id;
+        }
+        void Run(float Seconds)
+        {
+            for (float Done = 0.0f; Done < Seconds; Done += 0.05f)
+            {
+                Fight.Run(0.04f);
+                int32 Up = 0;
+                for (FTNWKGunHand& Hand : Guns.GetHands()) { Hand.bOpen = bOpen; Hand.bThere = true; Hand.Away = 1500.0; Up += Hand.Act == ETNWKGunAct::Levelled ? 1 : 0; }
+                MostUp = FMath::Max(MostUp, Up);
+                Guns.Step(Fight.Machine, Input);
+                Clock += 0.05f;
+                for (const FTNWKGunEvent& Each : Guns.Events) { Seen.Add(Each); SeenAt.Add(Clock); }
+                Guns.Events.Reset();
+            }
+        }
+        int32 Count(ETNWKGunEventKind Kind) const
+        {
+            int32 Total = 0;
+            for (const FTNWKGunEvent& Each : Seen) { Total += Each.Kind == Kind ? 1 : 0; }
+            return Total;
+        }
+    };
+
+    // Fair, whatever the dice say.
+    int32 Fell = 0;
+    for (int32 Seed = 1; Seed <= 40; ++Seed)
+    {
+        FStand Open(Seed);
+        for (int32 Man = 0; Man < 4; ++Man) { Open.Join(1.0f, Man == 0); }
+        Open.Run(60.0f);
+        Fell += Open.Guns.IsPlayerDown() ? 1 : 0;
+        TestTrue(TEXT("Never more than two at once"), Open.MostUp <= FTNWKGunfight::AtOnce);
+        float Last = -100.0f;
+        TSet<int32> Shot;
+        TMap<int32, float> Warned;
+        for (int32 Index = 0; Index < Open.Seen.Num(); ++Index)
+        {
+            const FTNWKGunEvent& Each = Open.Seen[Index];
+            if (Each.Kind == ETNWKGunEventKind::Levelled) { Warned.Add(Each.TargetId, Open.SeenAt[Index]); }
+            if (Each.Kind == ETNWKGunEventKind::Shot)
+            {
+                TestTrue(TEXT("Seen coming for a second"), Warned.Contains(Each.TargetId) && Open.SeenAt[Index] - Warned[Each.TargetId] > 1.0f);
+                if (!Shot.Contains(Each.TargetId)) { TestFalse(TEXT("Nobody's first shot lands"), Each.bHit); }
+                Shot.Add(Each.TargetId);
+            }
+            if (Each.Kind == ETNWKGunEventKind::PlayerHit)
+            {
+                TestTrue(TEXT("Time to breathe between hits"), Open.SeenAt[Index] - Last >= FTNWKGunfight::MercySeconds - 0.06f);
+                Last = Open.SeenAt[Index];
+            }
+        }
+        TestTrue(TEXT("Not down in the first ten seconds"), !Open.Guns.IsPlayerDown() || Open.SeenAt.Last() > 10.0f);
+    }
+    TestTrue(FString::Printf(TEXT("A minute in the open against four loses (%d of 40)"), Fell), Fell > 30);
+
+    // Behind something, nothing lands and he gets his breath.
+    FStand Hidden(7);
+    Hidden.Join(1.0f);
+    Hidden.Run(20.0f);
+    Hidden.bOpen = false;
+    Hidden.Input.bPlayerLow = true;
+    const int32 Before = Hidden.Count(ETNWKGunEventKind::PlayerHit);
+    Hidden.Run(30.0f);
+    TestEqual(TEXT("Nothing comes through cover"), Hidden.Count(ETNWKGunEventKind::PlayerHit), Before);
+    TestEqual(TEXT("And he is himself again"), Hidden.Guns.GetHurt(), 0.0f);
+
+    // One word is enough for a man with no nerve; a bold one doesn't hear it.
+    FStand Word(3);
+    const int32 Meek = Word.Join(0.0f);
+    const int32 Bold = Word.Join(1.0f);
+    Word.Run(0.8f);
+    Word.Fight.Input.bWarnPressed = true;
+    Word.Run(1.5f);
+    TestTrue(TEXT("He is out of it at a word"), Word.Guns.Find(Meek)->IsOut() || Word.Guns.Find(Meek)->Act == ETNWKGunAct::Running);
+    TestTrue(TEXT("The other is not"), !Word.Guns.Find(Bold)->IsOut() && Word.Guns.Find(Bold)->Act != ETNWKGunAct::Running);
+
+    // Wounded, he is out; the friend who did it leaves nothing on Amos's record.
+    FStand Helped(11);
+    Helped.Join(1.0f);
+    Helped.Join(1.0f);
+    Helped.Input.Friends = 2;
+    Helped.Input.bSpared = true;
+    Helped.Run(240.0f);
+    TestEqual(TEXT("Friends get there in the end"), Helped.Guns.NumOut(), 2);
+    TestEqual(TEXT("Not in Amos's name"), Helped.Fight.Count(ETNWKCombatEventKind::Conduct), 0);
+    TestFalse(TEXT("Someone who isn't there isn't hurt"), Helped.Guns.IsPlayerDown());
+
+    // Taking the gun is enough, and calling it off sends the rest away.
+    FStand Taken(5);
+    const int32 Robbed = Taken.Join(1.0f);
+    Taken.Join(1.0f);
+    Taken.Run(1.0f);
+    Taken.Fight.Machine.FindTarget(Robbed)->bArmed = false;
+    Taken.Run(1.2f);
+    TestTrue(TEXT("With nothing in his hands he gives up"), Taken.Fight.PostureOf(Robbed) == ETNWKPosture::HandsUp && Taken.Guns.NumOut() == 1);
+    Taken.Guns.BreakOff();
+    TestEqual(TEXT("And the other goes"), Taken.Guns.NumOut(), 2);
+
+    // Crouched, there is less of him to hit.
+    double Along = 0.0;
+    const FVector Eye(0, 0, 160);
+    TestTrue(TEXT("Over his head"), FTNWKCombatMachine::RayHit(Eye, FVector(1000, 0, 150) - Eye, FVector(1000, 0, 0), true, Along, true) == ETNWKHitZone::None);
+    TestTrue(TEXT("But not over a standing man's"), FTNWKCombatMachine::RayHit(Eye, FVector(1000, 0, 150) - Eye, FVector(1000, 0, 0), true, Along) != ETNWKHitZone::None);
     return !HasAnyErrors();
 }
 

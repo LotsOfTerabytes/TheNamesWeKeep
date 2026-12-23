@@ -32,3 +32,24 @@ Each script lists what it makes in `manifest/<topic>.json`:
 - `surface: "tiled"`: UV0 repeats a tiling texture such as `T_Planks`, 1 UV unit to a repeat. Vertex colour named `Light`: R is light reaching the point (0 to 1), B the piece's own shade (0.5 is neutral).
 - `parts` (on `SM_PressWhole`): where each loose piece sits, from the origin of the first, in Unreal's axes with no turn.
 - Units are centimetres, z up, x forward. Unreal turns y over: a thing on the figure's left has positive y in Blender.
+
+## People still to be approved
+
+Every person's look is a proposal until the owner approves it. Faces, colouring and any clothes `docs/VISUAL_REQUIREMENTS.html` doesn't state are new details. `blender/people.py` marks what the document does state with `*`; `manifest/people.json` has the height scale to use for each.
+
+| Figures (`/Game/Art/Figures/SK_<name>`) | Told apart by |
+|---|---|
+| Bertha | Solid build, widow black, full bleached apron, red forearms, grey low knot, mourning brooch |
+| Worker, WorkerB, WorkerWoman | Blue overalls and soft cap; watch cap and canvas jacket; tied head cloth, man's coat over a skirt |
+| Hired | Long blue-black coat with gilt buttons, tall black hat, holster |
+| Greta, Anders | Kerchief under the chin, shawl, sacking apron; field straw hat, long fair beard, braces |
+| Moody, Tanner, Crane | Green eyeshade and sleeve guards; heavy heather frock coat; small, bald, pale grey |
+| Walt, Ida, Lucy | Field coat over overalls; deep sunbonnet and shawl; pinafore and plait |
+| Judge, Prosecutor | Black robe and white beard; narrow dark frock coat, hatless |
+| Courier, Apprentice | Pale hat, short jacket, satchel; pressman's paper hat, inky apron |
+| AmosPrison | Plain drab, no hat or belt, thinner and greyer, the burn on his right forearm |
+| Nell1910, Rosa1910, Tom1910, June1910, Nathan1910, Archie1910, Silas1910, Bertha1910 | The same recipes as in 1903 (`later()` in `people.py`), older, in new clothes |
+
+Two things to decide: Silas1910 is the courier he may have become (satchel, plain hat); the other ending, Amos's coat worn to rags, is not made. The Haddons, the workers, the apprentice and the courier have no described looks anywhere, so theirs are invented from nothing.
+
+Figures from Bertha on are painted with `fine` faces: whiter eyes with a clear rim and lashes, fuller brows, a shaded mouth. The first twenty are as they were.

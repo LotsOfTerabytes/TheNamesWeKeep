@@ -101,6 +101,13 @@ void UTNWKCombatComponent::Restart(bool bHasWeapon, int32 LoadedRounds, int32 Sp
     }
 }
 
+bool UTNWKCombatComponent::FindSolid(const UWorld& World, const FVector& From, const FVector& To, FHitResult& OutHit, const AActor* Ignored)
+{
+    FCollisionResponseParams Things;
+    Things.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
+    return World.LineTraceSingleByChannel(OutHit, From, To, ECC_Pawn, FCollisionQueryParams(SCENE_QUERY_STAT(TNWKFindSolid), false, Ignored), Things);
+}
+
 void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye, const FVector& Look)
 {
     bAwake = false;
@@ -142,13 +149,14 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
             continue;
         }
         Target->Location = Person->GetFeet();
+        Target->bLow = Person->bLow;
         const double Away = FVector::Dist(Target->Location, Player);
         if (!Target->IsProtected() && Target->Posture != ETNWKPosture::Dead && Away < WakeRange) { bAwake = true; }
         if (Target->Posture == ETNWKPosture::Dead) { continue; }
 
         double Along = 0.0;
         const bool bUpright = Target->Posture != ETNWKPosture::Down;
-        if (FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, bUpright, Along) != ETNWKHitZone::None && Along < Nearest && Along > PastPlayer)
+        if (FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, bUpright, Along, Target->bLow) != ETNWKHitZone::None && Along < Nearest && Along > PastPlayer)
         {
             Nearest = Along;
             AimedAt = Target->Id;
@@ -156,7 +164,7 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
         if (AimAssist != ETNWKAimAssist::Off && !Target->IsProtected() && !Target->HasGivenUp())
         {
             // The chest, always: there is nothing for a head to win.
-            const FVector Chest = Target->Location + FVector(0.0, 0.0, bUpright ? 125.0 : 25.0);
+            const FVector Chest = Target->Location + FVector(0.0, 0.0, !bUpright ? 25.0 : Target->bLow ? 78.0 : 125.0);
             const double Off = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct((Chest - Eye).GetSafeNormal(), Look), -1.0, 1.0)));
             if (Off < 4.0) { LookScale = FMath::Min(LookScale, AimAssist == ETNWKAimAssist::Low ? 0.75f : 0.55f); }
         }
@@ -166,11 +174,11 @@ void UTNWKCombatComponent::SyncPeople(const FVector& Player, const FVector& Eye,
     // A wall in between: nobody is at gunpoint through a wall.
     if (AimedAt != INDEX_NONE)
     {
-        FCollisionQueryParams Query(FName(TEXT("TNWKCombatAim")), false, GetOwner());
-        if (const UTNWKCombatTargetComponent* Person = FindPerson(AimedAt)) { Query.AddIgnoredActor(Person->GetOwner()); }
+        // From beside the player on: what is between him and the lens is behind the weapon.
         FHitResult Hit;
-        const double Reach = FMath::Max(0.0, Nearest - 30.0);
-        if (World->LineTraceSingleByChannel(Hit, Eye, Eye + Look * Reach, ECC_Visibility, Query)) { AimedAt = INDEX_NONE; }
+        const double From = FMath::Clamp(PastPlayer, 0.0, Nearest);
+        const double Reach = FMath::Max(From, Nearest - 30.0);
+        if (Reach > From && FindSolid(*World, Eye + Look * From, Eye + Look * Reach, Hit, GetOwner())) { AimedAt = INDEX_NONE; }
     }
 }
 
@@ -191,7 +199,8 @@ void UTNWKCombatComponent::ReadButtons(const ATNWKPlayerController& PlayerContro
     // One button, two uses: the man in reach first, the empty chambers otherwise.
     const bool bTakeIt = Machine.FindFor(ETNWKCombatMove::Disarm, Input.Player, Input.Forward) != INDEX_NONE;
     Input.bDisarmPressed = Frame.bAdjustPressed && bTakeIt;
-    Input.bReloadPressed = Frame.bAdjustPressed && !bTakeIt;
+    Input.bReloadPressed = Frame.bAdjustPressed && !bTakeIt && bMayLoad;
+    Input.bNoLoading = !bMayLoad;
     // The same for the primary button: a prompt already up for something else has it.
     const UGameInstance* Game = PlayerController.GetGameInstance();
     const UTNWKPlayHudSubsystem* Hud = Game ? Game->GetSubsystem<UTNWKPlayHudSubsystem>() : nullptr;
@@ -218,7 +227,8 @@ void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
     const FVector Feet = Character->GetActorLocation() - FVector(0.0, 0.0, Character->GetSimpleCollisionHalfHeight());
     SyncPeople(Feet, Eye, Look);
 
-    const bool bCanAct = bEnabled && (bAwake || bWithoutFight) && PlayerController->HasGameplayControl() && !Character->IsMounted();
+    const bool bRides = Character->IsMounted();
+    const bool bCanAct = bEnabled && (bAwake || bWithoutFight) && PlayerController->HasGameplayControl() && (!bRides || (bFromSaddle && Character->GetHorse()));
 
     FTNWKCombatInput Input;
     Input.DeltaSeconds = DeltaTime;
@@ -226,6 +236,13 @@ void UTNWKCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
     Input.Forward = Look;
     Input.AimedAt = AimedAt;
     if (bCanAct) { ReadButtons(*PlayerController, Input); }
+    if (bCanAct && bRides)
+    {
+        // The reins are in the other hand.
+        Input.bFirePressed = (Input.bFirePressed || (Input.bAim && bSaddleFire)) && !(bHoldFireAtProtected && IsOnProtected());
+        Input.bHandsPressed = Input.bHandsDown = Input.bDisarmPressed = Input.bRestrainPressed = Input.bRestrainDown = false;
+    }
+    bSaddleFire = false;
     if ((!bCanAct || !bMayDraw) && Machine.GetStance() != ETNWKWeaponStance::Holstered) { Input.bDrawPressed = true; } // The weapon goes away with the fight.
 
     const FTNWKHoldSettings Hold = Character->GetHoldSettings();
@@ -251,7 +268,7 @@ void UTNWKCombatComponent::Shoot(const FVector& Eye, const FVector& Look)
     const FTNWKCombatTarget* Target = Machine.FindTarget(AimedAt);
     if (!Target) { return; }
     double Along = 0.0;
-    const ETNWKHitZone Where = FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, Target->Posture != ETNWKPosture::Down, Along);
+    const ETNWKHitZone Where = FTNWKCombatMachine::RayHit(Eye, Look, Target->Location, Target->Posture != ETNWKPosture::Down, Along, Target->bLow);
     Machine.ResolveShot(AimedAt, Where);
 }
 

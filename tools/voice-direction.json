@@ -62,6 +62,122 @@
     "dane": {
       "voice": "A 48-year-old American man, a county sheriff. Tired, level, slightly rough baritone. Straight and procedural, never raises his voice, sounds as if he has slept badly for ten years. Natural close conversation, no drawl put on, not a narrator.",
       "passage": "I'll ask you once, and I'll write down what you say. I don't trade favours. If there's a warrant, I'll bring it to the door myself, in daylight... and you can read it."
+    },
+    "bertha": {
+      "voice": "A 56-year-old American woman, a laundress with a faint trace of a German accent. Low, plain, unhurried alto, worn hands in the voice. Exact and unmoved, never raises it, never softens it either. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I remember what was on the line that night. Four shirts and a christening gown. You want to know what you can do? You can write it down the way it was... and then you can go."
+    },
+    "greta": {
+      "voice": "A 38-year-old farm woman, Swedish-born, long in America, light Swedish accent. Clear, firm, careful voice, polite because she was raised to be, tired of being patient. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "That is our stove. My mother's name is on the inside of the door. You may put it there, by the wall. Thank you. Now I would like you to leave."
+    },
+    "anders": {
+      "voice": "A 42-year-old Swedish-born farmer, light accent, few words. Deep, quiet, stiff voice, keeping his temper by speaking slowly. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "It is a good stove. It was a good stove when they took it. I do not have more to say about it than that."
+    },
+    "moody": {
+      "voice": "A 63-year-old American man, a retired accounting clerk. Dry, thin, precise tenor, nervous, short of breath, proud of his handwriting. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I kept two sets, you understand. One for them, and one for me. A man likes to know what he has signed. You'll want the green ledger... the second one. Page ninety."
+    },
+    "tanner": {
+      "voice": "A 50-year-old American man, a criminal lawyer. Grave, level baritone, kind underneath but he will not dress it up. Speaks carefully and slowly. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I'm going to say this once and plainly, because somebody has to. If you tell them the truth, they can hang you for it. Do you understand me? Take your time."
+    },
+    "crane": {
+      "voice": "A 47-year-old American man who manages failed companies for a court. Smooth, brisk, well-fed tenor, polite, always moving to the next line of the page. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Let us be practical. There is a town, there is a price, and there is some unpleasantness in the file. If we can agree about the first two, the third need not detain us."
+    },
+    "walt": {
+      "voice": "A 40-year-old American man, a mill hand moving his family for work. Friendly, plain, slightly hoarse baritone, embarrassed at owing anybody anything. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "It's a real job. They wrote it down and everything. I start on the Monday... if the axle holds. We won't forget the use of the wagon."
+    },
+    "ida": {
+      "voice": "A 37-year-old American woman moving house with a child. Quick, practical, warm mezzo voice, making jokes so as not to worry out loud. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "That's everything. That's the whole of eleven years, and there's still room for the cat. No, leave the lamp, I'll carry the lamp."
+    },
+    "prosecutor": {
+      "voice": "A 45-year-old American man, a county prosecutor. Firm, clear baritone, courteous, relentless, no showing off. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "You were at the east door. I'd like the court to hear what you were doing there. Not what you were told to do. What you did."
+    },
+    "judge": {
+      "voice": "A 66-year-old American man, a judge. Slow, dry, tired bass voice that expects quiet and gets it. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "The witness may sit. The record will show the question and the answer, both. Nobody in this room is going anywhere until it does."
+    },
+    "resident": {
+      "voice": "A 55-year-old American woman who has lived in a company town all her life. Rough, warm, carrying voice, used to calling across a yard. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I've been told to leave four places by men with better boots than that one. I'm not saying I won't. I'm saying he can ask me twice."
+    },
+    "courier": {
+      "voice": "A 19-year-old American man, a rider who carries mail. Light, eager, breathless tenor, trying to sound older. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I know the short way. It's not on the map, but I know it. Just tell me whose hand it goes in. I won't give it to anybody else."
+    },
+    "worker": {
+      "voice": "A 34-year-old American man, a railway labourer. Hoarse, urgent, honest baritone. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "There's eleven of us in the back car, and the door's chained. We don't want your money, mister. We just want off."
+    },
+    "hired": {
+      "voice": "A 41-year-old American man, hired railway security. Hard, flat, bored baritone that turns sharp when he is frightened. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "That's near enough. I get two dollars a day and I don't get paid for talking. Put it on the ground and walk back the way you came."
+    },
+    "apprentice": {
+      "voice": "A 16-year-old American boy, a printer's apprentice. Light, earnest, cracking voice, quick and curious. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Do I take the pins out first, or lift it first? I've got it. I've got it... I haven't got it."
+    },
+    "archie": {
+      "voice": "A nine-year-old American boy, matter-of-fact and curious. Small, clear, slightly husky boy's voice, serious about everything he says, never cute. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I found a bone. It isn't a person's. I asked. Tom says it's soup. When I'm bigger I'm going to dig all the way under the house, and then come up again."
+    },
+    "lucy": {
+      "voice": "An eight-year-old American girl, bright and watchful. Small, clear voice, polite with strangers, full of questions. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Are there other children there? Ma says there are, but she says it the way she says things. I packed my own box. It's mostly stones."
+    },
+    "girl": {
+      "voice": "A ten-year-old American girl, shy and quick. Small, light, clear voice. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "It's the paper! Is it this week's? Can I carry it up to the house? I won't drop it."
+    },
+    "washerwoman": {
+      "voice": "A 49-year-old American laundry worker. Broad, warm, tired alto, talking over her work. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "If you're selling, we've got one. If you're collecting, we haven't got any. Mind the sheet, it's clean."
+    },
+    "storekeeper": {
+      "voice": "A 58-year-old American shopkeeper. Careful, apologetic, slightly nasal tenor. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "It's not me that shut it. They sent a man with a padlock. I'd open it for you if it was mine to open."
+    },
+    "driver": {
+      "voice": "A 44-year-old American wagon driver. Gravelly, easygoing baritone, half asleep. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Whoa, now. That's far enough. I only drive it, friend. I don't own a thing on it but my dinner."
+    },
+    "tomas": {
+      "voice": "A 60-year-old Mexican-American man, a railway survivor. Soft, grave, courteous baritone, light Spanish accent, choosing words with care. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I was at the west window. I tell you what I saw, and I tell you what I did not see. You write down both. The second one is important too."
+    },
+    "section_hand": {
+      "voice": "A 30-year-old American track worker. Dry, tired, wary baritone, not unfriendly. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "You're not from the company. You've got the wrong boots. Nobody's been paid since March, if that's what you came to ask."
+    },
+    "camp_cook": {
+      "voice": "A 52-year-old American camp cook. Loud, cheerful, wheezing baritone. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "There's beans, and there's what's left of the beans. Sit anywhere. If anyone asks, you're a cousin."
+    },
+    "sixmile_guard": {
+      "voice": "A 29-year-old American hired guard. Nervous, sharp tenor, trying to sound in charge. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Who's there? Come out where I can see you. I mean it... I've got a lantern and a gun and I've only got the two hands."
+    },
+    "old_woman": {
+      "voice": "A 74-year-old American woman. Thin, steady, humorous voice, slow with age. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "I've had this chair since before you were born, and I'll sit in it till I'm asked properly. There. That's properly."
+    },
+    "old_man": {
+      "voice": "A 77-year-old American man. Creaking, gentle bass voice, short of breath. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "Leave the clock. It never told me anything I wanted to know. Take the dog."
+    },
+    "archive_clerk": {
+      "voice": "A 35-year-old American office clerk. Anxious, dry-mouthed, precise tenor. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "They locked it from outside. There's five of us, and the smoke's coming up through the floor. Please. Please hurry."
+    },
+    "rider": {
+      "voice": "A 33-year-old American ranch rider. Lazy, unfriendly drawl held low, sizing somebody up. Natural close conversation with real pauses, not a narrator, not an announcer, not theatrical.",
+      "passage": "That's private stock, ma'am. I'd turn that horse around, if I was you. Paper or no paper."
     }
   }
 }

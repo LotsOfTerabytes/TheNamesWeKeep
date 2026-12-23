@@ -16,7 +16,9 @@ from mathutils import Matrix, Vector
 import paint
 
 ART = os.path.join(paint.ROOT, "Saved", "Art")
-SCALES = dict(nell=.95, bea=.97, rosa=.96, tom=1.03, silas=1.0, june=.95, nathan=1.04, archie=.65, road_man=1.02, road_man_2=.98, clerk=.99, guard=1.02, driver=1.0, harker=1.03, pike=.97, dane=1.0, suit=1.0, girl=.77, foreman=1.03)
+SCALES = dict(nell=.95, bea=.97, rosa=.96, tom=1.03, silas=1.0, june=.95, nathan=1.04, archie=.65, road_man=1.02, road_man_2=.98, clerk=.99, guard=1.02, driver=1.0, harker=1.03, pike=.97, dane=1.0, suit=1.0, girl=.77, foreman=1.03,
+              bertha=.96, worker=1.01, workerb=.99, hired=1.03, nell1910=.95, greta=.96, anders=1.04, moody=.95, tanner=1.02, crane=.94, walt=1.02, ida=.95, lucy=.72, workerwoman=.96, judge=1.0, prosecutor=1.04, courier=.96, apprentice=.94,
+              amosprison=1.0, rosa1910=.96, tom1910=.95, june1910=.95, nathan1910=1.04, archie1910=.88, silas1910=1.0, bertha1910=.94)
 scene = bpy.context.scene
 
 
