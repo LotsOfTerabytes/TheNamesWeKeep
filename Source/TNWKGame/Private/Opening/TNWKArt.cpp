@@ -75,7 +75,10 @@ UMaterialInterface* TNWKArt::Material(const TCHAR* Name)
 
 USkeletalMesh* TNWKArt::Figure(const FString& Name)
 {
-    return Name.IsEmpty() ? nullptr : Find<USkeletalMesh>(TEXT("Figures"), *(TEXT("SK_") + Name));
+    if (Name.IsEmpty()) { return nullptr; }
+    // A second go at somebody stands beside the first, which is committed and stays as it is.
+    USkeletalMesh* const Better = Find<USkeletalMesh>(TEXT("Figures"), *(TEXT("SK_") + Name + TEXT("V2")));
+    return Better ? Better : Find<USkeletalMesh>(TEXT("Figures"), *(TEXT("SK_") + Name));
 }
 
 UMaterialInstanceDynamic* TNWKArt::ValleyGround()
